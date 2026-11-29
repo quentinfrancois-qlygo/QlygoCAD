@@ -34,6 +34,13 @@ if (-not $Moteur -or -not (Test-Path $Moteur)) {
 }
 Write-Host "Moteur AutoCAD : $Moteur"
 
+# --- le PC ne se met PAS en veille pendant la conversion (rétabli tout seul à la fin) ---
+try {
+  Add-Type -Namespace Qlygo -Name Veille -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);' -ErrorAction Stop
+  [Qlygo.Veille]::SetThreadExecutionState([uint32]2147483649) | Out-Null   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+  Write-Host "Mise en veille du PC bloquée pendant la conversion."
+} catch {}
+
 $lsp = (Join-Path $PSScriptRoot "qlygo-objet-dxf.lsp") -replace '\\', '/'
 $stamp = Get-Date -Format "yyyy-MM-dd_HH-mm"
 $rapport = Join-Path $PSScriptRoot ("rapport-conversion-" + $stamp + ".html")

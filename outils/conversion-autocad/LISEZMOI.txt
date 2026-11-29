@@ -25,7 +25,9 @@ sous-dossiers) : TOUS les DWG qu'il contient.
       (Fichiers > Ouvrir un plan AutoCAD).
 
 2) TOUT CONVERTIR (une fois l'essai validé)
-   Dans une invite de commandes ouverte ici :  CONVERTIR-DWG-EN-DXF.bat TOUT
+   Double-cliquer :  TOUT-CONVERTIR.bat
+   (ou, dans une invite de commandes ouverte ici :  CONVERTIR-DWG-EN-DXF.bat TOUT)
+   -> le PC ne se met pas en veille tant que la conversion tourne
    -> tous les DWG de D:\PRO\DOSSIERS IZI BY EDF\Envoyés, les plus récents d'abord
    -> peut être interrompu (Ctrl+C) et relancé : les DWG déjà convertis sont sautés.
    -> ARRÊT AUTOMATIQUE après 3 échecs d'affilée (pour ne pas tout rater pour rien).

@@ -1545,7 +1545,7 @@
       }
       return;
     }
-    if (tool === 'emprise') { const r = cv.getBoundingClientRect(); empClick(R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top), e.shiftKey); return; }
+    if (tool === 'emprise') { const r = cv.getBoundingClientRect(); empClick(R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top)); return; }
     if (tool === 'hatch') { if (hatchHover) { pushHistory(); G.addHatch(scene, hatchHover, { pattern: hatchPattern, spacingMm: hatchSpacing, angleDeg: 45, layer: currentLayer, color: hatchColor(), holes: hatchHover.holes }); const nh = (hatchHover.holes || []).length; echo('Hachure « ' + hatchPatternName() + ' » ajoutée' + (nh ? ' (' + nh + ' zone(s) intérieure(s) contournée(s))' : '') + '.'); paint(); } else echo('Survolez une zone fermée (délimitée par des traits) avant de cliquer.'); return; }
     if (op) { const r = cv.getBoundingClientRect(); const raw = R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top); const from = op.step >= 1 ? (op.cmd === 'mirror' ? op.p1 : op.base) : null; opClick(snapPoint(raw, from)); return; }
     if (tool === 'circle') { const r = cv.getBoundingClientRect(); const raw = R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top); circleClick(snapPoint(raw, circleCenter)); return; }
@@ -4092,16 +4092,23 @@
   // → = élargir au contour suivant autour (ex. l'isolant), ← = revenir vers l'intérieur ;
   // Maj + clic = ajouter une zone (garage séparé…) ; Entrée = valider -> la valeur va dans l'encadré.
   const fmtM2 = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' m²';
-  function empScene(pt) {   // = exactement ce que voit la hachure
+  function empScene(pt) {   // = ce que voit la hachure + le BORD DES APLATS (maison remplie en jaune venue d'AutoCAD)
     const near = nearScene(pt, Math.max(view.canvasW, view.canvasH) / view.pxPerMm);
-    return { layers: near.layers, entities: near.entities.filter(e => !e.noPrint && layVisible(e.layer) && !hiddenWhileHatching(e)) };
+    const ents = [];
+    near.entities.forEach(e => {
+      if (e.noPrint || !layVisible(e.layer) || hiddenWhileHatching(e)) return;
+      if (e.type === 'hatch') { if (e.points && e.points.length >= 3) ents.push({ type: 'polyline', points: e.points, closed: true, layer: e.layer }); return; }
+      ents.push(e);
+    });
+    return { layers: near.layers, entities: ents };
   }
   // Contours fermés autour du point, du plus petit (= la zone de la hachure) au plus grand.
   function empCycles(pt) {
-    const r = SN.findBlocks(empScene(pt), pt, 1, 60 / view.pxPerMm); if (!r) return null;
+    // Petits jours soudés (≤ 2 cm) : en AutoCAD, le trait d'ITE s'arrête souvent à 1-3 mm du mur ou du terrain.
+    const r = SN.findBlocks(empScene(pt), pt, 1, 60 / view.pxPerMm, 20); if (!r) return null;
     const list = [];
     (r.cycles || []).forEach(c => { if (c.A > 1e5 && !list.some(x => Math.abs(x.A - c.A) < 5000)) list.push(c); });   // > 0,1 m², doublons à 0,005 m² près
-    if (r.face && !list.length) list.push(r.face);
+    if (r.face && !list.length) list.push({ polys: [r.face.poly], A: r.face.A });
     return list.length ? list.sort((a, b) => a.A - b.A) : null;
   }
   function hoverEmp() {
@@ -4113,12 +4120,16 @@
     $('coords').textContent = empHover ? 'Zone : ' + fmtM2(empHover.A / 1e6) + ' — clic pour la prendre' : 'Survolez une zone fermée (comme pour une hachure)';
     paintOverlay();
   }
-  function empClick(pt, add) {
+  const inPoly = (q, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if (((a.y > q.y) !== (b.y > q.y)) && (q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x)) c = !c; } return c; };
+  // Chaque clic AJOUTE une zone (plusieurs bâtiments) ; clic sur une zone déjà prise = la retirer.
+  function empClick(pt) {
     if (!empMode) { echo('EMPRISE — choisis d’abord « Avant travaux » ou « Après travaux » dans la fenêtre.'); return; }
+    const hit = empPicks.findIndex(p => p.cands[p.i].polys.some(poly => inPoly(pt, poly)));
+    if (hit >= 0) { empPicks.splice(hit, 1); echo('Zone retirée — ' + empPicks.length + ' zone(s) sélectionnée(s).'); renderEmpPanel(); paintOverlay(); return; }
     const c = empCycles(pt);
     if (!c) { echo('EMPRISE — aucune zone fermée ici (même règle que la hachure : contour réellement fermé).'); return; }
-    const pick = { cands: c, i: 0 };
-    if (add && empPicks.length) empPicks.push(pick); else empPicks = [pick];
+    empPicks.push({ cands: c, i: 0 });
+    echo('Zone ' + empPicks.length + ' : ' + fmtM2(c[0].A / 1e6) + ' — → élargir (ITE…) · clic sur une autre zone pour l’ajouter · Entrée = valider le total.');
     renderEmpPanel(); paintOverlay();
   }
   function empPickSum() { return empPicks.reduce((t, p) => t + p.cands[p.i].A, 0) / 1e6; }
@@ -4127,14 +4138,14 @@
     const j = p.i + dir;
     if (j < 0) { echo('◀ C’est déjà la zone la plus intérieure.'); return; }
     if (j >= p.cands.length) { echo('▶ Aucun contour fermé plus grand autour de cette zone.'); return; }
-    p.i = j; echo((dir > 0 ? '▶ Élargi' : '◀ Resserré') + ' : ' + fmtM2(p.cands[j].A / 1e6) + '.'); renderEmpPanel(); paintOverlay();
+    p.i = j; echo((dir > 0 ? '▶ Élargi' : '◀ Resserré') + ' : ' + fmtM2(p.cands[j].A / 1e6) + (p.cands[j].bands ? ' (avec ' + p.cands[j].bands + ' bande(s) d’isolant collée(s) au mur)' : '') + '.'); renderEmpPanel(); paintOverlay();
   }
   function empValidate() {
     if (!empMode) return;
     if (!empPicks.length) { echo('Clique d’abord une zone (ou Échap pour annuler).'); return; }
     const v = Math.round(empPickSum() * 100) / 100, cp = poly => poly.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }));
     const em = Object.assign({ avant: null, apres: null }, scene.emprise || {});
-    em[empMode] = v; em[empMode === 'avant' ? 'polysAvant' : 'polysApres'] = empPicks.map(p => cp(p.cands[p.i].poly)); em.at = Date.now();
+    em[empMode] = v; em[empMode === 'avant' ? 'polysAvant' : 'polysApres'] = [].concat(...empPicks.map(p => p.cands[p.i].polys.map(cp))); em.at = Date.now();
     scene.emprise = em;
     // Reporte aussi dans les champs des pages (« Modifier les champs »).
     const f2 = x => (Math.round(x * 100) / 100).toFixed(2);
@@ -4145,7 +4156,7 @@
     echo('📐 Emprise ' + (empMode === 'avant' ? 'AVANT' : 'APRÈS') + ' travaux enregistrée : ' + fmtM2(v) + (empMode === 'avant' ? ' — clique maintenant « Après travaux ».' : '.'));
     empMode = null; empPicks = []; empHover = null; renderEmpPanel(); paintOverlay();
   }
-  function empStart(mode) { empMode = mode; empPicks = []; empHover = null; renderEmpPanel(); cv.focus(); echo('EMPRISE ' + (mode === 'avant' ? 'AVANT' : 'APRÈS') + ' travaux — survole et clique la zone (comme une hachure) · → élargir au trait autour · ← resserrer · Maj + clic : ajouter une zone · Entrée : valider · Échap : annuler.'); paintOverlay(); }
+  function empStart(mode) { empMode = mode; empPicks = []; empHover = null; renderEmpPanel(); cv.focus(); echo('EMPRISE ' + (mode === 'avant' ? 'AVANT' : 'APRÈS') + ' travaux — clique la ou les zones (comme une hachure) · → élargir (bandes d’ITE…) · ← resserrer · clic sur une zone prise = la retirer · Entrée : valider · Échap : annuler.'); paintOverlay(); }
   function drawEmpOverlay() {
     if (tool !== 'emprise') return;
     const path = poly => { ctx.beginPath(); poly.forEach((q, i) => { const s2 = R.worldToScreen(view, q.x, q.y); i ? ctx.lineTo(s2.x, s2.y) : ctx.moveTo(s2.x, s2.y); }); ctx.closePath(); };
@@ -4155,7 +4166,7 @@
     if (!empMode) { (em.polysAvant || []).forEach(p => { path(p); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(237,160,32,.9)'; ctx.lineWidth = 2; ctx.stroke(); }); (em.polysApres || []).forEach(p => { path(p); ctx.setLineDash([7, 4]); ctx.strokeStyle = 'rgba(59,130,246,.95)'; ctx.lineWidth = 2; ctx.stroke(); }); }
     const col = empMode === 'apres' ? [59, 130, 246] : [237, 160, 32];
     if (empMode && empHover) { path(empHover.poly); ctx.fillStyle = 'rgba(' + col + ',.10)'; ctx.fill(); ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgb(' + col + ')'; ctx.lineWidth = 1.5; ctx.stroke(); }
-    empPicks.forEach(p => { path(p.cands[p.i].poly); ctx.fillStyle = 'rgba(' + col + ',.25)'; ctx.fill(); ctx.setLineDash([]); ctx.strokeStyle = 'rgb(' + col + ')'; ctx.lineWidth = 2.5; ctx.stroke(); });
+    empPicks.forEach(p => p.cands[p.i].polys.forEach(poly => { path(poly); ctx.fillStyle = 'rgba(' + col + ',.28)'; ctx.fill(); ctx.setLineDash([]); ctx.strokeStyle = 'rgb(' + col + ')'; ctx.lineWidth = 2; ctx.stroke(); }));
     ctx.restore();
   }
   function closeEmpPanel() { const d = $('empPanel'); if (d) d.remove(); empPicks = []; empMode = null; }
@@ -4169,7 +4180,7 @@
     };
     d.innerHTML = '<div class="ep-h">📐 Emprise au sol</div>' + row('avant', 'Avant travaux', '#eda020') + row('apres', 'Après travaux', '#3b82f6') +
       '<div class="ep-r ep-c"><span class="ep-l">Emprise créée</span><b>' + (em.avant != null && em.apres != null ? fmtM2(em.apres - em.avant) : '—') + '</b></div>' +
-      (empMode ? '<div class="ep-hint"><b>' + (empMode === 'avant' ? 'AVANT' : 'APRÈS') + ' :</b> clique la zone comme une hachure.<br>→ élargir au trait autour · ← resserrer · Maj + clic : ajouter une zone<br><b>Entrée</b> = valider · Échap = annuler</div>' +
+      (empMode ? '<div class="ep-hint"><b>' + (empMode === 'avant' ? 'AVANT' : 'APRÈS') + ' :</b> clique la ou les zones (une par bâtiment), comme une hachure.' + (empPicks.length ? ' <b>' + empPicks.length + ' zone(s)</b>.' : '') + '<br>→ élargir (ex. bandes d’ITE) · ← resserrer (dernière zone) · clic sur une zone prise = la retirer<br><b>Entrée</b> = valider le total · Échap = annuler</div>' +
         (empPicks.length ? '<div class="ep-b"><button data-a="l">← Resserrer</button><button data-a="r">Élargir →</button></div><div class="ep-b"><button data-a="ok" class="ep-ok">✔ Valider (Entrée)</button></div>' : '')
         : '<div class="ep-hint">Clique « Avant travaux » ou « Après travaux », puis sélectionne la zone.</div><div class="ep-b"><button data-a="x">Fermer</button></div>');
     d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { b.blur(); empStart(b.dataset.m); });

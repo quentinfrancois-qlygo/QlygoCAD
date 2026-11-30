@@ -353,6 +353,23 @@
     }
     return out;
   }
+  // Bandes collées à un contour C (emprise « après travaux ») : l'ITE dessinée en AutoCAD n'est presque
+  // jamais un contour fermé, mais un trait parallèle au mur (14-16 cm) + de petits retours jusqu'à la
+  // maison. Les zones ÉTROITES qui touchent le bord de C (par un côté entier) sont ces bandes d'isolant ;
+  // les petits carrés d'angle qui touchent deux bandes complètent les coins. Renvoie [C] ou [C, C+bandes].
+  function withBands(C, faces, tol) {
+    const base = { polys: [C.poly], A: C.A };
+    if (!C.keys) return [base];
+    const share = (k1, k2) => { for (const k of k1) if (k2.has(k)) return true; return false; };
+    const dEdge = (v, poly) => { let m = Infinity; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[j], b = poly[i], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1; let t = ((v.x - a.x) * dx + (v.y - a.y) * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(v.x - (a.x + t * dx), v.y - (a.y + t * dy)); if (d < m) m = d; } return m; };
+    const outside = f => f.poly.some(v => !pointInPolygon(v, C.poly) && dEdge(v, C.poly) > tol * 3);
+    const perim = f => { let L = 0; for (let i = 0, j = f.poly.length - 1; i < f.poly.length; j = i++) L += Math.hypot(f.poly[i].x - f.poly[j].x, f.poly[i].y - f.poly[j].y); return L; };
+    const bands = faces.filter(f => f.keys && f.A <= C.A * 0.3 && share(f.keys, C.keys) && outside(f) && f.A / Math.pow(perim(f), 2) < 0.015);
+    if (!bands.length) return [base];
+    const corners = faces.filter(f => f.keys && bands.indexOf(f) < 0 && f.A < 5e5 && outside(f) && bands.filter(b => share(b.keys, f.keys)).length >= 2);
+    const add = bands.concat(corners);
+    return [base, { polys: [C.poly].concat(add.map(f => f.poly)), A: C.A + add.reduce((t, f) => t + f.A, 0), bands: add.length }];
+  }
   S.findRegion = function (scene, pt, tolMm, gapMm, maxSegs, opts) {
     const tol = tolMm || 1;
     // 1) segments de toutes les entités "piochables"
@@ -437,6 +454,7 @@
       return n;
     }
     const halfEdges = [], seenEdge = new Set(); let nid = 0;
+    const edgeKeys = ids => { const k = new Set(); for (let i = 0; i < ids.length; i++) { const a = ids[i], b = ids[(i + 1) % ids.length]; k.add(a < b ? a + '_' + b : b + '_' + a); } return k; };
     for (const [a, b] of segs) {
       const na = node(a), nb = node(b); if (na === nb) continue;
       // traits SUPERPOSÉS -> même paire de nœuds : on ne garde qu'UNE arête (sinon les faces
@@ -458,22 +476,23 @@
     const blocks = [];  // contours EXTÉRIEURS des groupes de traits reliés (aire < 0) qui entourent le point
     for (const h0 of halfEdges) {
       if (visited.has(h0)) continue;
-      const poly = []; let cur = h0, guard = 0;
-      do { visited.add(cur); poly.push({ x: cur.from.x, y: cur.from.y }); cur = nextHE(cur); guard++; } while (cur !== h0 && guard < 100000);
+      const poly = [], ids = []; let cur = h0, guard = 0;
+      do { visited.add(cur); poly.push({ x: cur.from.x, y: cur.from.y }); ids.push(cur.from.id); cur = nextHE(cur); guard++; } while (cur !== h0 && guard < 100000);
       if (guard >= 100000 || poly.length < 3) continue;
       let A = 0, cxs = 0, cys = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; A += p.x * q.y - q.x * p.y; }
       A /= 2;
-      if (A <= 0) { if (opts && opts.blocks && A < 0 && pointInPolygon(pt, poly)) blocks.push({ poly, A: -A }); continue; }   // faces intérieures = aire positive (sens trigo)
+      const keys = (opts && opts.blocks) ? edgeKeys(ids) : null;
+      if (A <= 0) { if (opts && opts.blocks && A < 0 && pointInPolygon(pt, poly)) blocks.push({ poly, A: -A, keys }); continue; }   // faces intérieures = aire positive (sens trigo)
       for (const p of poly) { cxs += p.x; cys += p.y; }
-      faces.push({ poly, A, c: { x: cxs / poly.length, y: cys / poly.length } });
+      faces.push({ poly, A, c: { x: cxs / poly.length, y: cys / poly.length }, keys });
     }
     // Face hôte = la PLUS PETITE face contenant le point (ex. le mur).
     let outer = null;
     for (const f of faces) if (pointInPolygon(pt, f.poly) && (!outer || f.A < outer.A)) outer = f;
     if (opts && opts.blocks) {
       // cycles = TOUS les contours fermés qui entourent le point (zones + contours extérieurs), du plus petit au plus grand
-      const cycles = faces.filter(f => pointInPolygon(pt, f.poly)).map(f => ({ poly: f.poly, A: f.A })).concat(blocks).sort((a, b) => a.A - b.A);
-      return { face: outer ? { poly: outer.poly, A: outer.A } : null, blocks: blocks.sort((a, b) => a.A - b.A), cycles };
+      const cycles = faces.filter(f => pointInPolygon(pt, f.poly)).concat(blocks).sort((a, b) => a.A - b.A);
+      return { face: outer ? { poly: outer.poly, A: outer.A } : null, blocks: blocks.sort((a, b) => a.A - b.A), cycles: cycles.map(c => withBands(c, faces, tol)).reduce((a, b) => a.concat(b), []).sort((a, b) => a.A - b.A) };
     }
     if (!outer) return null;
     // ÎLOTS (trous) : vraies zones fermées INTÉRIEURES (ex. fenêtres qui ne touchent
@@ -554,7 +573,7 @@
   // grand : la zone fermée cliquée (comme la hachure) + le contour EXTÉRIEUR de chaque ensemble de
   // traits reliés entre eux (« bloc » : la maison entière avec son garage accolé, ses refends, ses
   // pans de toit… ; ou la maison + l'isolant qui la ceinture). { face:{poly,A}|null, blocks:[{poly,A}] }
-  S.findBlocks = function (scene, pt, tolMm, r0) {
+  S.findBlocks = function (scene, pt, tolMm, r0, gapMm) {
     const items = [];
     for (const e of scene.entities) {
       if (e.type === 'hatch' || e.type === 'dim' || e.type === 'image' || e.type === 'text') continue;
@@ -569,12 +588,12 @@
       const x0 = pt.x - r, y0 = pt.y - r, x1 = pt.x + r, y1 = pt.y + r;
       const sub = []; for (const o of items) if (o.c >= x0 && o.a <= x1 && o.d >= y0 && o.b <= y1) sub.push(o.e);
       const all = sub.length === items.length;
-      const res = sub.length ? S.findRegion({ layers: scene.layers, entities: sub }, pt, tolMm, 0, Infinity, { blocks: true }) : null;
+      const res = sub.length ? S.findRegion({ layers: scene.layers, entities: sub }, pt, tolMm, gapMm || 0, Infinity, { blocks: true }) : null;
       const m = (tolMm || 1) * 4, inBox = poly => poly.every(p => p.x > x0 + m && p.x < x1 - m && p.y > y0 + m && p.y < y1 - m);
       if (res) {
         // Tous les traits sont dans le calcul -> contours complets, rien à filtrer.
         const blocks = all ? res.blocks : res.blocks.filter(b => inBox(b.poly)), face = (res.face && (all || inBox(res.face.poly))) ? res.face : null;
-        const cycles = all ? res.cycles : res.cycles.filter(b => inBox(b.poly));
+        const cycles = all ? res.cycles : res.cycles.filter(b => b.polys.every(inBox));
         best = { face, blocks, cycles };
         // Bâtiment trouvé : on agrandit encore UNE fois la boîte (pour attraper un contour d'isolant
         // ou un garage à peine plus grand), puis on s'arrête. Plus rien à ajouter -> on s'arrête.

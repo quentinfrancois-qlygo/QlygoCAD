@@ -2572,8 +2572,13 @@
     if (m.center && e.center) { e.center.x = m.center.x; e.center.y = m.center.y; }
     e._bb = null;
   }
-  function captureState(mutEnts) { return { list: scene.entities.slice(), muts: (mutEnts || []).map(snapEnt) }; }
-  function applyState(h) { scene.entities = h.list.slice(); h.muts.forEach(restoreEnt); markSceneDirty(); }
+  function captureState(mutEnts) { return { list: scene.entities.slice(), muts: (mutEnts || []).map(snapEnt), layers: scene.layers.slice() }; }
+  function applyState(h) {
+    scene.entities = h.list.slice(); h.muts.forEach(restoreEnt);
+    // Calques : on REMET ceux qui existaient (calque supprimé -> revient) sans jamais en retirer.
+    if (h.layers) { const have = new Set(h.layers), before = scene.layers.length; scene.layers = h.layers.concat(scene.layers.filter(l => !have.has(l))); if (scene.layers.length !== before && typeof refreshLayers === 'function') refreshLayers(); }
+    markSceneDirty();
+  }
   function pushHistory(mutEnts) { history.push(captureState(mutEnts)); if (history.length > 60) history.shift(); redoStack.length = 0; markSceneDirty(); dirtySinceSave = true; if (typeof updateActiveTabStar === 'function') updateActiveTabStar(); }
   let dirtySinceSave = false;   // modifs utilisateur non enregistrées (vrai dès la 1re édition)
   function markClean() { dirtySinceSave = false; if (typeof updateActiveTabStar === 'function') updateActiveTabStar(); }
@@ -2692,7 +2697,15 @@
   }
 
   // ---------- Gestionnaire de calques ----------
-  function sortedLayers() { return scene.layers.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })); }
+  // Ordre des calques : alphabétique par défaut ; ORDRE PERSONNALISÉ dès qu'on range à la main
+  // (« Gérer les calques ») -> scene.layerOrder = [ids], enregistré avec le plan.
+  const alphaLayer = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
+  function sortedLayers() {
+    const ord = Array.isArray(scene.layerOrder) ? scene.layerOrder : null;
+    if (!ord) return scene.layers.slice().sort(alphaLayer);
+    const pos = new Map(ord.map((id, i) => [id, i]));
+    return scene.layers.slice().sort((a, b) => ((pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9)) || alphaLayer(a, b));
+  }
   // Menu déroulant Calque : chaque ligne porte l'ŒIL (afficher/masquer), le GEL et le
   // VERROU — plus besoin d'ouvrir le gestionnaire à côté. Tri alphabétique.
   // Icônes de calque (SVG monochrome -> prennent la couleur CSS, contrairement aux emojis).
@@ -2715,7 +2728,7 @@
   // scene.layerGroups = [{ id, name }] ; un calque rangé porte layer.group = id du groupe.
   // Enregistré dans le plan (.qcad, dossier, plan de base) -> les nouveaux dossiers héritent du rangement.
   function layerGroups() { if (!Array.isArray(scene.layerGroups)) scene.layerGroups = []; return scene.layerGroups; }
-  function sortedGroups() { return layerGroups().slice().sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })); }
+  function sortedGroups() { return Array.isArray(scene.layerOrder) ? layerGroups().slice() : layerGroups().slice().sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })); }
   function groupOf(l) { return (l.group && layerGroups().some(g => g.id === l.group)) ? l.group : null; }
   function groupLayers(gid) { return sortedLayers().filter(l => groupOf(l) === gid); }
   // État d'un interrupteur sur tout le groupe : 'on' (tous), 'off' (aucun), 'mix' (une partie).
@@ -2792,12 +2805,129 @@
     if (layerGroups().length) { const sep = document.createElement('div'); sep.className = 'ldd-sep'; list.appendChild(sep); }
     // 2) les calques SANS groupe
     sortedLayers().filter(l => !groupOf(l)).forEach(l => { const row = layerDropRow(l); row.addEventListener('mouseenter', closeLayerSub); list.appendChild(row); });
-    // 3) créer un groupe
-    const add = document.createElement('div'); add.className = 'ldd-row ldd-foot'; add.innerHTML = '<span class="nm">＋ Nouveau groupe de calques…</span>';
-    add.addEventListener('mouseenter', closeLayerSub);
-    add.onclick = ev => { ev.stopPropagation(); closeLayerDropdown(); openLayerGroupDialog(null); };
-    list.appendChild(add);
     if (reopen && list.style.display !== 'none') { const g = layerGroups().find(x => x.id === reopen), row = list.querySelector('.ldd-grp[data-gid="' + reopen + '"]'); if (g && row) openLayerSub(g, row); }
+  }
+  // ---------- GÉRER LES CALQUES : ordre (calques + groupes), groupe, nom, suppression ----------
+  function ensureCustomOrder() {
+    if (!Array.isArray(scene.layerOrder)) { const g = sortedGroups(); scene.layerGroups = g; }
+    scene.layerOrder = sortedLayers().map(l => l.id);   // complet et à jour (nouveaux calques inclus)
+  }
+  function layerManagerProtected(l) { return l.id === MEP_LAYER_ID; }
+  function openLayerManager() {
+    ensureCustomOrder();
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(8,11,18,.74);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif';
+    const box = document.createElement('div'); box.className = 'lm-box';
+    ov.appendChild(box); document.body.appendChild(ov);
+    let pendingDel = null, dragData = null;
+    const close = () => { if (ov.parentNode) ov.parentNode.removeChild(ov); document.removeEventListener('keydown', onKey, true); };
+    const onKey = ev => { if (ev.key === 'Escape' && !ev.target.closest('input')) { ev.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    const changed = () => { groupsChanged(); refreshLayers(); paint(); draw(); };
+    const counts = () => { const c = {}; scene.entities.forEach(e => { c[e.layer] = (c[e.layer] || 0) + 1; }); return c; };
+    // déplace l'id juste avant `beforeId` (ou à la fin) dans l'ordre global
+    const placeBefore = (id, beforeId) => { const o = scene.layerOrder.filter(x => x !== id); const i = beforeId ? o.indexOf(beforeId) : -1; if (i < 0) o.push(id); else o.splice(i, 0, id); scene.layerOrder = o; };
+    function moveLayer(l, dir) {
+      const sec = sortedLayers().filter(x => groupOf(x) === groupOf(l)), i = sec.indexOf(l), j = i + dir; if (j < 0 || j >= sec.length) return;
+      const o = scene.layerOrder, a = o.indexOf(l.id), b = o.indexOf(sec[j].id); o[a] = sec[j].id; o[b] = l.id; changed();
+    }
+    function moveGroup(g, dir) { const G2 = layerGroups(), i = G2.indexOf(g), j = i + dir; if (j < 0 || j >= G2.length) return; G2[i] = G2[j]; G2[j] = g; changed(); }
+    function deleteLayer(l, mode, target) {
+      if (scene.layers.length <= 1) { echo('Impossible : il faut garder au moins un calque.'); return; }
+      const ents = scene.entities.filter(e => e.layer === l.id);
+      pushHistory(ents);   // Ctrl+Z remet le calque ET ses objets
+      if (ents.length && mode === 'move') ents.forEach(e => { e.layer = target; e._bb = null; });
+      if (ents.length && mode === 'delete') { const kill = new Set(ents); scene.entities = scene.entities.filter(e => !kill.has(e)); selected = selected.filter(e => !kill.has(e)); }
+      scene.layers = scene.layers.filter(x => x !== l);
+      if (currentLayer === l.id || baseLayer === l.id) { const nl = sortedLayers()[0]; currentLayer = baseLayer = nl.id; }
+      markSceneDirty(); pendingDel = null;
+      echo('🗑 Calque « ' + l.name + ' » supprimé' + (ents.length ? (mode === 'move' ? ' — ' + ents.length + ' objet(s) déplacé(s) sur « ' + layerById(target).name + ' »' : ' avec ses ' + ents.length + ' objet(s)') : '') + '. Ctrl+Z pour annuler.');
+      syncCurrentLayer(); changed();
+    }
+    function row(l, cnt) {
+      const r = document.createElement('div'); r.className = 'lm-row lm-lay' + (groupOf(l) ? ' lm-in' : ''); r.draggable = true; r.dataset.lid = l.id;
+      const prot = layerManagerProtected(l), opts = '<option value="">— sans groupe —</option>' + layerGroups().map(g => '<option value="' + g.id + '"' + (groupOf(l) === g.id ? ' selected' : '') + '>📁 ' + escHtml(g.name) + '</option>').join('');
+      r.innerHTML = '<span class="lm-h" title="Glisser pour déplacer">⠿</span><span class="sw" style="background:' + escHtml(l.color) + '"></span>' +
+        '<span class="lm-nm" title="Double-clic pour renommer">' + escHtml(l.name) + '</span><span class="lm-n">' + (cnt[l.id] || 0) + ' obj.</span>' +
+        '<select class="lm-g" title="Groupe">' + opts + '</select>' +
+        '<button data-a="up" title="Monter">▲</button><button data-a="down" title="Descendre">▼</button>' +
+        '<button data-a="ren" title="Renommer">✎</button>' +
+        '<button data-a="del" class="lm-del" title="' + (prot ? 'Calque système (zones liées des pages) : non supprimable' : 'Supprimer le calque') + '"' + (prot ? ' disabled' : '') + '>🗑</button>';
+      r.querySelector('.lm-g').onchange = ev => { const v = ev.target.value; if (v) l.group = v; else delete l.group; changed(); };
+      r.querySelector('[data-a="up"]').onclick = () => moveLayer(l, -1);
+      r.querySelector('[data-a="down"]').onclick = () => moveLayer(l, 1);
+      const ren = () => { const n = (prompt('Nouveau nom du calque :', l.name) || '').trim(); if (n && n !== l.name) { l.name = n; changed(); } };
+      r.querySelector('[data-a="ren"]').onclick = ren; r.querySelector('.lm-nm').ondblclick = ren;
+      r.querySelector('[data-a="del"]').onclick = () => { if (prot) return; if (!(cnt[l.id] || 0)) { deleteLayer(l, 'empty'); return; } pendingDel = pendingDel === l.id ? null : l.id; draw(); };
+      return r;
+    }
+    function delPanel(l, cnt) {
+      const d = document.createElement('div'); d.className = 'lm-delbox';
+      const others = sortedLayers().filter(x => x !== l && x.id !== MEP_LAYER_ID);
+      d.innerHTML = '<div>« <b>' + escHtml(l.name) + '</b> » contient <b>' + cnt[l.id] + '</b> objet(s). Que faire de ces objets ?</div>' +
+        '<div class="lm-delrow"><button data-a="mv">Les déplacer sur</button><select>' + others.map(x => '<option value="' + x.id + '">' + escHtml(x.name) + '</option>').join('') + '</select></div>' +
+        '<div class="lm-delrow"><button data-a="rm" class="lm-danger">Les supprimer avec le calque</button><button data-a="no">Annuler</button></div>';
+      d.querySelector('[data-a="mv"]').onclick = () => deleteLayer(l, 'move', d.querySelector('select').value);
+      d.querySelector('[data-a="rm"]').onclick = () => deleteLayer(l, 'delete');
+      d.querySelector('[data-a="no"]').onclick = () => { pendingDel = null; draw(); };
+      return d;
+    }
+    function groupHead(g, n) {
+      const h = document.createElement('div'); h.className = 'lm-row lm-grp'; h.draggable = true; h.dataset.gid = g.id;
+      h.innerHTML = '<span class="lm-h" title="Glisser pour déplacer le groupe">⠿</span><span class="lm-nm">📁 <b>' + escHtml(g.name) + '</b></span><span class="lm-n">' + n + ' calque(s)</span>' +
+        '<button data-a="up" title="Monter le groupe">▲</button><button data-a="down" title="Descendre le groupe">▼</button><button data-a="ed" title="Modifier le groupe (nom, calques)">✎</button><button data-a="del" class="lm-del" title="Supprimer le groupe (ses calques sont gardés, sans groupe)">🗑</button>';
+      h.querySelector('[data-a="up"]').onclick = () => moveGroup(g, -1);
+      h.querySelector('[data-a="down"]').onclick = () => moveGroup(g, 1);
+      h.querySelector('[data-a="ed"]').onclick = () => { close(); openLayerGroupDialog(g.id); };
+      h.querySelector('[data-a="del"]').onclick = () => {
+        scene.layers.forEach(l => { if (l.group === g.id) delete l.group; }); scene.layerGroups = layerGroups().filter(x => x !== g);
+        echo('📁 Groupe « ' + g.name + ' » supprimé — ses calques sont gardés (sans groupe).'); changed();
+      };
+      return h;
+    }
+    // Glisser-déposer : calque sur calque = se place AVANT lui (et prend son groupe) ;
+    // calque sur un groupe = rangé dans ce groupe ; groupe sur groupe = se place avant lui.
+    function wireDnD(list) {
+      list.querySelectorAll('[draggable="true"]').forEach(el => {
+        el.addEventListener('dragstart', ev => { dragData = el.dataset.lid ? { lid: el.dataset.lid } : { gid: el.dataset.gid }; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', 'x'); } catch (_) { } el.classList.add('lm-drag'); });
+        el.addEventListener('dragend', () => { el.classList.remove('lm-drag'); dragData = null; list.querySelectorAll('.lm-over').forEach(x => x.classList.remove('lm-over')); });
+      });
+      list.querySelectorAll('.lm-row').forEach(el => {
+        el.addEventListener('dragover', ev => { if (!dragData) return; if (dragData.gid && !el.dataset.gid) return; ev.preventDefault(); el.classList.add('lm-over'); });
+        el.addEventListener('dragleave', () => el.classList.remove('lm-over'));
+        el.addEventListener('drop', ev => {
+          ev.preventDefault(); el.classList.remove('lm-over'); const d = dragData; dragData = null; if (!d) return;
+          if (d.gid) { const G2 = layerGroups(), g = G2.find(x => x.id === d.gid), t = G2.find(x => x.id === el.dataset.gid); if (!g || !t || g === t) return; G2.splice(G2.indexOf(g), 1); G2.splice(G2.indexOf(t), 0, g); changed(); return; }
+          const l = layerById(d.lid); if (!l) return;
+          if (el.dataset.lid) { const t = layerById(el.dataset.lid); if (!t || t === l) return; if (groupOf(t)) l.group = groupOf(t); else delete l.group; placeBefore(l.id, t.id); }
+          else if (el.dataset.gid) { l.group = el.dataset.gid; placeBefore(l.id, null); }
+          else if (el.classList.contains('lm-free')) { delete l.group; placeBefore(l.id, null); }
+          changed();
+        });
+      });
+    }
+    function draw() {
+      ensureCustomOrder();
+      const cnt = counts(), prevScroll = box.querySelector('.lm-list') ? box.querySelector('.lm-list').scrollTop : 0;
+      box.innerHTML = '<div class="lm-top"><b>⚙ Gérer les calques</b><span style="flex:1"></span><button data-a="newg">📁 Nouveau groupe</button><button data-a="newl">＋ Nouveau calque</button><button data-a="x" title="Fermer">✕</button></div>' +
+        '<div class="lm-hint">Glisse ⠿ pour ranger (sur un calque = avant lui, sur un groupe = dedans) ou utilise ▲ ▼. Cet ordre est celui du menu Calque et du panneau. Supprimer un calque qui contient des objets te demande quoi en faire — Ctrl+Z annule.</div>' +
+        '<div class="lm-list"></div><div class="lm-bot"><button data-a="alpha">Remettre l’ordre alphabétique</button><span style="flex:1"></span><button data-a="ok" class="lm-ok">Terminé</button></div>';
+      const list = box.querySelector('.lm-list');
+      layerGroups().forEach(g => {
+        const ls = groupLayers(g.id); list.appendChild(groupHead(g, ls.length));
+        ls.forEach(l => { list.appendChild(row(l, cnt)); if (pendingDel === l.id) list.appendChild(delPanel(l, cnt)); });
+      });
+      const free = sortedLayers().filter(l => !groupOf(l));
+      const fh = document.createElement('div'); fh.className = 'lm-row lm-grp lm-free'; fh.innerHTML = '<span class="lm-nm" style="color:var(--muted)">Sans groupe</span><span class="lm-n">' + free.length + ' calque(s)</span>'; list.appendChild(fh);
+      free.forEach(l => { list.appendChild(row(l, cnt)); if (pendingDel === l.id) list.appendChild(delPanel(l, cnt)); });
+      list.scrollTop = prevScroll;
+      wireDnD(list);
+      box.querySelector('[data-a="x"]').onclick = close; box.querySelector('[data-a="ok"]').onclick = close;
+      box.querySelector('[data-a="newg"]').onclick = () => { close(); openLayerGroupDialog(null); };
+      box.querySelector('[data-a="newl"]').onclick = () => { addLayer(); ensureCustomOrder(); changed(); };
+      box.querySelector('[data-a="alpha"]').onclick = () => { scene.layerOrder = null; scene.layerGroups = sortedGroups(); ensureCustomOrder(); changed(); };
+    }
+    draw();
   }
   // Créer / modifier un groupe : nom + cases à cocher des calques à y ranger.
   function openLayerGroupDialog(gid) {
@@ -2873,7 +3003,8 @@
     // mémorise la position de défilement pour ne pas « sauter » au re-rendu
     const prev = box.querySelector('.lp-list'); const scrollY = prev ? prev.scrollTop : 0;
     box.innerHTML = '<div class="lp-head"><b>Calques</b><span style="flex:1"></span>' +
-      '<button id="lp-grp" title="Nouveau groupe de calques">📁</button><button id="lp-add" title="Nouveau calque">＋</button><button id="lp-close" title="Fermer">✕</button></div>';
+      '<button id="lp-add" title="Nouveau calque">＋</button><button id="lp-close" title="Fermer">✕</button></div>' +
+      '<div class="lp-tools"><button id="lp-grp">📁 Nouveau groupe de calques</button><button id="lp-mgr">⚙ Gérer les calques</button></div>';
     const list = document.createElement('div'); list.className = 'lp-list'; box.appendChild(list);
     // Groupes d'abord (en-tête repliable + œil / imprimante / cadenas du groupe), puis les calques sans groupe.
     const lpRow = (l, indent) => {
@@ -2933,7 +3064,7 @@
       const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); };
       document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); e.preventDefault(); e.stopPropagation();
     });
-    $('lp-add').onclick = addLayer; $('lp-close').onclick = toggleLayersPanel; $('lp-grp').onclick = () => openLayerGroupDialog(null);
+    $('lp-add').onclick = addLayer; $('lp-close').onclick = toggleLayersPanel; $('lp-grp').onclick = () => openLayerGroupDialog(null); $('lp-mgr').onclick = openLayerManager;
   }
   // Panneau Calques DÉPLAÇABLE (comme la bibliothèque / les hachures) : on glisse l'en-tête.
   (function initLayersDrag() {
@@ -5220,12 +5351,13 @@
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
     const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
     scene.layers = (d.layers && d.layers.length) ? d.layers.map(l => Object.assign({}, l)) : G.createScene().layers;
     scene.layerGroups = Array.isArray(d.layerGroups) ? d.layerGroups.filter(g => g && g.id && g.name).map(g => ({ id: g.id, name: g.name })) : [];
+    scene.layerOrder = Array.isArray(d.layerOrder) ? d.layerOrder.slice() : null;
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -5340,7 +5472,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = [];
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null;
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -5439,7 +5571,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = [];
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null;
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };

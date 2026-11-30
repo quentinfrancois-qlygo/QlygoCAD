@@ -135,7 +135,7 @@
     for (const e of scene.entities) if (e.type === 'hatch' && vis(e)) { const lk = layerLocked(e.layer); if (lk) ctx.globalAlpha = R.lockedAlpha; R.drawHatch(ctx, view, e, layerColor(e.layer)); if (lk) ctx.globalAlpha = 1; }
     // Traits (lignes/polylignes/cercles) : REGROUPÉS PAR COULEUR -> un seul tracé
     // par couleur (indispensable pour les gros plans à 100k+ entités).
-    const groups = new Map(); const dims = [], texts = [];
+    const groups = new Map(); const dims = [], texts = [], dashes = [];
     for (let _i = 0; _i < scene.entities.length; _i++) {
       const e = scene.entities[_i];
       const t = e.type;
@@ -145,7 +145,7 @@
       const bb = R._bbox(e); if (bb[2] < wx0 || bb[0] > wx1 || bb[3] < wy0 || bb[1] > wy1) continue;
       if (Math.max(bb[2] - bb[0], bb[3] - bb[1]) * view.pxPerMm < 0.7) continue; // niveau de détail : sous-pixel ignoré
       const lk = layerLocked(e.layer);
-      if (e.dash) { if (lk) ctx.globalAlpha = R.lockedAlpha; R.drawEntity(ctx, view, e, null, layerPen(e.layer)); if (lk) ctx.globalAlpha = 1; continue; }   // traits spéciaux : individuels
+      if (e.dash) { dashes.push({ dashEnt: e, locked: lk, maxIdx: _i }); continue; }   // pointillés : tracés individuellement, À LEUR RANG (ordre de dessin)
       const col = e.color || layerColor(e.layer) || '#1b2b4b';
       // épaisseur BYLAYER : si l'entité n'a pas d'épaisseur propre, elle prend celle du calque
       const np = !!e.noPrint;   // trait « non imprimable » (guide) -> pointillés atténués à l'écran
@@ -158,8 +158,10 @@
     // dans l'ordre de leur entité la plus récente (polylignes incluses, même logique que les
     // lignes). Sans ça, une polyligne ajoutée en dernier rejoignait un groupe couleur créé tôt
     // et passait SOUS les traits récents.
-    const _ordered = Array.from(groups.values()).sort((a, b) => a.maxIdx - b.maxIdx);
+    // Les traits POINTILLÉS / tirets suivent la même règle : le plus récent passe au-dessus.
+    const _ordered = Array.from(groups.values()).concat(dashes).sort((a, b) => a.maxIdx - b.maxIdx);
     for (const g of _ordered) {
+      if (g.dashEnt) { ctx.globalAlpha = g.locked ? R.lockedAlpha : 1; R.drawEntity(ctx, view, g.dashEnt, null, layerPen(g.dashEnt.layer)); ctx.globalAlpha = 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]); continue; }
       ctx.globalAlpha = g.noPrint ? 0.5 : (g.locked ? R.lockedAlpha : 1);   // guide non imprimable -> atténué
       ctx.setLineDash(g.noPrint ? [6, 4] : []);
       ctx.strokeStyle = R._adapt(g.col); ctx.lineWidth = g.w; ctx.beginPath();

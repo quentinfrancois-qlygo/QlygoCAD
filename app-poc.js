@@ -11,6 +11,7 @@
   const cmd = $('cmd'), cmdhist = $('cmdhist');
 
   const scene = G.createScene();
+  let ltOnSel = false;   // type de trait réglé pour une sélection (voir resetLinetypeAfterSel)
   const view = { pxPerMm: 0.05, panXmm: -3000, panYmm: -3000, canvasW: 0, canvasH: 0 };
   let tool = 'select';
   let draft = [];
@@ -228,6 +229,7 @@
     R.drawScene(cacheCtx, cullScene(), view, sceneOpts()); cacheDirty = false;
   }
   function paint() {            // changement réel (vue, entités, calques) : reconstruit le cache
+    if (ltOnSel && !selected.length) resetLinetypeAfterSel();
     if (activePage !== 'model') return paintPage();
     rebuildCache();
     ctx.drawImage(cacheCv, 0, 0);
@@ -2189,6 +2191,12 @@
   // Les sélecteurs Couleur / Épaisseur / Trait de la barre s'appliquent AUSSI au(x)
   // trait(s) SÉLECTIONNÉ(s) -> on voit le rendu tout de suite (pointillé = pointillé…).
   // Sans sélection, ils ne font que régler les prochains tracés (comportement d'avant).
+  // Type de trait réglé sur une SÉLECTION : ce n'est qu'une retouche -> dès que la sélection est vidée
+  // (Échap, clic dans le vide…), la barre revient à « continu » pour les prochains tracés.
+  function resetLinetypeAfterSel() {
+    if (!ltOnSel || selected.length) return;
+    ltOnSel = false; const lt = $('linetype'); if (lt && lt.value !== 'solid') lt.value = 'solid';
+  }
   function applyToolbarProp(key, raw) {
     const mv = selected.filter(e => layMovable(e.layer) && e.type !== 'dim' && e.type !== 'text' && (key !== 'dash' || e.type !== 'hatch'));
     if (!mv.length) {
@@ -2197,6 +2205,7 @@
       if (key === 'penMm') { const l = layerById(currentLayer); if (l) { pushHistory(); l.penMm = parseFloat(raw); markSceneDirty(); refreshLayers(); renderLayersPanel(); paint(); echo('Épaisseur du calque « ' + l.name + ' » : ' + String(raw).replace('.', ',') + ' mm.'); } }
       return;
     }
+    if (key === 'dash') ltOnSel = true;   // type de trait choisi POUR la sélection : revient en continu après Échap
     pushHistory(mv);
     mv.forEach(e => {
       if (key === 'dash') { if (raw === 'solid') delete e.dash; else e.dash = raw; }
@@ -2300,7 +2309,7 @@
         list.style.left = Math.max(4, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
       }
     });
-    document.addEventListener('click', e => { if (dd.classList.contains('open') && !list.contains(e.target) && e.target !== cur && !cur.contains(e.target)) { dd.classList.remove('open'); list.style.display = 'none'; } });
+    document.addEventListener('click', e => { if (dd.classList.contains('open') && !list.contains(e.target) && e.target !== cur && !cur.contains(e.target)) { closeLayerSub(); dd.classList.remove('open'); list.style.display = 'none'; } });
   })();
   { const ds = $('dimsize'); if (ds) ds.addEventListener('change', () => { currentDimSize = parseFloat(ds.value); }); }
   // Contrôles texte du ruban : règlent le PROCHAIN texte ET modifient en direct le texte SÉLECTIONNÉ (façon Canva).
@@ -2702,32 +2711,141 @@
   const lockStyle = on => 'style="color:' + (on ? '#e5484d' : '#e0a93b') + '"';
   const printStyle = on => 'style="color:' + (on ? '#5b9bf3' : '#6b7280') + '"';
 
+  // ---------- GROUPES DE CALQUES (rangement uniquement : rien ne change pour les calques eux-mêmes) ----------
+  // scene.layerGroups = [{ id, name }] ; un calque rangé porte layer.group = id du groupe.
+  // Enregistré dans le plan (.qcad, dossier, plan de base) -> les nouveaux dossiers héritent du rangement.
+  function layerGroups() { if (!Array.isArray(scene.layerGroups)) scene.layerGroups = []; return scene.layerGroups; }
+  function sortedGroups() { return layerGroups().slice().sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })); }
+  function groupOf(l) { return (l.group && layerGroups().some(g => g.id === l.group)) ? l.group : null; }
+  function groupLayers(gid) { return sortedLayers().filter(l => groupOf(l) === gid); }
+  // État d'un interrupteur sur tout le groupe : 'on' (tous), 'off' (aucun), 'mix' (une partie).
+  function groupState(gid, k) {
+    const ls = groupLayers(gid); if (!ls.length) return 'off';
+    const n = ls.filter(l => k === 'noPrint' ? !l.noPrint : !!l[k]).length;
+    return n === ls.length ? 'on' : n === 0 ? 'off' : 'mix';
+  }
+  function groupsChanged() { dirtySinceSave = true; if (typeof updateActiveTabStar === 'function') updateActiveTabStar(); }
+  // Œil / imprimante / cadenas d'un GROUPE : s'applique à tous ses calques d'un coup.
+  function toggleGroup(gid, k) {
+    const ls = groupLayers(gid), st = groupState(gid, k), g = layerGroups().find(x => x.id === gid); if (!ls.length) return;
+    if (k === 'visible') { const v = st === 'off'; ls.forEach(l => l.visible = v); echo('Groupe « ' + g.name + ' » : ' + ls.length + ' calque(s) ' + (v ? 'affichés.' : 'masqués.')); }
+    else if (k === 'noPrint') { const pr = st === 'off'; ls.forEach(l => l.noPrint = !pr); echo('Groupe « ' + g.name + ' » : ' + (pr ? 'imprimé au PDF.' : 'NON imprimé (guides).')); }
+    else if (k === 'locked') { const lk = st !== 'on'; ls.forEach(l => l.locked = lk); echo('Groupe « ' + g.name + ' » : ' + (lk ? '🔒 verrouillé.' : 'déverrouillé.')); }
+    selected = selected.filter(e2 => layPickable(e2.layer));
+    groupsChanged(); refreshLayers(); refreshProps(); syncCurrentLayer(); paint();
+  }
+  // Boutons œil / imprimante / cadenas (calque ou groupe). st : true/false ou 'on'/'off'/'mix'.
+  function layerToggleBtns(cls, vis, pr, lk) {
+    const on = v => v === true || v === 'on', mix = v => v === 'mix' ? ';opacity:.5' : '';
+    return '<button class="' + cls + '" data-k="visible" style="' + mix(vis).slice(1) + '" title="Afficher / Masquer' + (vis === 'mix' ? ' (une partie masquée)' : '') + '">' + (on(vis) || vis === 'mix' ? '👁️' : '🙈') + '</button>' +
+      '<button class="' + cls + ' ' + (cls === 'ldd-t' ? 'ldd-ic' : 'lp-ic') + '" data-k="noPrint" style="color:' + (on(pr) || pr === 'mix' ? '#5b9bf3' : '#6b7280') + mix(pr) + '" title="' + (on(pr) ? 'Imprimé au PDF (clic pour en faire un guide)' : pr === 'mix' ? 'Une partie seulement est imprimée' : 'NON imprimé (clic pour imprimer)') + '">' + printSvg(on(pr) || pr === 'mix') + '</button>' +
+      '<button class="' + cls + ' ' + (cls === 'ldd-t' ? 'ldd-ic' : 'lp-ic') + '" data-k="locked" style="color:' + (on(lk) ? '#e5484d' : '#e0a93b') + mix(lk) + '" title="' + (on(lk) ? 'Verrouillé (clic pour déverrouiller)' : lk === 'mix' ? 'Une partie est verrouillée' : 'Déverrouillé (clic pour verrouiller)') + '">' + lockSvg(on(lk)) + '</button>';
+  }
+  function layerDropRow(l) {
+    const row = document.createElement('div'); row.className = 'ldd-row' + (l.id === currentLayer ? ' cur' : '');
+    row.innerHTML = '<span class="sw" style="background:' + l.color + '"></span><span class="nm">' + escHtml(l.name) + '</span>' + layerToggleBtns('ldd-t', !!l.visible, !l.noPrint, !!l.locked);
+    // Cliquer N'IMPORTE OÙ sur la ligne (sauf les boutons) choisit le calque ET ferme le menu.
+    row.onclick = ev => { ev.stopPropagation(); pickLayer(l.id); }; row.style.cursor = 'pointer';
+    row.querySelectorAll('.ldd-t').forEach(btn => btn.onclick = ev => {
+      ev.stopPropagation();
+      l[btn.dataset.k] = !l[btn.dataset.k];
+      selected = selected.filter(e2 => layPickable(e2.layer));
+      echo('Calque « ' + l.name + ' » : ' + (l.visible ? 'visible ' : 'masqué ') + (l.locked ? '🔒 verrouillé ' : '') + (l.noPrint ? '— non imprimé (guide)' : ''));
+      refreshLayers(); refreshProps(); syncCurrentLayer(); paint();
+    });
+    return row;
+  }
+  let lddSubGid = null;   // groupe dont le sous-menu est ouvert
+  function closeLayerSub() { lddSubGid = null; const s = document.querySelector('.ldd-sub'); if (s) s.remove(); }
+  function openLayerSub(g, row) {
+    const list = $('ldd-list'); if (!list) return;
+    closeLayerSub(); lddSubGid = g.id;
+    const sub = document.createElement('div'); sub.className = 'ldd-sub';
+    const ls = groupLayers(g.id);
+    if (!ls.length) { const em = document.createElement('div'); em.className = 'ldd-empty'; em.textContent = 'Groupe vide — « Modifier » pour y ranger des calques.'; sub.appendChild(em); }
+    ls.forEach(l => sub.appendChild(layerDropRow(l)));
+    const ed = document.createElement('div'); ed.className = 'ldd-row ldd-foot'; ed.innerHTML = '<span class="nm">✎ Modifier le groupe « ' + escHtml(g.name) + ' »…</span>';
+    ed.onclick = ev => { ev.stopPropagation(); closeLayerDropdown(); openLayerGroupDialog(g.id); };
+    sub.appendChild(ed);
+    list.appendChild(sub);   // DANS la liste : un clic dedans ne ferme pas le menu
+    const r = row.getBoundingClientRect(), w = sub.getBoundingClientRect().width, h = sub.getBoundingClientRect().height;
+    let left = r.right + 2; if (left + w > window.innerWidth - 6) left = Math.max(4, list.getBoundingClientRect().left - w - 2);
+    sub.style.left = left + 'px'; sub.style.top = Math.max(4, Math.min(r.top - 4, window.innerHeight - h - 8)) + 'px';
+  }
   function renderLayerSelect() {
     ensureMepLayer();   // le calque « Zones liées » est toujours présent dans la liste
     updateLayerButton();
     const list = $('ldd-list'); if (!list) return;
+    const reopen = lddSubGid; closeLayerSub();
     list.innerHTML = '';
-    sortedLayers().forEach(l => {
-      const row = document.createElement('div'); row.className = 'ldd-row' + (l.id === currentLayer ? ' cur' : '');
-      row.innerHTML =
-        '<span class="sw" style="background:' + l.color + '"></span>' +
-        '<span class="nm">' + escHtml(l.name) + '</span>' +
-        '<button class="ldd-t" data-k="visible" title="Afficher / Masquer">' + (l.visible ? '👁️' : '🙈') + '</button>' +
-        '<button class="ldd-t ldd-ic" data-k="noPrint" ' + printStyle(!l.noPrint) + ' title="' + (l.noPrint ? 'Calque guide : NON imprimé (clic pour imprimer)' : 'Calque imprimé au PDF (clic pour en faire un guide)') + '">' + printSvg(!l.noPrint) + '</button>' +
-        '<button class="ldd-t ldd-ic" data-k="locked" ' + lockStyle(l.locked) + ' title="' + (l.locked ? 'Verrouillé (clic pour déverrouiller)' : 'Déverrouillé (clic pour verrouiller)') + '">' + lockSvg(l.locked) + '</button>';
-      // Cliquer N'IMPORTE OÙ sur la ligne (sauf les boutons œil/gel/verrou) choisit le
-      // calque ET ferme le menu tout de suite — au plus simple, pas besoin d'Échap.
-      const choose = ev => { ev.stopPropagation(); pickLayer(l.id); };
-      row.onclick = choose; row.style.cursor = 'pointer';
-      row.querySelectorAll('.ldd-t').forEach(btn => btn.onclick = ev => {
-        ev.stopPropagation();
-        l[btn.dataset.k] = !l[btn.dataset.k];
-        selected = selected.filter(e2 => layPickable(e2.layer));
-        echo('Calque « ' + l.name + ' » : ' + (l.visible ? 'visible ' : 'masqué ') + (l.locked ? '🔒 verrouillé ' : '') + (l.noPrint ? '— non imprimé (guide)' : ''));
-        refreshLayers(); refreshProps(); syncCurrentLayer(); paint();
-      });
+    // 1) les GROUPES (survol = leurs calques à droite)
+    sortedGroups().forEach(g => {
+      const ls = groupLayers(g.id), hasCur = ls.some(l => l.id === currentLayer);
+      const row = document.createElement('div'); row.className = 'ldd-row ldd-grp' + (hasCur ? ' cur' : ''); row.dataset.gid = g.id;
+      row.innerHTML = '<span class="gi">📁</span><span class="nm"><b>' + escHtml(g.name) + '</b> <span class="cnt">' + ls.length + '</span></span>' +
+        layerToggleBtns('ldd-t', groupState(g.id, 'visible'), groupState(g.id, 'noPrint'), groupState(g.id, 'locked')) + '<span class="ar">▸</span>';
+      row.addEventListener('mouseenter', () => { if (lddSubGid !== g.id) openLayerSub(g, row); });
+      row.onclick = ev => { ev.stopPropagation(); if (lddSubGid === g.id) closeLayerSub(); else openLayerSub(g, row); };
+      row.querySelectorAll('.ldd-t').forEach(btn => btn.onclick = ev => { ev.stopPropagation(); toggleGroup(g.id, btn.dataset.k); });
       list.appendChild(row);
     });
+    if (layerGroups().length) { const sep = document.createElement('div'); sep.className = 'ldd-sep'; list.appendChild(sep); }
+    // 2) les calques SANS groupe
+    sortedLayers().filter(l => !groupOf(l)).forEach(l => { const row = layerDropRow(l); row.addEventListener('mouseenter', closeLayerSub); list.appendChild(row); });
+    // 3) créer un groupe
+    const add = document.createElement('div'); add.className = 'ldd-row ldd-foot'; add.innerHTML = '<span class="nm">＋ Nouveau groupe de calques…</span>';
+    add.addEventListener('mouseenter', closeLayerSub);
+    add.onclick = ev => { ev.stopPropagation(); closeLayerDropdown(); openLayerGroupDialog(null); };
+    list.appendChild(add);
+    if (reopen && list.style.display !== 'none') { const g = layerGroups().find(x => x.id === reopen), row = list.querySelector('.ldd-grp[data-gid="' + reopen + '"]'); if (g && row) openLayerSub(g, row); }
+  }
+  // Créer / modifier un groupe : nom + cases à cocher des calques à y ranger.
+  function openLayerGroupDialog(gid) {
+    const g = gid ? layerGroups().find(x => x.id === gid) : null;
+    const nameOf = id => { const x = layerGroups().find(q => q.id === id); return x ? x.name : ''; };
+    const inG = new Map(sortedLayers().map(l => [l.id, !!(g && groupOf(l) === g.id)]));
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,11,18,.74);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#161b27;border:1px solid #2a3348;border-radius:12px;max-width:480px;width:94%;padding:20px 22px;color:#e9ebf3;max-height:86vh;display:flex;flex-direction:column';
+    ov.appendChild(box); document.body.appendChild(ov);
+    const close = () => { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+    box.innerHTML = '<div style="font:700 17px Inter,sans-serif">📁 ' + (g ? 'Modifier le groupe' : 'Nouveau groupe de calques') + '</div>' +
+      '<div style="color:#8892b0;font-size:12.5px;margin:4px 0 12px">Simple rangement : les calques gardent leurs réglages. L’œil, l’imprimante et le cadenas du groupe agissent sur tous ses calques d’un coup.</div>' +
+      '<input id="lgName" placeholder="Nom du groupe (ex. PDF, Dessin, Mise en page…)" value="' + escHtml(g ? g.name : '') + '" style="padding:8px 10px;border-radius:7px;border:1px solid #2a3348;background:#1e2535;color:#e9ebf3;font:14px Inter,sans-serif;margin-bottom:10px">' +
+      '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><span style="font-size:12.5px;color:#cdd3e0">Calques du groupe :</span><span style="flex:1"></span><input id="lgFilter" placeholder="Filtrer…" style="padding:4px 8px;border-radius:6px;border:1px solid #2a3348;background:#1e2535;color:#e9ebf3;font:12px Inter,sans-serif;width:130px"></div>' +
+      '<div id="lgList" style="overflow:auto;border:1px solid #222a3a;border-radius:8px;flex:1;min-height:120px"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' + (g ? '<button data-k="del" style="padding:10px 12px;border:1px solid #5a2a2a;border-radius:8px;cursor:pointer;color:#ff8a8a;background:transparent;font:600 12.5px Inter,sans-serif">Supprimer le groupe</button>' : '') +
+      '<span style="flex:1"></span><button data-k="no" style="padding:10px 14px;border:1px solid #2a3348;border-radius:8px;cursor:pointer;color:#cdd3e0;background:transparent;font:600 13px Inter,sans-serif">Annuler</button>' +
+      '<button data-k="ok" style="padding:10px 18px;border:none;border-radius:8px;cursor:pointer;color:#111;font:700 13.5px Inter,sans-serif;background:#eda020">Enregistrer</button></div>';
+    const list = box.querySelector('#lgList'), flt = box.querySelector('#lgFilter');
+    const draw = () => {
+      const q = (flt.value || '').trim().toLowerCase(); list.innerHTML = '';
+      sortedLayers().filter(l => !q || l.name.toLowerCase().indexOf(q) >= 0).forEach(l => {
+        const other = groupOf(l) && (!g || groupOf(l) !== g.id) ? nameOf(groupOf(l)) : '';
+        const row = document.createElement('label');
+        row.style.cssText = 'display:flex;align-items:center;gap:9px;padding:6px 10px;border-bottom:1px solid #222a3a;font-size:13px;cursor:pointer';
+        row.innerHTML = '<input type="checkbox"' + (inG.get(l.id) ? ' checked' : '') + ' style="width:15px;height:15px;accent-color:#eda020"><span style="width:12px;height:12px;border-radius:3px;background:' + escHtml(l.color) + ';border:1px solid #2a3348"></span><span style="flex:1">' + escHtml(l.name) + '</span>' + (other ? '<span style="color:#8892b0;font-size:11.5px">dans « ' + escHtml(other) + ' »</span>' : '');
+        row.querySelector('input').onchange = ev => inG.set(l.id, ev.target.checked);
+        list.appendChild(row);
+      });
+    };
+    flt.oninput = draw; draw();
+    const nm = box.querySelector('#lgName'); setTimeout(() => nm.focus(), 30);
+    box.querySelector('[data-k="no"]').onclick = close;
+    ov.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); if (ev.key === 'Enter' && ev.target === nm) box.querySelector('[data-k="ok"]').click(); });
+    box.querySelector('[data-k="ok"]').onclick = () => {
+      const name = (nm.value || '').trim(); if (!name) { nm.style.borderColor = '#e5484d'; nm.focus(); return; }
+      let grp = g; if (!grp) { grp = { id: 'grp-' + Date.now().toString(36), name }; layerGroups().push(grp); } else grp.name = name;
+      let n = 0; scene.layers.forEach(l => { if (inG.get(l.id)) { l.group = grp.id; n++; } else if (l.group === grp.id) delete l.group; });
+      close(); groupsChanged(); refreshLayers(); echo('📁 Groupe « ' + name + ' » : ' + n + ' calque(s) rangé(s).');
+    };
+    const del = box.querySelector('[data-k="del"]');
+    if (del) del.onclick = () => {
+      scene.layers.forEach(l => { if (l.group === g.id) delete l.group; });
+      scene.layerGroups = layerGroups().filter(x => x.id !== g.id);
+      close(); groupsChanged(); refreshLayers(); echo('📁 Groupe « ' + g.name + ' » supprimé — ses calques sont conservés (sans groupe).');
+    };
   }
   // Choix explicite d'un calque : s'il y a une sélection, on déplace les objets dessus ;
   // sinon il devient le calque de travail (baseLayer).
@@ -2748,17 +2866,18 @@
     // suivante (le clic qui a servi à choisir peut, sinon, rouvrir le menu juste après).
     renderLayerSelect(); closeLayerDropdown(); requestAnimationFrame(closeLayerDropdown); paint();
   }
-  function closeLayerDropdown() { const dd = $('ldd'); if (dd) dd.classList.remove('open'); const list = $('ldd-list'); if (list) list.style.display = 'none'; }
+  function closeLayerDropdown() { closeLayerSub(); const dd = $('ldd'); if (dd) dd.classList.remove('open'); const list = $('ldd-list'); if (list) list.style.display = 'none'; }
+  const lpCollapsed = new Set();   // groupes repliés dans le panneau (affichage seulement)
   function renderLayersPanel() {
     const box = $('layers'); if (!box || box.style.display === 'none' || box.style.display === '') return;
     // mémorise la position de défilement pour ne pas « sauter » au re-rendu
     const prev = box.querySelector('.lp-list'); const scrollY = prev ? prev.scrollTop : 0;
     box.innerHTML = '<div class="lp-head"><b>Calques</b><span style="flex:1"></span>' +
-      '<button id="lp-add" title="Nouveau calque">＋</button><button id="lp-close" title="Fermer">✕</button></div>';
+      '<button id="lp-grp" title="Nouveau groupe de calques">📁</button><button id="lp-add" title="Nouveau calque">＋</button><button id="lp-close" title="Fermer">✕</button></div>';
     const list = document.createElement('div'); list.className = 'lp-list'; box.appendChild(list);
-    // MÊME ordre que le menu déroulant (alphabétique) -> les deux listes sont identiques.
-    sortedLayers().forEach(l => {
-      const row = document.createElement('div'); row.className = 'lp-row' + (l.id === currentLayer ? ' cur' : '');
+    // Groupes d'abord (en-tête repliable + œil / imprimante / cadenas du groupe), puis les calques sans groupe.
+    const lpRow = (l, indent) => {
+      const row = document.createElement('div'); row.className = 'lp-row' + (l.id === currentLayer ? ' cur' : '') + (indent ? ' lp-in' : '');
       row.innerHTML =
         '<button class="lp-cur" title="Définir courant">' + (l.id === currentLayer ? '●' : '○') + '</button>' +
         '<input type="color" class="lp-sw" value="' + l.color + '" title="Couleur du calque">' +
@@ -2789,8 +2908,23 @@
           echo('Calque « ' + l.name + ' » : couleur ' + l.color + (n ? ' (' + n + ' trait(s) alignés)' : '') + '.');
         };
       }
-      list.appendChild(row);
+      return row;
+    };
+    sortedGroups().forEach(g => {
+      const ls = groupLayers(g.id), shut = lpCollapsed.has(g.id);
+      const h = document.createElement('div'); h.className = 'lp-row lp-grp';
+      h.innerHTML = '<button class="lp-fold" title="Replier / déplier">' + (shut ? '▸' : '▾') + '</button><span class="lp-name"><b>📁 ' + escHtml(g.name) + '</b> <span style="color:var(--muted);font-size:11px">' + ls.length + '</span></span>' +
+        layerToggleBtns('lp-t', groupState(g.id, 'visible'), groupState(g.id, 'noPrint'), groupState(g.id, 'locked')) + '<button class="lp-edit" title="Modifier le groupe (nom, calques)">✎</button>';
+      h.querySelector('.lp-fold').onclick = () => { if (shut) lpCollapsed.delete(g.id); else lpCollapsed.add(g.id); renderLayersPanel(); };
+      h.querySelector('.lp-name').onclick = h.querySelector('.lp-fold').onclick; h.querySelector('.lp-name').style.cursor = 'pointer';
+      h.querySelectorAll('.lp-t').forEach(btn => btn.onclick = () => toggleGroup(g.id, btn.dataset.k));
+      h.querySelector('.lp-edit').onclick = () => openLayerGroupDialog(g.id);
+      list.appendChild(h);
+      if (!shut) ls.forEach(l => list.appendChild(lpRow(l, true)));
     });
+    const free = sortedLayers().filter(l => !groupOf(l));
+    if (layerGroups().length && free.length) { const h = document.createElement('div'); h.className = 'lp-row lp-grp lp-free'; h.innerHTML = '<span class="lp-name" style="color:var(--muted)">Sans groupe</span>'; list.appendChild(h); }
+    free.forEach(l => list.appendChild(lpRow(l, false)));
     list.scrollTop = scrollY;
     const rz = document.createElement('div'); rz.className = 'lp-resize'; rz.title = 'Redimensionner'; box.appendChild(rz);
     rz.addEventListener('mousedown', e => {
@@ -2799,7 +2933,7 @@
       const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); };
       document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); e.preventDefault(); e.stopPropagation();
     });
-    $('lp-add').onclick = addLayer; $('lp-close').onclick = toggleLayersPanel;
+    $('lp-add').onclick = addLayer; $('lp-close').onclick = toggleLayersPanel; $('lp-grp').onclick = () => openLayerGroupDialog(null);
   }
   // Panneau Calques DÉPLAÇABLE (comme la bibliothèque / les hachures) : on glisse l'en-tête.
   (function initLayersDrag() {
@@ -3739,16 +3873,19 @@
     for (const e of cand) if (e.type === 'image' && m[e.layer] && !e._lib && !e.noPrint && !e.mepTarget && vis(e)) R.drawImage(ctx, vw, e);
     // Hachures : le MOTIF (tuiles, briques…) prend l'épaisseur de la hachure, sinon 0,13 mm (× coefficient de l'échelle).
     for (const e of cand) if (e.type === 'hatch' && m[e.layer] && !e._lib && !e.noPrint && !e.mepTarget && vis(e)) R.drawHatch(ctx, vw, Object.assign({}, e, { patPenMm: (e.penMm != null ? e.penMm : 0.13) * penK }), fillCol(e, lc));
-    const grp = new Map(), dims = [], txts = [];
+    const grp = new Map(), dims = [], txts = [], dashes = [];
     for (const e of cand) {
       const t = e.type; if (t === 'hatch' || t === 'image') continue; if (!m[e.layer] || e._lib || e.noPrint || e.mepTarget || !vis(e)) continue;
       if (t === 'dim') { dims.push(e); continue; } if (t === 'text') { txts.push(e); continue; }
-      if (e.dash) { R.drawEntity(ctx, vw, penK !== 1 ? Object.assign({}, e, { penMm: (e.penMm != null ? e.penMm : lp(e.layer)) * penK }) : e, mapColor(e.color || lc(e.layer)), lp(e.layer)); continue; }
+      const ix = e._ix != null ? e._ix : 0;
+      if (e.dash) { dashes.push({ dashEnt: e, maxIdx: ix }); continue; }   // pointillés : à leur rang (le plus récent au-dessus)
       const col = mapColor(e.color || lc(e.layer)), ww = R.penPx((e.penMm != null ? e.penMm : lp(e.layer)) * penK), key = col + '|' + ww;
-      let g = grp.get(key); if (!g) { g = { col, w: ww, list: [] }; grp.set(key, g); } g.list.push(e);
+      let g = grp.get(key); if (!g) { g = { col, w: ww, list: [], maxIdx: ix }; grp.set(key, g); } g.list.push(e); if (ix > g.maxIdx) g.maxIdx = ix;
     }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
-    for (const g of grp.values()) { ctx.strokeStyle = g.col; ctx.lineWidth = g.w; ctx.beginPath(); for (const e of g.list) { const p = e.points; if (!p.length) continue; let s = R.worldToScreen(vw, p[0].x, p[0].y); ctx.moveTo(s.x, s.y); for (let i = 1; i < p.length; i++) { s = R.worldToScreen(vw, p[i].x, p[i].y); ctx.lineTo(s.x, s.y); } if (e.closed) ctx.closePath(); } ctx.stroke(); }
+    for (const g of Array.from(grp.values()).concat(dashes).sort((x, y) => x.maxIdx - y.maxIdx)) {
+      if (g.dashEnt) { const e = g.dashEnt; R.drawEntity(ctx, vw, penK !== 1 ? Object.assign({}, e, { penMm: (e.penMm != null ? e.penMm : lp(e.layer)) * penK }) : e, mapColor(e.color || lc(e.layer)), lp(e.layer)); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]); continue; }
+      ctx.strokeStyle = g.col; ctx.lineWidth = g.w; ctx.beginPath(); for (const e of g.list) { const p = e.points; if (!p.length) continue; let s = R.worldToScreen(vw, p[0].x, p[0].y); ctx.moveTo(s.x, s.y); for (let i = 1; i < p.length; i++) { s = R.worldToScreen(vw, p[i].x, p[i].y); ctx.lineTo(s.x, s.y); } if (e.closed) ctx.closePath(); } ctx.stroke(); }
     // Cotes : taille réglée par échelle, placement à la main (cette page) ou automatique.
     const Z = zoneDims(page, vw, clip, ppmPaper, nominal, printMode, undefined, zi);
     Z.placed.forEach((r, i) => {
@@ -3939,17 +4076,19 @@
     const vs = visibleScene();
     for (const e of vs.entities) if (e.type === 'image' && !e.noPrint && !e.mepTarget && vis2(e)) R.drawImage(ctx, L.pageView, e);
     for (const e of vs.entities) if (e.type === 'hatch' && !e.noPrint && !e.mepTarget && vis2(e)) R.drawHatch(ctx, L.pageView, e, fillCol(e, lc));
-    const grp = new Map(), dims = [], txts = [];
+    const grp = new Map(), dims = [], txts = [], dashes = [];
     for (const e of vs.entities) {
       const t = e.type; if (t === 'hatch' || t === 'image') continue;
       if (e.noPrint || e.mepTarget || !vis2(e)) continue;
       if (t === 'dim') { dims.push(e); continue; } if (t === 'text') { txts.push(e); continue; }
-      if (e.dash) { R.drawEntity(ctx, L.pageView, e, mapColor(e.color || lc(e.layer)), lp(e.layer)); continue; }
+      const ix = e._ix != null ? e._ix : 0;
+      if (e.dash) { dashes.push({ dashEnt: e, maxIdx: ix }); continue; }
       const col = mapColor(e.color || lc(e.layer)), w = Math.max(0.6, (e.penMm != null ? e.penMm : lp(e.layer)) * 1.4), key = col + '|' + w;
-      let g = grp.get(key); if (!g) { g = { col, w, list: [] }; grp.set(key, g); } g.list.push(e);
+      let g = grp.get(key); if (!g) { g = { col, w, list: [], maxIdx: ix }; grp.set(key, g); } g.list.push(e); if (ix > g.maxIdx) g.maxIdx = ix;
     }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
-    for (const g of grp.values()) {
+    for (const g of Array.from(grp.values()).concat(dashes).sort((x, y) => x.maxIdx - y.maxIdx)) {
+      if (g.dashEnt) { const e = g.dashEnt; R.drawEntity(ctx, L.pageView, e, mapColor(e.color || lc(e.layer)), lp(e.layer)); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]); continue; }
       ctx.strokeStyle = g.col; ctx.lineWidth = g.w; ctx.beginPath();
       for (const e of g.list) { const p = e.points; if (!p.length) continue; let s = R.worldToScreen(L.pageView, p[0].x, p[0].y); ctx.moveTo(s.x, s.y); for (let i = 1; i < p.length; i++) { s = R.worldToScreen(L.pageView, p[i].x, p[i].y); ctx.lineTo(s.x, s.y); } if (e.closed) ctx.closePath(); }
       ctx.stroke();
@@ -5081,11 +5220,12 @@
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
     const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
     scene.layers = (d.layers && d.layers.length) ? d.layers.map(l => Object.assign({}, l)) : G.createScene().layers;
+    scene.layerGroups = Array.isArray(d.layerGroups) ? d.layerGroups.filter(g => g && g.id && g.name).map(g => ({ id: g.id, name: g.name })) : [];
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -5200,7 +5340,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = [];
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = [];
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -5299,7 +5439,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers;
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = [];
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };

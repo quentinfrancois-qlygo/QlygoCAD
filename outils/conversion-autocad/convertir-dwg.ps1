@@ -15,8 +15,9 @@ param(
   [int]$Max = 0,
   [switch]$Ecraser,
   [string]$Moteur = "",
-  [int]$DelaiMax = 120,
-  [int]$ArretApresEchecs = 3
+  [int]$DelaiMax = 600,
+  [int]$ArretApresEchecs = 3,
+  [switch]$Verifier
 )
 
 $ErrorActionPreference = 'Continue'
@@ -47,6 +48,37 @@ $rapport = Join-Path $PSScriptRoot ("rapport-conversion-" + $stamp + ".html")
 $diagDir = Join-Path $PSScriptRoot "diagnostics"
 New-Item -ItemType Directory -Force -Path $diagDir | Out-Null
 $lignes = New-Object System.Collections.Generic.List[object]
+
+# Un DXF est COMPLET seulement s'il se termine par « EOF » (sinon AutoCAD a été coupé pendant l'écriture).
+function DxfComplet([string]$chemin) {
+  try {
+    $fs = [System.IO.File]::Open($chemin, 'Open', 'Read', 'ReadWrite')
+    try {
+      if ($fs.Length -lt 16) { return $false }
+      $n = [int][Math]::Min(64, $fs.Length); [void]$fs.Seek(-$n, 'End')
+      $buf = New-Object byte[] $n; [void]$fs.Read($buf, 0, $n)
+      return ([System.Text.Encoding]::ASCII.GetString($buf) -match '(\r|\n)\s*EOF\s*$')
+    } finally { $fs.Close() }
+  } catch { return $false }
+}
+
+# --- mode VÉRIFICATION : contrôle les DXF déjà créés, sans lancer AutoCAD ---
+if ($Verifier) {
+  $base = if ($Annee) { Join-Path $Racine $Annee } else { $Racine }
+  Write-Host "Verification des DXF dans $base ..." -ForegroundColor Cyan
+  $tous = @(Get-ChildItem -Path $base -Recurse -Filter '* - OBJET.dxf' -File -ErrorAction SilentlyContinue)
+  $bons = 0; $mauvais = New-Object System.Collections.Generic.List[string]
+  foreach ($d in $tous) { if (DxfComplet $d.FullName) { $bons++ } else { $mauvais.Add($d.FullName) } }
+  Write-Host ""
+  Write-Host ("{0} DXF trouve(s) : {1} COMPLET(S), {2} INCOMPLET(S)." -f $tous.Count, $bons, $mauvais.Count) -ForegroundColor Cyan
+  if ($mauvais.Count) {
+    $liste = Join-Path $PSScriptRoot ("dxf-incomplets-" + (Get-Date -Format 'yyyy-MM-dd_HH-mm') + ".txt")
+    $mauvais | Out-File $liste -Encoding utf8
+    Write-Host "Liste des DXF incomplets : $liste" -ForegroundColor Yellow
+    Write-Host "Ils seront refaits automatiquement au prochain lancement de la conversion." -ForegroundColor Yellow
+  }
+  exit 0
+}
 
 # --- 1) recherche des DWG ---
 if ($Annee) { $Racine = Join-Path $Racine $Annee }
@@ -95,6 +127,10 @@ foreach ($f in $fichiers) {
   $dossier = $f.DirectoryName.Substring([Math]::Min($racineNorm.Length, $f.DirectoryName.Length)).TrimStart('\')
   if (-not $dossier) { $dossier = $f.Directory.Name }
 
+  if ((Test-Path $dxf) -and -not $Ecraser -and -not (DxfComplet $dxf)) {
+    Write-Host "[$script:i/$total] DXF incomplet (coupe pendant l'ecriture) : on le refait." -ForegroundColor Yellow
+    Remove-Item $dxf -Force -ErrorAction SilentlyContinue
+  }
   if ((Test-Path $dxf) -and -not $Ecraser) {
     $script:deja++; Noter $f $dossier "deja converti" ([math]::Round((Get-Item $dxf).Length/1KB)) 0 ''
     Write-Host "[$script:i/$total] deja fait : $dossier" -ForegroundColor DarkGray; continue
@@ -124,11 +160,25 @@ foreach ($f in $fichiers) {
   $p = [System.Diagnostics.Process]::Start($psi)
   try { $p.StandardInput.Close() } catch {}
   $lecture = $p.StandardOutput.ReadToEndAsync()
-  if (-not $p.WaitForExit($DelaiMax * 1000)) { try { $p.Kill() } catch {} }
+  # AutoCAD ne se ferme pas toujours seul à la fin du script : dès que le DXF est COMPLET (« EOF »)
+  # et que sa taille ne bouge plus, on le ferme (le DWG n'est jamais enregistré). Sinon : délai maximum.
+  $limite = (Get-Date).AddSeconds($DelaiMax); $tailleAvant = -1
+  while (-not $p.WaitForExit(1000)) {
+    if ((Get-Date) -gt $limite) { try { $p.Kill() } catch {}; break }
+    if ((Test-Path $dxf) -and (DxfComplet $dxf)) {
+      $t = (Get-Item $dxf).Length
+      if ($t -eq $tailleAvant) { Start-Sleep -Milliseconds 500; try { $p.Kill() } catch {}; break }
+      $tailleAvant = $t
+    }
+  }
   $reponse = ''; try { if ($lecture.Wait(5000)) { $reponse = ($lecture.Result -replace "`0", '') } } catch {}
   $duree = [math]::Round(((Get-Date) - $t0).TotalSeconds)
   Remove-Item $scr -Force -ErrorAction SilentlyContinue
 
+  if ((Test-Path $dxf) -and -not (DxfComplet $dxf)) {
+    $reponse = "DXF INCOMPLET (AutoCAD coupe avant la fin de l'ecriture apres $duree s).`n" + $reponse
+    Remove-Item $dxf -Force -ErrorAction SilentlyContinue
+  }
   if ((Test-Path $dxf) -and (Get-Item $dxf).Length -gt 0) {
     $script:ok++; $suite = 0; $k = [math]::Round((Get-Item $dxf).Length/1KB)
     Noter $f $dossier "OK" $k $duree ''

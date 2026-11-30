@@ -32,6 +32,13 @@ sous-dossiers) : TOUS les DWG qu'il contient.
    -> peut être interrompu (Ctrl+C) et relancé : les DWG déjà convertis sont sautés.
    -> ARRÊT AUTOMATIQUE après 3 échecs d'affilée (pour ne pas tout rater pour rien).
 
+2 bis) AUTRES RACCOURCIS (double-clic)
+   CONVERTIR-2026.bat     -> uniquement les dossiers 2026 (les DXF déjà complets sont sautés)
+   VERIFIER-LES-DXF.bat   -> contrôle tous les « - OBJET.dxf » déjà créés (sans AutoCAD) :
+                             nombre de DXF complets / incomplets + liste des incomplets.
+   Un DXF incomplet (AutoCAD coupé pendant l'écriture) est refait automatiquement
+   au lancement suivant de la conversion.
+
 3) RAPPORT ET DIAGNOSTICS
    rapport-conversion-AAAA-MM-JJ_HH-MM.html (dans le dossier de cet outil) : mis à jour
    après CHAQUE fichier, s'ouvre tout seul à la fin dans le navigateur (pas besoin d'Excel).

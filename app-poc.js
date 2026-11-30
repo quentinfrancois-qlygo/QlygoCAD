@@ -11,7 +11,8 @@
   const cmd = $('cmd'), cmdhist = $('cmdhist');
 
   const scene = G.createScene();
-  let ltOnSel = false;   // type de trait réglé pour une sélection (voir resetLinetypeAfterSel)
+  let ltOnSel = false;
+  let empHover = null, empPicks = [], empDrag = null, _empHit = null, _empHoverT = 0;   // emprise au sol (voir « EMPRISE AU SOL »)   // type de trait réglé pour une sélection (voir resetLinetypeAfterSel)
   const view = { pxPerMm: 0.05, panXmm: -3000, panYmm: -3000, canvasW: 0, canvasH: 0 };
   let tool = 'select';
   let draft = [];
@@ -234,14 +235,14 @@
     rebuildCache();
     ctx.drawImage(cacheCv, 0, 0);
     R.drawOverlay(ctx, { layers: scene.layers }, view, overlayOpts());   // surcouche : pas besoin des entités
-    drawTrimOverlay();
+    drawTrimOverlay(); drawEmpOverlay();
   }
   function paintOverlay() {     // mouvement souris : réutilise le cache, redessine la surcouche
     if (activePage !== 'model') return paintPage();
     if (cacheDirty || cacheCv.width !== cv.width || cacheCv.height !== cv.height) rebuildCache();
     ctx.drawImage(cacheCv, 0, 0);
     R.drawOverlay(ctx, { layers: scene.layers }, view, overlayOpts());
-    drawTrimOverlay();
+    drawTrimOverlay(); drawEmpOverlay();
   }
   // Peinture coalescée : pour le pan / zoom à la molette, on ne reconstruit le cache
   // qu'une fois par frame (sinon une rafale de 10 events = 10 redessins -> saccades).
@@ -287,6 +288,7 @@
     if (tool === 'dim') return hoverDim();
     if (tool === 'offset') return hoverOffset();
     if (tool === 'hatch') return hoverHatch();
+    if (tool === 'emprise') return hoverEmp();
     if (tool === 'stretch' && stretchOp && stretchOp.base) return stretchMove();
     if ((tool === 'zoomwin' || (tool === 'stretch' && !stretchOp)) && selecting && selStart) {
       const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y); selRect = { a: selStart.w, b: raw, crossing: true };
@@ -1543,6 +1545,7 @@
       }
       return;
     }
+    if (tool === 'emprise') { const r = cv.getBoundingClientRect(); empClick(R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top), e.shiftKey); return; }
     if (tool === 'hatch') { if (hatchHover) { pushHistory(); G.addHatch(scene, hatchHover, { pattern: hatchPattern, spacingMm: hatchSpacing, angleDeg: 45, layer: currentLayer, color: hatchColor(), holes: hatchHover.holes }); const nh = (hatchHover.holes || []).length; echo('Hachure « ' + hatchPatternName() + ' » ajoutée' + (nh ? ' (' + nh + ' zone(s) intérieure(s) contournée(s))' : '') + '.'); paint(); } else echo('Survolez une zone fermée (délimitée par des traits) avant de cliquer.'); return; }
     if (op) { const r = cv.getBoundingClientRect(); const raw = R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top); const from = op.step >= 1 ? (op.cmd === 'mirror' ? op.p1 : op.base) : null; opClick(snapPoint(raw, from)); return; }
     if (tool === 'circle') { const r = cv.getBoundingClientRect(); const raw = R.screenToWorld(view, e.clientX - r.left, e.clientY - r.top); circleClick(snapPoint(raw, circleCenter)); return; }
@@ -1744,6 +1747,7 @@
     // (Le texte se crée désormais en deux clics via le mousedown — rien à faire au relâchement.)
     // Clic droit « sec » (sans glisser) sur le plan = menu contextuel au style de l'appli.
     if (e.button === 2 && rightDown) { const moved = Math.hypot(e.clientX - rightDown.sx, e.clientY - rightDown.sy); rightDown = null; if (moved < 5 && activePage === 'model') { cv.focus(); showCtxMenu(e.clientX, e.clientY); return; } }
+    if (empDrag) { const mv = empDrag.moved; empDrag = null; cv.style.cursor = 'grab'; if (mv) { pageDirty(); echo('📐 Encadré « Emprise au sol » déplacé (propre à cette page).'); } paintPage(); return; }
     if (dimDrag) { const mv = dimDrag.moved, all = dimDrag.all; dimDrag = null; cv.style.cursor = 'grab'; paintPage(); if (mv) echo(all ? '📌🟢 Cote placée à la main dans TOUTES les zones (avant + après). Double-clic = placement automatique.' : '📌🔵 Cote placée à la main dans CETTE zone seulement (Maj + glisser = avant et après ensemble). Double-clic = placement automatique.'); return; }
     if (vpDrag) { vpDrag = null; cv.style.cursor = 'grab'; paintPage(); return; }
     if (pageDrag) { pageDrag = null; return; }
@@ -1908,6 +1912,7 @@
     ALIGNER: 'align', ALIGN: 'align', ORIENTER: 'align',
     MESURER: 'dist', DISTANCE: 'dist', DI: 'dist', MES: 'dist',
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
+    EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
     JOINDRE: joinSel, JOIN: joinSel, JOINT: joinSel,
     FERMER: () => closeSel(true), FERME: () => closeSel(true), CLOSE: () => closeSel(true),
@@ -1941,6 +1946,7 @@
     scale: ['ÉCHELLE — point de base (pivot + 1er point de la distance de référence) :', '2e point de la distance de référence (une longueur que vous connaissez) :']
   };
   const PROMPT = {
+    emprise: 'EMPRISE AU SOL — clique DANS la maison : le bâtiment entier est pris (garage accolé compris), et l’isolant autour pour l’après travaux. Maj + clic = ajouter un autre bâtiment · ◀ ▶ dans le panneau pour changer de contour.',
     select: 'SÉLECTION — cliquez un objet, ou tracez un cadre (→ bleu : englobe · ← vert : capture). Suppr pour effacer.',
     line: 'LIGNE — premier point (ou longueur en m) :', polyline: 'POLYLIGNE — premier point :',
     rect: 'RECTANGLE — premier coin :', dim: 'COTE — survolez un trait (cote auto) · maintenez Maj pour coter point à point :',
@@ -2052,6 +2058,8 @@
     if (activePage !== 'model') setActivePage('model'); // prendre un outil ramène à l'espace Objet
     // Hachures : masque/rétablit le quadrillage + les calques de zones (voir enterHatchHide).
     if (tool === 'hatch' && t !== 'hatch') exitHatchHide();
+    if (tool === 'emprise' && t !== 'emprise') { closeEmpPanel(); empHover = null; }
+    if (t === 'emprise' && tool !== 'emprise') { empPicks = []; empHover = null; }
     if (t === 'hatch' && tool !== 'hatch') enterHatchHide();
     offsetTarget = null; op = null; circleCenter = null; opGhost = circlePreview = null;
     filletFirst = null; matchSrc = null; alignText = null; stretchOp = null; arrayPolar = null;
@@ -2077,7 +2085,7 @@
     }
     tool = t; draft = []; dimPts = []; dimHover = dimPreview = ghost = pendingOffset = gripDrag = hotGrip = hatchHover = hatchGaps = trimPreview = snapInfo = guide = dimSeg = hoverEnt = null; hideDyn();
     // On vide la sélection seulement pour les outils de dessin (pas sélection/transfo/décaler/étirer présélectionné).
-    const clearSel = ['line', 'polyline', 'rect', 'dim', 'hatch', 'pan', 'circle', 'trim', 'text', 'arc', 'polygon', 'dist', 'area', 'fillet', 'zoomwin'];
+    const clearSel = ['emprise', 'line', 'polyline', 'rect', 'dim', 'hatch', 'pan', 'circle', 'trim', 'text', 'arc', 'polygon', 'dist', 'area', 'fillet', 'zoomwin'];
     if (!stretchFromSel && t === 'stretch') clearSel.push('stretch');
     if (clearSel.indexOf(t) >= 0) { selected = []; syncCurrentLayer(); }
     if (t !== 'text') hideTextInput();
@@ -4051,6 +4059,7 @@
       drawData.dpSub = dirLabel(page.facade);
     }
     if (printMode) drawData.hideZoneGuides = true;   // cases totalement blanches à l'impression
+    drawData.emprise = false;   // ancien cartouche fixe (caché sous la zone de plan) -> remplacé par l'encadré déplaçable (drawEmpriseBox)
     QCAD.layouts[page.template].draw(ctx, T, ppmPaper, drawData, paintPage);
     // 2) plans cadrés dans chaque zone blanche
     const wins = tpl.planWindows || [], vps = ensureViewports(page, tpl);
@@ -4070,6 +4079,142 @@
     if (tpl.overlay) tpl.overlay(ctx, T, ppmPaper, drawData);
     // 4) Légende (ITE / enduit) sur la sortie après travaux, si activée.
     drawLegendBox(ctx, T, ppmPaper, page);
+    // 5) Encadré EMPRISE AU SOL (DP02 par défaut ; affichable / déplaçable page par page).
+    drawEmpriseBox(ctx, T, ppmPaper, page, printMode);
+  }
+  // ---------- EMPRISE AU SOL : commande EMP + encadré sur la DP02 ----------
+  // Mesure : clic DANS la maison -> le CONTOUR EXTÉRIEUR du bâtiment (tous les traits reliés : garage
+  // accolé, refends, pans de toit compris) = AVANT travaux ; le même bâtiment AVEC l'isolant (calques
+  // « isolant / ITE ») = APRÈS travaux. Maj + clic ajoute un autre bâtiment (abri, garage séparé…).
+  const EMP_ISO = /isol|(^|[^a-z])ite([^a-z]|$)|i\.t\.e/i;
+  const fmtM2 = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' m²';
+  function empSceneFor(pt, noIso) {
+    const near = nearScene(pt, Math.max(view.canvasW, view.canvasH) / view.pxPerMm);
+    return { layers: near.layers, entities: near.entities.filter(e => !e.noPrint && layVisible(e.layer) && !hiddenWhileHatching(e) && !(noIso && EMP_ISO.test((layerById(e.layer) || {}).name || ''))) };
+  }
+  function empCandidates(pt) {
+    const r0 = 60 / view.pxPerMm;
+    const a = SN.findBlocks(empSceneFor(pt, true), pt, 1, r0), b = SN.findBlocks(empSceneFor(pt, false), pt, 1, r0);
+    const list = [], add = c => { if (c && c.A > 1e5 && !list.some(x => Math.abs(x.A - c.A) < 5000)) list.push(c); };   // > 0,1 m², doublons à 0,005 m² près
+    [a, b].forEach(r => { if (r) { add(r.face); r.blocks.forEach(add); } });
+    if (!list.length) return null;
+    list.sort((x, y) => x.A - y.A);
+    const av0 = (a && a.blocks[0]) || (b && b.blocks[0]) || (a && a.face) || (b && b.face);
+    const ia = Math.max(0, list.findIndex(x => Math.abs(x.A - av0.A) < 5000));
+    let ip = ia;   // APRÈS = le plus grand contour qui entoure la maison de PEU (≤ +45 % : l'isolant)
+    list.forEach((x, i) => { if (x.A > list[ia].A * 1.002 && x.A <= list[ia].A * 1.45) ip = i; });
+    return { cands: list, ia, ip };
+  }
+  function hoverEmp() {
+    const now = Date.now(); if (now - _empHoverT < 70) { paintOverlay(); return; } _empHoverT = now;
+    const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y);
+    const r = SN.findBlocks(empSceneFor(raw, true), raw, 1, 60 / view.pxPerMm);
+    const c = r && (r.blocks[0] || r.face);
+    empHover = c ? { poly: c.poly, A: c.A } : null;
+    $('coords').textContent = empHover ? 'Emprise : ' + fmtM2(empHover.A / 1e6) + ' — clic pour la prendre' : 'Survolez l’intérieur d’une maison (contour fermé)';
+    paintOverlay();
+  }
+  function empClick(pt, add) {
+    const c = empCandidates(pt);
+    if (!c) { echo('EMPRISE — aucune zone fermée ici : clique À L’INTÉRIEUR du bâtiment (contour fermé).'); return; }
+    if (add && empPicks.length) empPicks.push(c); else empPicks = [c];
+    renderEmpPanel(); paintOverlay();
+  }
+  function empSums() {
+    let av = 0, ap = 0; empPicks.forEach(p => { av += p.cands[p.ia].A; ap += p.cands[p.ip].A; });
+    return { avant: av / 1e6, apres: ap / 1e6 };
+  }
+  function drawEmpOverlay() {
+    if (tool !== 'emprise') return;
+    const path = poly => { ctx.beginPath(); poly.forEach((q, i) => { const s2 = R.worldToScreen(view, q.x, q.y); i ? ctx.lineTo(s2.x, s2.y) : ctx.moveTo(s2.x, s2.y); }); ctx.closePath(); };
+    ctx.save();
+    if (empHover && !empPicks.length) { path(empHover.poly); ctx.fillStyle = 'rgba(237,160,32,.12)'; ctx.fill(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#eda020'; ctx.lineWidth = 2; ctx.stroke(); }
+    empPicks.forEach(p => {
+      path(p.cands[p.ip].poly); ctx.setLineDash([7, 4]); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5; ctx.stroke();
+      path(p.cands[p.ia].poly); ctx.fillStyle = 'rgba(237,160,32,.20)'; ctx.fill(); ctx.setLineDash([]); ctx.strokeStyle = '#eda020'; ctx.lineWidth = 2; ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function closeEmpPanel() { const d = $('empPanel'); if (d) d.remove(); empPicks = []; }
+  function renderEmpPanel() {
+    let d = $('empPanel');
+    if (!d) { d = document.createElement('div'); d.id = 'empPanel'; document.body.appendChild(d); }
+    const S2 = empSums(), last = empPicks[empPicks.length - 1], n = empPicks.length, prev = scene.emprise;
+    d.innerHTML = '<div class="ep-h">📐 Emprise au sol' + (n > 1 ? ' <span class="ep-n">' + n + ' bâtiments</span>' : '') + '</div>' +
+      '<div class="ep-r"><span class="ep-dot" style="background:#eda020"></span><span class="ep-l">Avant travaux</span><button data-a="a-">◀</button><b>' + fmtM2(S2.avant) + '</b><button data-a="a+">▶</button></div>' +
+      '<div class="ep-r"><span class="ep-dot" style="background:#3b82f6"></span><span class="ep-l">Après travaux</span><button data-a="p-">◀</button><b>' + fmtM2(S2.apres) + '</b><button data-a="p+">▶</button></div>' +
+      '<div class="ep-r ep-c"><span class="ep-l">Emprise créée</span><b>' + fmtM2(S2.apres - S2.avant) + '</b></div>' +
+      (last && last.ip === last.ia ? '<div class="ep-w">Aucun contour d’isolant détecté autour : après = avant. Utilise ▶ sur « Après » si l’isolant est dessiné.</div>' : '') +
+      '<div class="ep-hint">◀ ▶ : contour plus petit / plus grand (dernier bâtiment cliqué). Maj + clic : ajouter un bâtiment · clic : recommencer.' + (prev ? '<br>Emprise enregistrée actuellement : ' + fmtM2(prev.avant) + ' → ' + fmtM2(prev.apres) + '.' : '') + '</div>' +
+      '<div class="ep-b"><button data-a="no">Annuler</button><button data-a="ok" class="ep-ok">✔ Valider l’emprise</button></div>';
+    const cyc = (k, dir) => { const p = last; if (!p) return; const j = p[k] + dir; if (j < 0 || j >= p.cands.length) return; p[k] = j; renderEmpPanel(); paintOverlay(); };
+    d.querySelector('[data-a="a-"]').onclick = () => cyc('ia', -1); d.querySelector('[data-a="a+"]').onclick = () => cyc('ia', 1);
+    d.querySelector('[data-a="p-"]').onclick = () => cyc('ip', -1); d.querySelector('[data-a="p+"]').onclick = () => cyc('ip', 1);
+    d.querySelector('[data-a="no"]').onclick = () => setTool('select');
+    d.querySelector('[data-a="ok"]').onclick = () => {
+      const T2 = empSums(), cp = poly => poly.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }));
+      scene.emprise = { avant: Math.round(T2.avant * 100) / 100, apres: Math.round(T2.apres * 100) / 100, at: Date.now(), polysAvant: empPicks.map(p => cp(p.cands[p.ia].poly)), polysApres: empPicks.map(p => cp(p.cands[p.ip].poly)) };
+      // Reporte aussi les valeurs dans les champs des pages (« Modifier les champs » les affiche à jour).
+      const f2 = v => (Math.round(v * 100) / 100).toFixed(2);
+      pages.forEach(pg => { if (!pg.template) return; pg.layoutData = pg.layoutData || {}; pg.layoutData.empAvant = f2(scene.emprise.avant); pg.layoutData.empApres = f2(scene.emprise.apres); pg.layoutData.empCreee = f2(scene.emprise.apres - scene.emprise.avant); });
+      dirtySinceSave = true; if (typeof updateActiveTabStar === 'function') updateActiveTabStar();
+      echo('📐 Emprise au sol enregistrée : avant ' + fmtM2(scene.emprise.avant) + ' · après ' + fmtM2(scene.emprise.apres) + ' · créée ' + fmtM2(scene.emprise.apres - scene.emprise.avant) + ' — affichée sur la DP02 (bouton « 📐 Emprise » de la page pour la placer / masquer).');
+      setTool('select');
+    };
+  }
+  // Valeurs affichées : la MESURE faite dans le plan (EMP) en priorité ; sinon celles du cartouche
+  // (fiche du dossier QLYGO ou « Modifier les champs »), si ce ne sont pas les valeurs d'exemple du gabarit.
+  function empValues(page) {
+    if (scene.emprise) return scene.emprise;
+    const d = page.layoutData || {}, df = (QCAD.layouts[page.template] || {}).defaults || {};
+    const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; };
+    if (d.empAvant == null || d.empAvant === '' || String(d.empAvant) === String(df.empAvant)) return null;
+    const av = num(d.empAvant), cr = num(d.empCreee), ap = num(d.empApres);
+    if (av == null) return null;
+    return { avant: av, apres: ap != null ? ap : av + (cr || 0) };
+  }
+  function empShownOn(page) { const ld = page.layoutData || {}; return ld.empShow != null ? !!ld.empShow : page.template === 'dp02'; }
+  function empDefaultPos(page) {
+    const tpl = QCAD.layouts[page.template], w = tpl && tpl.planWindows && tpl.planWindows.length ? tpl.planWindows[tpl.planWindows.length - 1] : { x: 10, y: 10 };
+    return { x: w.x + 2, y: w.y + 7 };   // zone APRES, juste sous la légende « ● ISOLANT ● ENDUIT SIMPLE »
+  }
+  // Même fonction pour l'écran et le PDF (printMode) -> l'encadré sort exactement comme affiché.
+  function drawEmpriseBox(ctx, T, ppm, page, printMode) {
+    if (!printMode && _empHit && _empHit.page === page.id) _empHit = null;
+    const em = empValues(page); if (!em || !empShownOn(page)) return;
+    const pos = (page.layoutData && page.layoutData.empPos) || empDefaultPos(page);
+    const rows = [['EMPRISE AU SOL', 3.0, 700], ['Avant travaux : ' + fmtM2(em.avant), 2.5, 400], ['Après travaux : ' + fmtM2(em.apres), 2.5, 400], ['Créée : ' + fmtM2(em.apres - em.avant), 2.5, 400]];
+    const pad = 1.6, col = '#1f4e9e';
+    ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    let w = 0, h = pad;
+    rows.forEach(r => { ctx.font = r[2] + ' ' + (r[1] * ppm) + 'px system-ui,Segoe UI,sans-serif'; w = Math.max(w, ctx.measureText(r[0]).width / ppm); h += r[1] * 1.3; });
+    w += 2 * pad; h += pad - 0.6;
+    const a = T(pos.x, pos.y);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(a.x, a.y, w * ppm, h * ppm);
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.5, 0.3 * ppm); ctx.setLineDash([]); ctx.strokeRect(a.x, a.y, w * ppm, h * ppm);
+    let y = pad; ctx.fillStyle = col;
+    rows.forEach(r => { ctx.font = r[2] + ' ' + (r[1] * ppm) + 'px system-ui,Segoe UI,sans-serif'; ctx.fillText(r[0], a.x + pad * ppm, a.y + y * ppm); y += r[1] * 1.3; });
+    ctx.restore();
+    if (!printMode) _empHit = { page: page.id, x: a.x, y: a.y, w: w * ppm, h: h * ppm, pos: { x: pos.x, y: pos.y }, ppm };
+  }
+  function openEmpPopover(btn) {
+    const page = pages.find(p => p.id === activePage); if (!page) return;
+    let d = $('empPop'); if (d) { d.remove(); return; }
+    d = document.createElement('div'); d.id = 'empPop'; document.body.appendChild(d);
+    const em = empValues(page), shown = empShownOn(page);
+    d.innerHTML = '<div class="ep-h">📐 Emprise au sol</div>' +
+      (em ? '<div class="ep-v">Avant : <b>' + fmtM2(em.avant) + '</b><br>Après : <b>' + fmtM2(em.apres) + '</b><br>Créée : <b>' + fmtM2(em.apres - em.avant) + '</b></div>' : '<div class="ep-v">Aucune emprise mesurée pour ce dossier.</div>') +
+      '<label class="ep-chk"><input type="checkbox" data-a="show"' + (shown ? ' checked' : '') + (em ? '' : ' disabled') + '> Afficher l’encadré sur cette page</label>' +
+      '<button data-a="mes">📏 ' + (em ? 'Remesurer' : 'Mesurer') + ' l’emprise (commande EMP)</button>' +
+      '<button data-a="pos"' + (em ? '' : ' disabled') + '>↺ Remettre l’encadré à sa place</button>' +
+      '<div class="ep-hint">Pour le déplacer : glisse l’encadré directement sur la feuille.</div>';
+    const r = btn.getBoundingClientRect(); d.style.left = Math.max(6, Math.min(r.left, window.innerWidth - 290)) + 'px'; d.style.top = (r.bottom + 6) + 'px';
+    const close = () => { d.remove(); document.removeEventListener('mousedown', out, true); };
+    const out = ev => { if (!d.contains(ev.target) && ev.target !== btn) close(); };
+    setTimeout(() => document.addEventListener('mousedown', out, true), 0);
+    d.querySelector('[data-a="show"]').onchange = ev => { page.layoutData = page.layoutData || {}; page.layoutData.empShow = ev.target.checked; pageDirty(); syncPageBar(); paintPage(); };
+    d.querySelector('[data-a="pos"]').onclick = () => { if (page.layoutData) delete page.layoutData.empPos; pageDirty(); paintPage(); close(); echo('📐 Encadré « Emprise au sol » remis à sa place (sous la légende de la zone APRES).'); };
+    d.querySelector('[data-a="mes"]').onclick = () => { close(); setActivePage('model'); setTool('emprise'); };
   }
   // ---- Légende « après travaux » (couleur ITE + enduit simple…) ----------------
   function legendFindLayer(re) { return (scene.layers || []).find(l => re.test((l.name || '').toLowerCase())); }
@@ -4353,6 +4498,11 @@
     if (e.button === 1) { const now = Date.now(); if (now - lastMidDown < 250 && page) { lastMidDown = 0; page._z = 1; page._ox = 0; page._oy = 0; paintPage(); echo('Vue de la feuille réinitialisée.'); e.preventDefault(); return; } lastMidDown = now; }
     // MOLETTE enfoncée = se déplacer sur la feuille, toujours (même cases verrouillées / zones reliées).
     if (e.button === 1) { e.preventDefault(); pageDrag = { sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing'; return; }
+    // Clic sur l'encadré EMPRISE AU SOL : on le déplace sur la feuille.
+    if (e.button === 0 && page && page.template && _empHit && _empHit.page === page.id) {
+      const r0 = cv.getBoundingClientRect(), sx0 = e.clientX - r0.left, sy0 = e.clientY - r0.top, h = _empHit;
+      if (sx0 >= h.x && sx0 <= h.x + h.w && sy0 >= h.y && sy0 <= h.y + h.h) { empDrag = { sx: e.clientX, sy: e.clientY, x0: h.pos.x, y0: h.pos.y, ppm: h.ppm, moved: false }; cv.style.cursor = 'move'; return; }
+    }
     // Clic sur une COTE de la page : on la déplace à la main (double-clic = placement auto).
     if (e.button === 0 && page && page.template) {
       const r0 = cv.getBoundingClientRect(), sx0 = e.clientX - r0.left, sy0 = e.clientY - r0.top, h = hitPageDim(sx0, sy0);
@@ -4398,6 +4548,16 @@
     pageDrag = { sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing';
   }
   function pageMouseMove(e) {
+    if (empDrag) {
+      const page = pages.find(p => p.id === activePage); if (!page) return;
+      page.layoutData = page.layoutData || {};
+      page.layoutData.empPos = { x: empDrag.x0 + (e.clientX - empDrag.sx) / empDrag.ppm, y: empDrag.y0 + (e.clientY - empDrag.sy) / empDrag.ppm };
+      empDrag.moved = true; paintPage(); return;
+    }
+    if (!vpDrag && !pageDrag && !dimDrag && _empHit && _empHit.page === activePage) {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = _empHit;
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { cv.style.cursor = 'move'; $('coords').textContent = 'Emprise au sol — glisser pour déplacer l’encadré'; return; }
+    }
     if (dimDrag) { const r = cv.getBoundingClientRect(); dragPageDim(e.clientX - r.left, e.clientY - r.top); return; }
     if (!vpDrag && !pageDrag) {   // survol d'une cote : curseur « déplacer » + aide
       const pg = pages.find(p => p.id === activePage);
@@ -4835,6 +4995,7 @@
   }
   function renamePage() { const page = pages.find(p => p.id === activePage); if (!page) return; const n = (prompt('Nouveau nom de la page :', page.name) || '').trim(); if (n) { page.name = n; renderPageTabs(); syncPageBar(); } }
   function deletePage() { const page = pages.find(p => p.id === activePage); if (!page) return; if (!confirm('Supprimer la page « ' + page.name + ' » ? (le dessin n’est pas touché)')) return; pages = pages.filter(p => p !== page); setActivePage('model'); echo('Page supprimée.'); }
+  { const b = $('pgEmp'); if (b) b.addEventListener('click', () => openEmpPopover(b)); }
   function syncPageBar() {
     const page = pages.find(p => p.id === activePage); if (!page) return;
     // Matérialise les valeurs par défaut (dont vpSync) avant d'afficher les boutons.
@@ -4845,6 +5006,7 @@
     if ($('pgName')) $('pgName').textContent = page.name;
     if ($('pgFields')) $('pgFields').style.display = page.template ? '' : 'none';
     if ($('pgVpLock')) { const b = $('pgVpLock'); b.style.display = page.template ? '' : 'none'; const lk = !!(page.layoutData && page.layoutData.vpLocked); b.textContent = lk ? '🔒 Cases verrouillées' : '🔓 Cases libres'; b.classList.toggle('pg-print', lk); }
+    if ($('pgEmp')) { const b = $('pgEmp'); b.style.display = page.template ? '' : 'none'; b.classList.toggle('pg-print', empShownOn(page) && !!empValues(page)); }
     if ($('pgScaleSet')) { const b = $('pgScaleSet'); b.style.display = page.template ? '' : 'none'; const sc = pageScale(page); b.textContent = '⚙ Réglages 1:' + sc; b.classList.toggle('pg-print', !!scaleStyles[String(sc)]); }
     if ($('pgVpSync')) { const b = $('pgVpSync'); const lockedNow = !!(page.layoutData && page.layoutData.vpLocked); b.style.display = (page.template && !lockedNow) ? '' : 'none'; const sy = !!(page.layoutData && page.layoutData.vpSync); b.textContent = sy ? '🔗 Zones liées' : '✂️ Zones indépendantes'; b.classList.toggle('pg-print', sy); }
     if ($('pgVpRect')) { const b = $('pgVpRect'); const lockedNow = !!(page.layoutData && page.layoutData.vpLocked); b.style.display = (page.template && !lockedNow) ? '' : 'none'; }
@@ -5351,13 +5513,14 @@
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
     const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
     scene.layers = (d.layers && d.layers.length) ? d.layers.map(l => Object.assign({}, l)) : G.createScene().layers;
     scene.layerGroups = Array.isArray(d.layerGroups) ? d.layerGroups.filter(g => g && g.id && g.name).map(g => ({ id: g.id, name: g.name })) : [];
     scene.layerOrder = Array.isArray(d.layerOrder) ? d.layerOrder.slice() : null;
+    scene.emprise = (d.emprise && typeof d.emprise === 'object') ? d.emprise : null;
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -5472,7 +5635,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null;
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null;
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -5571,7 +5734,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null;
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null;
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };
@@ -6205,7 +6368,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { templatePageBytes, empCandidates, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

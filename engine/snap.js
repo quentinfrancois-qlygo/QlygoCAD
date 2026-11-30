@@ -353,7 +353,7 @@
     }
     return out;
   }
-  S.findRegion = function (scene, pt, tolMm, gapMm, maxSegs) {
+  S.findRegion = function (scene, pt, tolMm, gapMm, maxSegs, opts) {
     const tol = tolMm || 1;
     // 1) segments de toutes les entités "piochables"
     const raw = [];
@@ -455,6 +455,7 @@
     function nextHE(h) { const es = h.to.edges; const i = es.indexOf(h.twin); return es[(i - 1 + es.length) % es.length]; }
     const visited = new Set();
     const faces = [];   // toutes les faces intérieures (aire > 0), avec leur centroïde
+    const blocks = [];  // contours EXTÉRIEURS des groupes de traits reliés (aire < 0) qui entourent le point
     for (const h0 of halfEdges) {
       if (visited.has(h0)) continue;
       const poly = []; let cur = h0, guard = 0;
@@ -462,13 +463,14 @@
       if (guard >= 100000 || poly.length < 3) continue;
       let A = 0, cxs = 0, cys = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; A += p.x * q.y - q.x * p.y; }
       A /= 2;
-      if (A <= 0) continue;                     // faces intérieures = aire positive (sens trigo)
+      if (A <= 0) { if (opts && opts.blocks && A < 0 && pointInPolygon(pt, poly)) blocks.push({ poly, A: -A }); continue; }   // faces intérieures = aire positive (sens trigo)
       for (const p of poly) { cxs += p.x; cys += p.y; }
       faces.push({ poly, A, c: { x: cxs / poly.length, y: cys / poly.length } });
     }
     // Face hôte = la PLUS PETITE face contenant le point (ex. le mur).
     let outer = null;
     for (const f of faces) if (pointInPolygon(pt, f.poly) && (!outer || f.A < outer.A)) outer = f;
+    if (opts && opts.blocks) return { face: outer ? { poly: outer.poly, A: outer.A } : null, blocks: blocks.sort((a, b) => a.A - b.A) };
     if (!outer) return null;
     // ÎLOTS (trous) : vraies zones fermées INTÉRIEURES (ex. fenêtres qui ne touchent
     // pas le bord). On exige qu'un îlot ne PARTAGE AUCUN SOMMET avec le contour hôte :
@@ -541,6 +543,42 @@
       r *= 2;
     }
     return null;
+  };
+
+  // ------------------------------------------------------------------------
+  // findBlocks : EMPRISE AU SOL. Renvoie les contours qui ENTOURENT le point, du plus petit au plus
+  // grand : la zone fermée cliquée (comme la hachure) + le contour EXTÉRIEUR de chaque ensemble de
+  // traits reliés entre eux (« bloc » : la maison entière avec son garage accolé, ses refends, ses
+  // pans de toit… ; ou la maison + l'isolant qui la ceinture). { face:{poly,A}|null, blocks:[{poly,A}] }
+  S.findBlocks = function (scene, pt, tolMm, r0) {
+    const items = [];
+    for (const e of scene.entities) {
+      if (e.type === 'hatch' || e.type === 'dim' || e.type === 'image' || e.type === 'text') continue;
+      const ps = e.points || []; if (!ps.length) continue;
+      let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+      for (const p of ps) { if (p.x < a) a = p.x; if (p.y < b) b = p.y; if (p.x > c) c = p.x; if (p.y > d) d = p.y; }
+      items.push({ e: e, a: a, b: b, c: c, d: d });
+    }
+    if (!items.length) return null;
+    let r = Math.max(r0 || 2000, 2000), best = null, extra = false;
+    for (let it = 0; it < 30; it++) {
+      const x0 = pt.x - r, y0 = pt.y - r, x1 = pt.x + r, y1 = pt.y + r;
+      const sub = []; for (const o of items) if (o.c >= x0 && o.a <= x1 && o.d >= y0 && o.b <= y1) sub.push(o.e);
+      const all = sub.length === items.length;
+      const res = sub.length ? S.findRegion({ layers: scene.layers, entities: sub }, pt, tolMm, 0, Infinity, { blocks: true }) : null;
+      const m = (tolMm || 1) * 4, inBox = poly => poly.every(p => p.x > x0 + m && p.x < x1 - m && p.y > y0 + m && p.y < y1 - m);
+      if (res) {
+        // Tous les traits sont dans le calcul -> contours complets, rien à filtrer.
+        const blocks = all ? res.blocks : res.blocks.filter(b => inBox(b.poly)), face = (res.face && (all || inBox(res.face.poly))) ? res.face : null;
+        best = { face, blocks };
+        // Bâtiment trouvé : on agrandit encore UNE fois la boîte (pour attraper un contour d'isolant
+        // ou un garage à peine plus grand), puis on s'arrête. Plus rien à ajouter -> on s'arrête.
+        if (all || blocks.length >= 4) return best;
+        if (blocks.length) { if (extra) return best; extra = true; }
+      } else if (all) return best;
+      r *= 2;
+    }
+    return best;
   };
 
   // ------------------------------------------------------------------------

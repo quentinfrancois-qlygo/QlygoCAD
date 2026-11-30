@@ -470,7 +470,11 @@
     // Face hôte = la PLUS PETITE face contenant le point (ex. le mur).
     let outer = null;
     for (const f of faces) if (pointInPolygon(pt, f.poly) && (!outer || f.A < outer.A)) outer = f;
-    if (opts && opts.blocks) return { face: outer ? { poly: outer.poly, A: outer.A } : null, blocks: blocks.sort((a, b) => a.A - b.A) };
+    if (opts && opts.blocks) {
+      // cycles = TOUS les contours fermés qui entourent le point (zones + contours extérieurs), du plus petit au plus grand
+      const cycles = faces.filter(f => pointInPolygon(pt, f.poly)).map(f => ({ poly: f.poly, A: f.A })).concat(blocks).sort((a, b) => a.A - b.A);
+      return { face: outer ? { poly: outer.poly, A: outer.A } : null, blocks: blocks.sort((a, b) => a.A - b.A), cycles };
+    }
     if (!outer) return null;
     // ÎLOTS (trous) : vraies zones fermées INTÉRIEURES (ex. fenêtres qui ne touchent
     // pas le bord). On exige qu'un îlot ne PARTAGE AUCUN SOMMET avec le contour hôte :
@@ -570,11 +574,12 @@
       if (res) {
         // Tous les traits sont dans le calcul -> contours complets, rien à filtrer.
         const blocks = all ? res.blocks : res.blocks.filter(b => inBox(b.poly)), face = (res.face && (all || inBox(res.face.poly))) ? res.face : null;
-        best = { face, blocks };
+        const cycles = all ? res.cycles : res.cycles.filter(b => inBox(b.poly));
+        best = { face, blocks, cycles };
         // Bâtiment trouvé : on agrandit encore UNE fois la boîte (pour attraper un contour d'isolant
         // ou un garage à peine plus grand), puis on s'arrête. Plus rien à ajouter -> on s'arrête.
-        if (all || blocks.length >= 4) return best;
-        if (blocks.length) { if (extra) return best; extra = true; }
+        if (all || cycles.length >= 6) return best;
+        if (cycles.length) { if (extra) return best; extra = true; }
       } else if (all) return best;
       r *= 2;
     }

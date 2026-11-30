@@ -380,6 +380,11 @@
   #empPanel .ep-w{color:#f59f00;font-size:11.5px;margin:6px 0}
   #empPanel .ep-hint,#empPop .ep-hint{color:var(--muted);font-size:11px;margin-top:6px;line-height:1.4}
   #empPanel .ep-b{display:flex;gap:6px;margin-top:10px}
+  #empPanel .ep-mode{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0;padding:9px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;font:600 13px Inter,sans-serif;text-align:left}
+  #empPanel .ep-mode:hover{border-color:var(--primary)}
+  #empPanel .ep-mode.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+  #empPanel .ep-mode b{font-size:13.5px}
+  #empPanel .ep-mode i{color:var(--muted);font-weight:400;font-size:11px}
   #empPanel .ep-b button{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);cursor:pointer;font:600 12.5px Inter,sans-serif;padding:8px}
   #empPanel .ep-b .ep-ok{background:var(--primary);color:#111;border:none}
   #empPop{position:fixed;z-index:9500;width:280px;background:var(--surface);border:1px solid var(--primary);border-radius:10px;padding:10px 12px;color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.55);font-size:12.5px;display:flex;flex-direction:column;gap:7px}

@@ -12,7 +12,7 @@
 
   const scene = G.createScene();
   let ltOnSel = false;
-  let empHover = null, empPicks = [], empDrag = null, _empHit = null, _empHoverT = 0;   // emprise au sol (voir « EMPRISE AU SOL »)   // type de trait réglé pour une sélection (voir resetLinetypeAfterSel)
+  let empHover = null, empPicks = [], empMode = null, empDrag = null, _empHit = null, _empHoverT = 0;   // emprise au sol (voir « EMPRISE AU SOL »)   // type de trait réglé pour une sélection (voir resetLinetypeAfterSel)
   const view = { pxPerMm: 0.05, panXmm: -3000, panYmm: -3000, canvasW: 0, canvasH: 0 };
   let tool = 'select';
   let draft = [];
@@ -1946,7 +1946,7 @@
     scale: ['ÉCHELLE — point de base (pivot + 1er point de la distance de référence) :', '2e point de la distance de référence (une longueur que vous connaissez) :']
   };
   const PROMPT = {
-    emprise: 'EMPRISE AU SOL — clique DANS la maison : le bâtiment entier est pris (garage accolé compris), et l’isolant autour pour l’après travaux. Maj + clic = ajouter un autre bâtiment · ◀ ▶ dans le panneau pour changer de contour.',
+    emprise: 'EMPRISE AU SOL — choisis « Avant travaux » ou « Après travaux » dans la fenêtre, puis clique la zone comme pour une hachure (→ élargir, ← resserrer, Entrée valider).',
     select: 'SÉLECTION — cliquez un objet, ou tracez un cadre (→ bleu : englobe · ← vert : capture). Suppr pour effacer.',
     line: 'LIGNE — premier point (ou longueur en m) :', polyline: 'POLYLIGNE — premier point :',
     rect: 'RECTANGLE — premier coin :', dim: 'COTE — survolez un trait (cote auto) · maintenez Maj pour coter point à point :',
@@ -2059,7 +2059,7 @@
     // Hachures : masque/rétablit le quadrillage + les calques de zones (voir enterHatchHide).
     if (tool === 'hatch' && t !== 'hatch') exitHatchHide();
     if (tool === 'emprise' && t !== 'emprise') { closeEmpPanel(); empHover = null; }
-    if (t === 'emprise' && tool !== 'emprise') { empPicks = []; empHover = null; }
+    if (t === 'emprise' && tool !== 'emprise') { empPicks = []; empHover = null; empMode = null; setTimeout(renderEmpPanel, 0); }
     if (t === 'hatch' && tool !== 'hatch') enterHatchHide();
     offsetTarget = null; op = null; circleCenter = null; opGhost = circlePreview = null;
     filletFirst = null; matchSrc = null; alignText = null; stretchOp = null; arrayPolar = null;
@@ -2180,6 +2180,7 @@
       else if (lockedN) echo('Trait(s) verrouillé(s) : déverrouille le calque pour pouvoir supprimer.');
       e.preventDefault(); return;
     }
+    if (empKey(e)) { e.preventDefault(); return; }   // emprise au sol : ← → Entrée Échap
     if (k === 'Escape' && pasteOp) { cancelPaste(); return; }
     if (k === 'Escape' && gripDrag) {
       // Aucune mutation n'a eu lieu (aperçu seulement) : on jette juste le fantôme.
@@ -4086,86 +4087,108 @@
   // Mesure : clic DANS la maison -> le CONTOUR EXTÉRIEUR du bâtiment (tous les traits reliés : garage
   // accolé, refends, pans de toit compris) = AVANT travaux ; le même bâtiment AVEC l'isolant (calques
   // « isolant / ITE ») = APRÈS travaux. Maj + clic ajoute un autre bâtiment (abri, garage séparé…).
-  const EMP_ISO = /isol|(^|[^a-z])ite([^a-z]|$)|i\.t\.e/i;
+  // Fonctionnement (demande Quentin) : EMP ouvre une petite fenêtre « Avant travaux / Après travaux ».
+  // On choisit l'un, puis on sélectionne la zone EXACTEMENT comme une hachure (survol + clic) ;
+  // → = élargir au contour suivant autour (ex. l'isolant), ← = revenir vers l'intérieur ;
+  // Maj + clic = ajouter une zone (garage séparé…) ; Entrée = valider -> la valeur va dans l'encadré.
   const fmtM2 = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' m²';
-  function empSceneFor(pt, noIso) {
+  function empScene(pt) {   // = exactement ce que voit la hachure
     const near = nearScene(pt, Math.max(view.canvasW, view.canvasH) / view.pxPerMm);
-    return { layers: near.layers, entities: near.entities.filter(e => !e.noPrint && layVisible(e.layer) && !hiddenWhileHatching(e) && !(noIso && EMP_ISO.test((layerById(e.layer) || {}).name || ''))) };
+    return { layers: near.layers, entities: near.entities.filter(e => !e.noPrint && layVisible(e.layer) && !hiddenWhileHatching(e)) };
   }
-  function empCandidates(pt) {
-    const r0 = 60 / view.pxPerMm;
-    const a = SN.findBlocks(empSceneFor(pt, true), pt, 1, r0), b = SN.findBlocks(empSceneFor(pt, false), pt, 1, r0);
-    const list = [], add = c => { if (c && c.A > 1e5 && !list.some(x => Math.abs(x.A - c.A) < 5000)) list.push(c); };   // > 0,1 m², doublons à 0,005 m² près
-    [a, b].forEach(r => { if (r) { add(r.face); r.blocks.forEach(add); } });
-    if (!list.length) return null;
-    list.sort((x, y) => x.A - y.A);
-    const av0 = (a && a.blocks[0]) || (b && b.blocks[0]) || (a && a.face) || (b && b.face);
-    const ia = Math.max(0, list.findIndex(x => Math.abs(x.A - av0.A) < 5000));
-    let ip = ia;   // APRÈS = le plus grand contour qui entoure la maison de PEU (≤ +45 % : l'isolant)
-    list.forEach((x, i) => { if (x.A > list[ia].A * 1.002 && x.A <= list[ia].A * 1.45) ip = i; });
-    return { cands: list, ia, ip };
+  // Contours fermés autour du point, du plus petit (= la zone de la hachure) au plus grand.
+  function empCycles(pt) {
+    const r = SN.findBlocks(empScene(pt), pt, 1, 60 / view.pxPerMm); if (!r) return null;
+    const list = [];
+    (r.cycles || []).forEach(c => { if (c.A > 1e5 && !list.some(x => Math.abs(x.A - c.A) < 5000)) list.push(c); });   // > 0,1 m², doublons à 0,005 m² près
+    if (r.face && !list.length) list.push(r.face);
+    return list.length ? list.sort((a, b) => a.A - b.A) : null;
   }
   function hoverEmp() {
-    const now = Date.now(); if (now - _empHoverT < 70) { paintOverlay(); return; } _empHoverT = now;
+    if (!empMode) { empHover = null; return paintOverlay(); }
+    const now = Date.now(); if (now - _empHoverT < 60) { paintOverlay(); return; } _empHoverT = now;
     const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y);
-    const r = SN.findBlocks(empSceneFor(raw, true), raw, 1, 60 / view.pxPerMm);
-    const c = r && (r.blocks[0] || r.face);
-    empHover = c ? { poly: c.poly, A: c.A } : null;
-    $('coords').textContent = empHover ? 'Emprise : ' + fmtM2(empHover.A / 1e6) + ' — clic pour la prendre' : 'Survolez l’intérieur d’une maison (contour fermé)';
+    const reg = SN.findRegionAuto(empScene(raw), raw, 1, 0, 60 / view.pxPerMm);   // même détection que la hachure
+    empHover = (reg && reg.outer) ? { poly: reg.outer, A: G.polyArea(reg.outer) } : null;
+    $('coords').textContent = empHover ? 'Zone : ' + fmtM2(empHover.A / 1e6) + ' — clic pour la prendre' : 'Survolez une zone fermée (comme pour une hachure)';
     paintOverlay();
   }
   function empClick(pt, add) {
-    const c = empCandidates(pt);
-    if (!c) { echo('EMPRISE — aucune zone fermée ici : clique À L’INTÉRIEUR du bâtiment (contour fermé).'); return; }
-    if (add && empPicks.length) empPicks.push(c); else empPicks = [c];
+    if (!empMode) { echo('EMPRISE — choisis d’abord « Avant travaux » ou « Après travaux » dans la fenêtre.'); return; }
+    const c = empCycles(pt);
+    if (!c) { echo('EMPRISE — aucune zone fermée ici (même règle que la hachure : contour réellement fermé).'); return; }
+    const pick = { cands: c, i: 0 };
+    if (add && empPicks.length) empPicks.push(pick); else empPicks = [pick];
     renderEmpPanel(); paintOverlay();
   }
-  function empSums() {
-    let av = 0, ap = 0; empPicks.forEach(p => { av += p.cands[p.ia].A; ap += p.cands[p.ip].A; });
-    return { avant: av / 1e6, apres: ap / 1e6 };
+  function empPickSum() { return empPicks.reduce((t, p) => t + p.cands[p.i].A, 0) / 1e6; }
+  function empStep(dir) {
+    const p = empPicks[empPicks.length - 1]; if (!p) return;
+    const j = p.i + dir;
+    if (j < 0) { echo('◀ C’est déjà la zone la plus intérieure.'); return; }
+    if (j >= p.cands.length) { echo('▶ Aucun contour fermé plus grand autour de cette zone.'); return; }
+    p.i = j; echo((dir > 0 ? '▶ Élargi' : '◀ Resserré') + ' : ' + fmtM2(p.cands[j].A / 1e6) + '.'); renderEmpPanel(); paintOverlay();
   }
+  function empValidate() {
+    if (!empMode) return;
+    if (!empPicks.length) { echo('Clique d’abord une zone (ou Échap pour annuler).'); return; }
+    const v = Math.round(empPickSum() * 100) / 100, cp = poly => poly.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }));
+    const em = Object.assign({ avant: null, apres: null }, scene.emprise || {});
+    em[empMode] = v; em[empMode === 'avant' ? 'polysAvant' : 'polysApres'] = empPicks.map(p => cp(p.cands[p.i].poly)); em.at = Date.now();
+    scene.emprise = em;
+    // Reporte aussi dans les champs des pages (« Modifier les champs »).
+    const f2 = x => (Math.round(x * 100) / 100).toFixed(2);
+    pages.forEach(pg => { if (!pg.template) return; pg.layoutData = pg.layoutData || {};
+      if (em.avant != null) pg.layoutData.empAvant = f2(em.avant); if (em.apres != null) pg.layoutData.empApres = f2(em.apres);
+      if (em.avant != null && em.apres != null) pg.layoutData.empCreee = f2(em.apres - em.avant); });
+    dirtySinceSave = true; if (typeof updateActiveTabStar === 'function') updateActiveTabStar();
+    echo('📐 Emprise ' + (empMode === 'avant' ? 'AVANT' : 'APRÈS') + ' travaux enregistrée : ' + fmtM2(v) + (empMode === 'avant' ? ' — clique maintenant « Après travaux ».' : '.'));
+    empMode = null; empPicks = []; empHover = null; renderEmpPanel(); paintOverlay();
+  }
+  function empStart(mode) { empMode = mode; empPicks = []; empHover = null; renderEmpPanel(); cv.focus(); echo('EMPRISE ' + (mode === 'avant' ? 'AVANT' : 'APRÈS') + ' travaux — survole et clique la zone (comme une hachure) · → élargir au trait autour · ← resserrer · Maj + clic : ajouter une zone · Entrée : valider · Échap : annuler.'); paintOverlay(); }
   function drawEmpOverlay() {
     if (tool !== 'emprise') return;
     const path = poly => { ctx.beginPath(); poly.forEach((q, i) => { const s2 = R.worldToScreen(view, q.x, q.y); i ? ctx.lineTo(s2.x, s2.y) : ctx.moveTo(s2.x, s2.y); }); ctx.closePath(); };
+    const em = scene.emprise || {};
     ctx.save();
-    if (empHover && !empPicks.length) { path(empHover.poly); ctx.fillStyle = 'rgba(237,160,32,.12)'; ctx.fill(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#eda020'; ctx.lineWidth = 2; ctx.stroke(); }
-    empPicks.forEach(p => {
-      path(p.cands[p.ip].poly); ctx.setLineDash([7, 4]); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5; ctx.stroke();
-      path(p.cands[p.ia].poly); ctx.fillStyle = 'rgba(237,160,32,.20)'; ctx.fill(); ctx.setLineDash([]); ctx.strokeStyle = '#eda020'; ctx.lineWidth = 2; ctx.stroke();
-    });
+    // contours déjà validés (repères discrets)
+    if (!empMode) { (em.polysAvant || []).forEach(p => { path(p); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(237,160,32,.9)'; ctx.lineWidth = 2; ctx.stroke(); }); (em.polysApres || []).forEach(p => { path(p); ctx.setLineDash([7, 4]); ctx.strokeStyle = 'rgba(59,130,246,.95)'; ctx.lineWidth = 2; ctx.stroke(); }); }
+    const col = empMode === 'apres' ? [59, 130, 246] : [237, 160, 32];
+    if (empMode && empHover) { path(empHover.poly); ctx.fillStyle = 'rgba(' + col + ',.10)'; ctx.fill(); ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgb(' + col + ')'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    empPicks.forEach(p => { path(p.cands[p.i].poly); ctx.fillStyle = 'rgba(' + col + ',.25)'; ctx.fill(); ctx.setLineDash([]); ctx.strokeStyle = 'rgb(' + col + ')'; ctx.lineWidth = 2.5; ctx.stroke(); });
     ctx.restore();
   }
-  function closeEmpPanel() { const d = $('empPanel'); if (d) d.remove(); empPicks = []; }
+  function closeEmpPanel() { const d = $('empPanel'); if (d) d.remove(); empPicks = []; empMode = null; }
   function renderEmpPanel() {
     let d = $('empPanel');
     if (!d) { d = document.createElement('div'); d.id = 'empPanel'; document.body.appendChild(d); }
-    const S2 = empSums(), last = empPicks[empPicks.length - 1], n = empPicks.length, prev = scene.emprise;
-    d.innerHTML = '<div class="ep-h">📐 Emprise au sol' + (n > 1 ? ' <span class="ep-n">' + n + ' bâtiments</span>' : '') + '</div>' +
-      '<div class="ep-r"><span class="ep-dot" style="background:#eda020"></span><span class="ep-l">Avant travaux</span><button data-a="a-">◀</button><b>' + fmtM2(S2.avant) + '</b><button data-a="a+">▶</button></div>' +
-      '<div class="ep-r"><span class="ep-dot" style="background:#3b82f6"></span><span class="ep-l">Après travaux</span><button data-a="p-">◀</button><b>' + fmtM2(S2.apres) + '</b><button data-a="p+">▶</button></div>' +
-      '<div class="ep-r ep-c"><span class="ep-l">Emprise créée</span><b>' + fmtM2(S2.apres - S2.avant) + '</b></div>' +
-      (last && last.ip === last.ia ? '<div class="ep-w">Aucun contour d’isolant détecté autour : après = avant. Utilise ▶ sur « Après » si l’isolant est dessiné.</div>' : '') +
-      '<div class="ep-hint">◀ ▶ : contour plus petit / plus grand (dernier bâtiment cliqué). Maj + clic : ajouter un bâtiment · clic : recommencer.' + (prev ? '<br>Emprise enregistrée actuellement : ' + fmtM2(prev.avant) + ' → ' + fmtM2(prev.apres) + '.' : '') + '</div>' +
-      '<div class="ep-b"><button data-a="no">Annuler</button><button data-a="ok" class="ep-ok">✔ Valider l’emprise</button></div>';
-    const cyc = (k, dir) => { const p = last; if (!p) return; const j = p[k] + dir; if (j < 0 || j >= p.cands.length) return; p[k] = j; renderEmpPanel(); paintOverlay(); };
-    d.querySelector('[data-a="a-"]').onclick = () => cyc('ia', -1); d.querySelector('[data-a="a+"]').onclick = () => cyc('ia', 1);
-    d.querySelector('[data-a="p-"]').onclick = () => cyc('ip', -1); d.querySelector('[data-a="p+"]').onclick = () => cyc('ip', 1);
-    d.querySelector('[data-a="no"]').onclick = () => setTool('select');
-    d.querySelector('[data-a="ok"]').onclick = () => {
-      const T2 = empSums(), cp = poly => poly.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }));
-      scene.emprise = { avant: Math.round(T2.avant * 100) / 100, apres: Math.round(T2.apres * 100) / 100, at: Date.now(), polysAvant: empPicks.map(p => cp(p.cands[p.ia].poly)), polysApres: empPicks.map(p => cp(p.cands[p.ip].poly)) };
-      // Reporte aussi les valeurs dans les champs des pages (« Modifier les champs » les affiche à jour).
-      const f2 = v => (Math.round(v * 100) / 100).toFixed(2);
-      pages.forEach(pg => { if (!pg.template) return; pg.layoutData = pg.layoutData || {}; pg.layoutData.empAvant = f2(scene.emprise.avant); pg.layoutData.empApres = f2(scene.emprise.apres); pg.layoutData.empCreee = f2(scene.emprise.apres - scene.emprise.avant); });
-      dirtySinceSave = true; if (typeof updateActiveTabStar === 'function') updateActiveTabStar();
-      echo('📐 Emprise au sol enregistrée : avant ' + fmtM2(scene.emprise.avant) + ' · après ' + fmtM2(scene.emprise.apres) + ' · créée ' + fmtM2(scene.emprise.apres - scene.emprise.avant) + ' — affichée sur la DP02 (bouton « 📐 Emprise » de la page pour la placer / masquer).');
-      setTool('select');
+    const em = scene.emprise || {}, v = x => x != null ? fmtM2(x) : '—';
+    const row = (mode, label, dot) => {
+      const act = empMode === mode, cur = act && empPicks.length ? fmtM2(empPickSum()) + ' <i>(non validé)</i>' : v(em[mode]);
+      return '<button class="ep-mode' + (act ? ' on' : '') + '" data-m="' + mode + '"><span class="ep-dot" style="background:' + dot + '"></span><span class="ep-l">' + label + '</span><b>' + cur + '</b></button>';
     };
+    d.innerHTML = '<div class="ep-h">📐 Emprise au sol</div>' + row('avant', 'Avant travaux', '#eda020') + row('apres', 'Après travaux', '#3b82f6') +
+      '<div class="ep-r ep-c"><span class="ep-l">Emprise créée</span><b>' + (em.avant != null && em.apres != null ? fmtM2(em.apres - em.avant) : '—') + '</b></div>' +
+      (empMode ? '<div class="ep-hint"><b>' + (empMode === 'avant' ? 'AVANT' : 'APRÈS') + ' :</b> clique la zone comme une hachure.<br>→ élargir au trait autour · ← resserrer · Maj + clic : ajouter une zone<br><b>Entrée</b> = valider · Échap = annuler</div>' +
+        (empPicks.length ? '<div class="ep-b"><button data-a="l">← Resserrer</button><button data-a="r">Élargir →</button></div><div class="ep-b"><button data-a="ok" class="ep-ok">✔ Valider (Entrée)</button></div>' : '')
+        : '<div class="ep-hint">Clique « Avant travaux » ou « Après travaux », puis sélectionne la zone.</div><div class="ep-b"><button data-a="x">Fermer</button></div>');
+    d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { b.blur(); empStart(b.dataset.m); });
+    const on = (k, f) => { const b = d.querySelector('[data-a="' + k + '"]'); if (b) b.onclick = () => { b.blur(); cv.focus(); f(); }; };
+    on('l', () => empStep(-1)); on('r', () => empStep(1)); on('ok', empValidate); on('x', () => setTool('select'));
+  }
+  // Touches pendant la sélection (appelé depuis le gestionnaire clavier global).
+  function empKey(e) {
+    if (tool !== 'emprise' || !empMode) return false;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { empStep(1); return true; }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { empStep(-1); return true; }
+    if (e.key === 'Enter') { empValidate(); return true; }
+    if (e.key === 'Escape') { empMode = null; empPicks = []; empHover = null; renderEmpPanel(); paintOverlay(); echo('Sélection de l’emprise annulée.'); return true; }
+    return false;
   }
   // Valeurs affichées : la MESURE faite dans le plan (EMP) en priorité ; sinon celles du cartouche
   // (fiche du dossier QLYGO ou « Modifier les champs »), si ce ne sont pas les valeurs d'exemple du gabarit.
   function empValues(page) {
-    if (scene.emprise) return scene.emprise;
+    if (scene.emprise && (scene.emprise.avant != null || scene.emprise.apres != null)) return scene.emprise;
     const d = page.layoutData || {}, df = (QCAD.layouts[page.template] || {}).defaults || {};
     const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; };
     if (d.empAvant == null || d.empAvant === '' || String(d.empAvant) === String(df.empAvant)) return null;
@@ -4183,7 +4206,8 @@
     if (!printMode && _empHit && _empHit.page === page.id) _empHit = null;
     const em = empValues(page); if (!em || !empShownOn(page)) return;
     const pos = (page.layoutData && page.layoutData.empPos) || empDefaultPos(page);
-    const rows = [['EMPRISE AU SOL', 3.0, 700], ['Avant travaux : ' + fmtM2(em.avant), 2.5, 400], ['Après travaux : ' + fmtM2(em.apres), 2.5, 400], ['Créée : ' + fmtM2(em.apres - em.avant), 2.5, 400]];
+    const v = x => x != null ? fmtM2(x) : '—';
+    const rows = [['EMPRISE AU SOL', 3.0, 700], ['Avant travaux : ' + v(em.avant), 2.5, 400], ['Après travaux : ' + v(em.apres), 2.5, 400], ['Créée : ' + (em.avant != null && em.apres != null ? fmtM2(em.apres - em.avant) : '—'), 2.5, 400]];
     const pad = 1.6, col = '#1f4e9e';
     ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     let w = 0, h = pad;
@@ -4203,7 +4227,7 @@
     d = document.createElement('div'); d.id = 'empPop'; document.body.appendChild(d);
     const em = empValues(page), shown = empShownOn(page);
     d.innerHTML = '<div class="ep-h">📐 Emprise au sol</div>' +
-      (em ? '<div class="ep-v">Avant : <b>' + fmtM2(em.avant) + '</b><br>Après : <b>' + fmtM2(em.apres) + '</b><br>Créée : <b>' + fmtM2(em.apres - em.avant) + '</b></div>' : '<div class="ep-v">Aucune emprise mesurée pour ce dossier.</div>') +
+      (em ? '<div class="ep-v">Avant : <b>' + (em.avant != null ? fmtM2(em.avant) : '—') + '</b><br>Après : <b>' + (em.apres != null ? fmtM2(em.apres) : '—') + '</b><br>Créée : <b>' + (em.avant != null && em.apres != null ? fmtM2(em.apres - em.avant) : '—') + '</b></div>' : '<div class="ep-v">Aucune emprise mesurée pour ce dossier.</div>') +
       '<label class="ep-chk"><input type="checkbox" data-a="show"' + (shown ? ' checked' : '') + (em ? '' : ' disabled') + '> Afficher l’encadré sur cette page</label>' +
       '<button data-a="mes">📏 ' + (em ? 'Remesurer' : 'Mesurer') + ' l’emprise (commande EMP)</button>' +
       '<button data-a="pos"' + (em ? '' : ' disabled') + '>↺ Remettre l’encadré à sa place</button>' +
@@ -6368,7 +6392,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { templatePageBytes, empCandidates, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

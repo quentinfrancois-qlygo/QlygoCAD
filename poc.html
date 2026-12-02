@@ -406,6 +406,31 @@
   #helpDlg .hp-k{flex:0 0 46%;font-weight:600}
   #helpDlg .hp-d{flex:1;color:var(--muted)}
   #helpDlg .hp-none{color:var(--muted);padding:20px}
+  #facPanel{position:fixed;display:none;flex-direction:column;top:66px;right:14px;width:430px;max-height:calc(100vh - 90px);background:var(--surface);border:1px solid var(--primary);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:900;color:var(--text);font-size:12.5px}
+  #facPanel.open{display:flex}
+  #facPanel .fp2-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--border);border-radius:10px 10px 0 0;cursor:move;user-select:none}
+  #facPanel .fp2-head button,#facPanel .fp2-bar button,#facPanel .fp2-mini,#facPanel .fp2-m button{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:4px 8px;font:600 12px Inter,sans-serif}
+  #facPanel .fp2-bar{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border)}
+  #facPanel .fp2-bar select{flex:1;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px}
+  #facPanel .fp2-body{overflow-y:auto;padding:6px 12px 12px}
+  #facPanel .fp2-sec{font-weight:700;color:var(--primary);margin:12px 0 6px;display:flex;align-items:center;gap:8px}
+  #facPanel .fp2-row{display:flex;align-items:center;gap:8px;padding:3px 0}
+  #facPanel .fp2-row span{flex:0 0 150px}
+  #facPanel .fp2-row input[type=number],#facPanel .fp2-row input[type=text],#facPanel .fp2-row select{flex:0 0 120px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px;font:12.5px Inter,sans-serif}
+  #facPanel .fp2-row input[type=text]{flex:1}
+  #facPanel .fp2-row em{color:var(--muted);font-style:normal}
+  #facPanel .fp2-row i{color:var(--muted);font-size:11px}
+  #facPanel .fp2-seg{display:flex;gap:6px}
+  #facPanel .fp2-seg button{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);cursor:pointer;padding:7px;font:600 12px Inter,sans-serif}
+  #facPanel .fp2-seg button.on{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+  #facPanel .fp2-note{color:var(--muted);font-size:11px;line-height:1.4;margin:6px 0}
+  #facPanel .fp2-mh,#facPanel .fp2-m{display:grid;grid-template-columns:1.6fr .8fr .8fr .8fr .9fr 1fr 26px;gap:4px;align-items:center}
+  #facPanel .fp2-mh{color:var(--muted);font-size:10.5px;margin-bottom:2px}
+  #facPanel .fp2-m{margin-bottom:2px}
+  #facPanel .fp2-m input,#facPanel .fp2-m select{width:100%;box-sizing:border-box;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px 4px;font:11.5px Inter,sans-serif}
+  #facPanel .fp2-m small{grid-column:1/-1;color:var(--muted);font-size:10.5px;margin:-1px 0 4px 4px}
+  #facPanel .fp2-empty{padding:24px;text-align:center;color:var(--muted)}
+  #facPanel .fp2-go{background:var(--primary);color:#111;border:none;border-radius:8px;padding:9px 16px;font:700 13px Inter,sans-serif;cursor:pointer}
   .lp-tools{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--border);flex:0 0 auto}
   .lp-tools button{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font:600 11.5px Inter,sans-serif;padding:5px 4px;white-space:nowrap}
   .lp-tools button:hover{border-color:var(--primary);color:var(--primary)}
@@ -611,6 +636,7 @@
           <div class="rcol">
             <label class="tfield"><span class="lbl">Côtés</span>
               <select id="polysides"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option><option>12</option></select></label>
+            <button type="button" class="titem" data-cmd="FACADE" title="Façade / pignon : questionnaire (largeur, hauteurs, toit, débord, menuiseries) — le dessin se génère en direct"><span class="ic">🏠</span>Façade</button>
             <button type="button" class="titem tool" id="hatchOpen" title="Ouvrir la fenêtre des hachures (motifs, échelle, couleur, aperçu)"><span class="ic">▦</span>Hachures…</button>
           </div>
         </div>

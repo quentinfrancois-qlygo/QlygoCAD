@@ -1914,6 +1914,7 @@
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
+    FACADE: openFacadePanel, FAC: openFacadePanel, QUESTIONNAIRE: openFacadePanel, PIGNON: openFacadePanel,
     CADASTRE: () => cadastreCmd(false), CAD: () => cadastreCmd(false), CADASTRETOUT: () => cadastreCmd(false), CADTOUT: () => cadastreCmd(false), CADASTREPARCELLE: () => cadastreCmd(true), CADPARCELLE: () => cadastreCmd(true),
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
     VOIRIE: placeStreetText, VOIE: placeStreetText,
@@ -1978,6 +1979,7 @@
       ['LIGNE · L', 'Ligne (Échap = finir la chaîne)'], ['POLYLIGNE · PL', 'Polyligne (Échap / Entrée = valider)'],
       ['RECTANGLE · REC', 'Rectangle'], ['CERCLE · C', 'Cercle'], ['ARC · A', 'Arc 3 points'], ['POLYGONE · POL', 'Polygone (nombre de côtés dans le ruban)'],
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
+      ['FACADE · 🏠 Façade', 'Questionnaire de façade / pignon (toit, largeur, hauteurs égout et faîtage, débord, menuiseries) : les traits se dessinent en direct ; chaque façade reste modifiable'],
       ['HACHURES · HACH', 'Survol + clic dans une zone fermée ; ★ Favori pour mémoriser ; 🗂 Gérer pour ranger / supprimer les favoris'] ] },
     { t: '📏 Cotes', rows: [
       ['COTE · DIM', 'Survol d’un trait = cote automatique, puis éloigner pour l’écartement'],
@@ -5814,7 +5816,7 @@
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
     const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', cadastre: scene.cadastre || null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', cadastre: scene.cadastre || null, facades: (scene.facades || []).map(f => JSON.parse(JSON.stringify(f, (k, v) => k === '_lib' ? undefined : v))), pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
@@ -5824,6 +5826,7 @@
     scene.emprise = (d.emprise && typeof d.emprise === 'object') ? d.emprise : null;
     scene.rue = typeof d.rue === 'string' ? d.rue : '';
     scene.cadastre = (d.cadastre && typeof d.cadastre === 'object') ? d.cadastre : null;
+    scene.facades = Array.isArray(d.facades) ? d.facades : [];
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -5938,7 +5941,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null;
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null; scene.facades = [];
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -6037,7 +6040,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null;
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null; scene.facades = [];
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };
@@ -6536,6 +6539,168 @@
     }
     render();
   }
+  // ======================= GÉNÉRATEUR DE FAÇADES (questionnaire) =======================
+  // Un panneau « 🏠 Façade » : on décrit la façade (vue façade/pignon, toit, largeur, hauteurs, débord,
+  // menuiseries…) et les traits se dessinent EN DIRECT. Chaque façade garde ses réponses (scene.facades)
+  // et peut être modifiée à tout moment ; ses traits portent e.fac = id (régénérés à chaque changement).
+  // Les menuiseries viennent de la VRAIE bibliothèque (modèle le plus proche) -> Tab marche dessus.
+  const FAC_TYPES = { fenetre: 'Fenêtre', pf: 'Porte-fenêtre', porte: 'Porte d’entrée', garage: 'Porte de garage' };
+  const FAC_MDEF = { fenetre: { w: 1.0, h: 1.15, all: 0.9 }, pf: { w: 0.9, h: 2.15, all: 0 }, porte: { w: 0.9, h: 2.15, all: 0 }, garage: { w: 2.4, h: 2.0, all: 0 } };
+  function facNew() {
+    const n = (scene.facades || []).length;
+    return { id: 'fac' + Date.now().toString(36), nom: ['Façade avant', 'Façade arrière', 'Pignon gauche', 'Pignon droit'][n] || ('Façade ' + (n + 1)), vue: n >= 2 ? 'pignon' : 'facade', toit: '2pans',
+      W: n >= 2 ? 8 : 10, P: n >= 2 ? 10 : 8, He: 2.7, Hf: 6.0, D: 0.4, T: 0.25, Hs: 0, hach: n < 2, origin: null,
+      menus: n >= 2 ? [{ type: 'fenetre', w: 1.0, h: 1.15, all: 0.9, x: '', vol: 'vierge' }] : [{ type: 'porte', w: 0.9, h: 2.15, all: 0, x: '', vol: 'vierge' }, { type: 'fenetre', w: 1.0, h: 1.15, all: 0.9, x: '', vol: 'vierge' }, { type: 'pf', w: 1.2, h: 2.15, all: 0, x: '', vol: 'vierge' }] };
+  }
+  let facCurId = null, facTimer = null;
+  const facList = () => (Array.isArray(scene.facades) ? scene.facades : (scene.facades = []));
+  const facCur = () => facList().find(f => f.id === facCurId) || null;
+  // Formes de la façade en coordonnées locales (mm) : origine = pied du mur gauche, au sol.
+  function facShapes(f) {
+    const k = v => Math.round((+v || 0) * 1000);
+    const W = Math.max(500, k(f.W)), He = Math.max(500, k(f.He)), Hf = Math.max(He, k(f.Hf)), D = Math.max(0, k(f.D)), T = Math.max(0, k(f.T)), P = Math.max(500, k(f.P)), Hs = Math.max(0, k(f.Hs));
+    const S = [], L = (pts, lay, o) => S.push(Object.assign({ type: 'polyline', points: pts.map(q => ({ x: q[0], y: q[1] })), lay }, o || {}));
+    const roofHatch = pts => { if (f.hach) S.push({ type: 'hatch', points: pts.map(q => ({ x: q[0], y: q[1] })), pattern: 'tuiles', spacingMm: 250, angleDeg: 45, lay: 'toit' }); };
+    L([[-2000, 0], [W + 2000, 0]], 'sol', { facRef: true });   // repère de position (sol)
+    const pignon = f.vue === 'pignon';
+    if (f.toit === 'plat') {
+      L([[0, 0], [W, 0], [W, He], [0, He]], 'murs', { closed: true });
+      const A = [[-100, He], [W + 100, He], [W + 100, He + Math.max(T, 400)], [-100, He + Math.max(T, 400)]]; L(A, 'toit', { closed: true });   // acrotère
+    } else if (!pignon) {
+      // FAÇADE (côté gouttière) : toit vu en long -> bande rectangulaire (4 pans : trapèze), hachurée en tuiles
+      L([[0, 0], [W, 0], [W, He], [0, He]], 'murs', { closed: true });
+      let roof;
+      if (f.toit === '4pans') { const ins = Math.min(P / 2 + D, (W + 2 * D) / 2); roof = [[-D, He], [W + D, He], [W + D - ins, Hf], [-D + ins, Hf]]; if (ins >= (W + 2 * D) / 2 - 1) roof = [[-D, He], [W + D, He], [W / 2, Hf]]; }
+      else roof = [[-D, He], [W + D, He], [W + D, Hf], [-D, Hf]];
+      L(roof, 'toit', { closed: true }); roofHatch(roof);
+      if (T > 0) L([[-D, He + T], [W + D, He + T]], 'toit');   // bandeau d'égout
+    } else if (f.toit === '1pan') {
+      // PIGNON monopente : mur en trapèze + rive en pente
+      const t = (Hf - He) / W;
+      L([[0, 0], [W, 0], [W, Hf], [0, He]], 'murs', { closed: true });
+      L([[-D, He - D * t], [W + D, Hf + D * t], [W + D, Hf + D * t + T], [-D, He - D * t + T]], 'toit', { closed: true });
+    } else if (f.toit === '4pans') {
+      // PIGNON d'une croupe : la croupe se voit de face -> triangle de toit hachuré
+      L([[0, 0], [W, 0], [W, He], [0, He]], 'murs', { closed: true });
+      const roof = [[-D, He], [W + D, He], [W / 2, Hf]]; L(roof, 'toit', { closed: true }); roofHatch(roof);
+    } else {
+      // PIGNON 2 pans : mur triangulé (sans hachure) + rives en pente avec débord et épaisseur
+      const t = (Hf - He) / (W / 2);
+      L([[0, 0], [W, 0], [W, He], [W / 2, Hf], [0, He]], 'murs', { closed: true });
+      L([[-D, He - D * t], [W / 2, Hf], [W / 2, Hf + T], [-D, He - D * t + T]], 'toit', { closed: true });
+      L([[W + D, He - D * t], [W / 2, Hf], [W / 2, Hf + T], [W + D, He - D * t + T]], 'toit', { closed: true });
+    }
+    if (Hs > 0 && Hs < He) L([[0, Hs], [W, Hs]], 'murs');   // soubassement
+    return { S, W, He };
+  }
+  function facPickLib(type, w, h) {
+    let best = null, bd = Infinity;
+    for (const it of (libData || [])) { if (it.type !== type) continue; const d = Math.abs(it.w - w * 1000) + Math.abs(it.h - h * 1000); if (d < bd) { bd = d; best = it; } }
+    return best;
+  }
+  async function facRegen(f, keepHistory) {
+    if (!f) return;
+    await ensureLibData();
+    const lay = { sol: ensureLayer('FAÇADE - sol', '#9fb0d0'), murs: ensureLayer('FAÇADE - murs', '#e8ebf2'), toit: ensureLayer('FAÇADE - toit', '#c0392b') };
+    const libLay = ensureLayer('MENUISERIE-BIB', '#cfd6e4');
+    try { let g = layerGroups().find(x => x.name === 'FAÇADES'); if (!g) { g = { id: 'grp-fac', name: 'FAÇADES' }; layerGroups().push(g); } [lay.sol, lay.murs, lay.toit].forEach(id => { const l = layerById(id); if (l) l.group = g.id; }); } catch (e) { }
+    // position : celle du sol déjà dessiné (si la façade a été déplacée, on suit), sinon une place libre
+    const ref = scene.entities.find(e => e.fac === f.id && e.facRef);
+    if (ref) f.origin = { x: ref.points[0].x + 2000, y: ref.points[0].y };
+    if (!f.origin) {
+      const others = scene.entities.filter(e => e.fac && e.fac !== f.id && e.facRef);
+      let a = 1e18, b = 1e18, c = -1e18;
+      (others.length ? others : scene.entities.filter(e => !e._lib)).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); });
+      f.origin = c > -1e17 ? { x: c + (others.length ? 6000 : 20000), y: others.length ? Math.min(...others.map(e => e.points[0].y)) : b } : { x: 0, y: 0 };
+    }
+    if (!keepHistory) pushHistory();
+    scene.entities = scene.entities.filter(e => e.fac !== f.id);
+    const O = f.origin, { S, W } = facShapes(f), out = [];
+    S.forEach(sh => { const e = Object.assign({}, sh); delete e.lay; e.layer = lay[sh.lay]; e.points = sh.points.map(q => ({ x: q.x + O.x, y: q.y + O.y })); e.fac = f.id; if (e.type === 'polyline') e.penMm = sh.lay === 'sol' ? 0.5 : 0.35; else e.color = null; out.push(e); });
+    // menuiseries : positions données (m depuis le bord gauche) ou réparties automatiquement
+    const ms = (f.menus || []).filter(m => m && m.w > 0 && m.h > 0), auto = ms.filter(m => m.x === '' || m.x == null || isNaN(parseFloat(m.x)));
+    let ai = 0; const notes = [];
+    ms.forEach(m => {
+      const it = facPickLib(m.type, +m.w, +m.h); if (!it) { notes.push('aucune ' + (FAC_TYPES[m.type] || m.type).toLowerCase() + ' en bibliothèque'); return; }
+      const vol = (m.vol === 'battant' && it.battant) || (m.vol === 'roulant' && it.roulant) ? m.vol : 'vierge';
+      const cx = (auto.indexOf(m) >= 0) ? W * (++ai) / (auto.length + 1) : (parseFloat(m.x) * 1000 + it.w / 2);
+      const top = (+m.all || 0) * 1000 + it.h, G0 = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      G0.forEach((o, k2) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push({ x: o.p[i] - b0.x + cx + O.x, y: o.p[i + 1] - b0.y + top + O.y }); out.push({ type: 'polyline', points: pts, layer: libLay, color: o.c || null, penMm: 0.25, closed: !!o.k, fac: f.id, menu: { gid, sig: libSig(it), vol, k: k2 } }); });
+      m._lib = (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : '');
+    });
+    out.forEach(e => scene.entities.push(e));
+    markSceneDirty(); renderLayerSelect(); refreshLayers(); paint();
+    if (notes.length) echo('⚠ Façade : ' + notes.join(', ') + '.');
+    facRenderList();
+  }
+  function facSchedule() { clearTimeout(facTimer); facTimer = setTimeout(() => { facRegen(facCur(), true); }, 180); }
+  function facFocus(f) {
+    const ref = scene.entities.find(e => e.fac === f.id && e.facRef); if (!ref) return;
+    const W = f.W * 1000, H = Math.max(f.Hf, f.He) * 1000 + 2000, x0 = ref.points[0].x, y0 = ref.points[0].y - 1000;
+    // on centre dans la partie VISIBLE du plan (à gauche du panneau du questionnaire)
+    const pan = $('facPanel'), cr = cv.getBoundingClientRect(), pr = pan && pan.classList.contains('open') ? pan.getBoundingClientRect() : null;
+    const visW = pr && pr.left > cr.left + 200 ? Math.min(view.canvasW, pr.left - cr.left - 10) : view.canvasW;
+    view.pxPerMm = Math.min(visW / ((W + 4000) * 1.2), view.canvasH / (H * 1.3)); view.panXmm = x0 - 2000 + (W + 4000) / 2 - visW / 2 / view.pxPerMm; view.panYmm = y0 + H / 2 - view.canvasH / 2 / view.pxPerMm; paint();
+  }
+  function facRenderList() {
+    const sel = document.querySelector('#facPanel [data-f="list"]'); if (!sel) return;
+    sel.innerHTML = facList().map(f => '<option value="' + f.id + '"' + (f.id === facCurId ? ' selected' : '') + '>' + escHtml(f.nom) + '</option>').join('');
+    document.querySelectorAll('#facPanel [data-mlib]').forEach(el => { const m = (facCur() || {}).menus && facCur().menus[+el.dataset.mlib]; el.textContent = m && m._lib ? '→ ' + m._lib : ''; });
+  }
+  function openFacadePanel() {
+    let pan = $('facPanel');
+    if (!pan) { pan = document.createElement('div'); pan.id = 'facPanel'; document.body.appendChild(pan); }
+    pan.classList.add('open'); setActivePage('model');
+    if (!facCur()) { if (facList().length) facCurId = facList()[facList().length - 1].id; }
+    renderFacadePanel();
+  }
+  function renderFacadePanel() {
+    const pan = $('facPanel'); if (!pan) return;
+    const f = facCur();
+    const num = (k, lbl, step, hint) => '<label class="fp2-row"' + (hint ? ' title="' + hint + '"' : '') + '><span>' + lbl + (hint ? ' <i>ⓘ</i>' : '') + '</span><input type="number" step="' + (step || 0.05) + '" min="0" data-k="' + k + '" value="' + (f ? f[k] : '') + '"><em>m</em></label>';
+    let h = '<div class="fp2-head"><b>🏠 Façade — questionnaire</b><span style="flex:1"></span><button data-a="x" title="Fermer">✕</button></div>' +
+      '<div class="fp2-bar"><select data-f="list"></select><button data-a="new" title="Nouvelle façade">＋ Nouvelle</button>' + (f ? '<button data-a="see" title="Centrer la vue sur cette façade">🎯</button><button data-a="del" title="Supprimer cette façade (et ses traits)">🗑</button>' : '') + '</div>';
+    if (!f) { h += '<div class="fp2-empty">Aucune façade pour l’instant.<br><br><button data-a="new" class="fp2-go">＋ Créer une façade</button></div>'; pan.innerHTML = h; facWire(pan); return; }
+    h += '<div class="fp2-body">' +
+      '<label class="fp2-row"><span>Nom</span><input type="text" data-k="nom" value="' + escAttr(f.nom) + '"></label>' +
+      '<div class="fp2-sec">Vue</div><div class="fp2-seg"><button data-vue="facade" class="' + (f.vue === 'facade' ? 'on' : '') + '">Façade (côté gouttière)</button><button data-vue="pignon" class="' + (f.vue === 'pignon' ? 'on' : '') + '">Pignon</button></div>' +
+      '<div class="fp2-note">' + (f.vue === 'pignon' ? 'Pignon : le mur monte en triangle sous le toit ; le toit se voit de profil (rives), sans hachure — sauf croupe.' : 'Façade : le toit se voit en long, en bande rectangulaire hachurée en tuiles (trapèze si 4 pans).') + '</div>' +
+      '<div class="fp2-sec">Toit</div><label class="fp2-row"><span>Type</span><select data-k="toit">' + [['2pans', '2 pans'], ['1pan', '1 pan (monopente)'], ['4pans', '4 pans (croupe)'], ['plat', 'Toit plat (acrotère)']].map(o => '<option value="' + o[0] + '"' + (f.toit === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
+      '<label class="fp2-row"><span>Hachure tuiles</span><input type="checkbox" data-k="hach"' + (f.hach ? ' checked' : '') + '></label>' +
+      '<div class="fp2-sec">Dimensions</div>' +
+      num('W', f.vue === 'pignon' ? 'Largeur du pignon' : 'Largeur de la façade', 0.05) +
+      num('He', 'Hauteur à l’égout', 0.05, 'sol → bas du toit') + num('Hf', 'Hauteur au faîtage', 0.05, 'sol → sommet') +
+      num('D', 'Débord de toit', 0.05) + num('T', 'Épaisseur du toit', 0.05) +
+      (f.toit === '4pans' && f.vue === 'facade' ? num('P', 'Profondeur de la maison', 0.1, 'pour la croupe') : '') +
+      num('Hs', 'Soubassement', 0.05, '0 = aucun') +
+      '<div class="fp2-sec">Menuiseries <button data-a="addm" class="fp2-mini">＋ Ajouter</button></div>' +
+      '<div class="fp2-mh"><span>Type</span><span>Larg.</span><span>Haut.</span><span>Allège</span><span>Position</span><span>Volet</span><span></span></div>' +
+      (f.menus || []).map((m, i) => '<div class="fp2-m" data-i="' + i + '"><select data-m="type">' + Object.keys(FAC_TYPES).map(t => '<option value="' + t + '"' + (m.type === t ? ' selected' : '') + '>' + FAC_TYPES[t] + '</option>').join('') + '</select>' +
+        '<input type="number" step="0.05" data-m="w" value="' + m.w + '"><input type="number" step="0.05" data-m="h" value="' + m.h + '"><input type="number" step="0.05" data-m="all" value="' + m.all + '">' +
+        '<input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto">' +
+        '<select data-m="vol">' + [['vierge', 'Aucun'], ['battant', 'Battant'], ['roulant', 'Roulant']].map(o => '<option value="' + o[0] + '"' + (m.vol === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+        '<button data-a="delm" title="Retirer">✕</button><small data-mlib="' + i + '"></small></div>').join('') +
+      '<div class="fp2-note">Dimensions en mètres. Allège = hauteur du sol au bas de la menuiserie. Position = distance du bord gauche du mur au bord gauche de la menuiserie (vide = réparti automatiquement). Le modèle le plus proche de la bibliothèque est utilisé (→ affiché sous la ligne) ; une fois posée, sélection + Tab change le volet.</div>' +
+      '</div>';
+    pan.innerHTML = h; facWire(pan); facRenderList();
+  }
+  function facWire(pan) {
+    const f = facCur(), on = (sel, fn) => pan.querySelectorAll(sel).forEach(el => el.onclick = fn.bind(null, el));
+    on('[data-a="x"]', () => pan.classList.remove('open'));
+    on('[data-a="new"]', () => { const n = facNew(); facList().push(n); facCurId = n.id; renderFacadePanel(); facRegen(n).then(() => facFocus(n)); echo('🏠 « ' + n.nom + ' » créée — modifie les réponses, le dessin suit en direct.'); });
+    const ls = pan.querySelector('[data-f="list"]'); if (ls) ls.onchange = () => { facCurId = ls.value; renderFacadePanel(); facFocus(facCur()); };
+    if (!f) return;
+    on('[data-a="see"]', () => facFocus(f));
+    on('[data-a="del"]', () => { pushHistory(); scene.entities = scene.entities.filter(e => e.fac !== f.id); scene.facades = facList().filter(x => x !== f); facCurId = null; markSceneDirty(); paint(); renderFacadePanel(); echo('🗑 « ' + f.nom + ' » supprimée (Ctrl+Z pour annuler les traits).'); });
+    on('[data-vue]', el => { f.vue = el.dataset.vue; f.hach = (f.vue === 'facade') || f.toit === '4pans'; renderFacadePanel(); facSchedule(); });
+    on('[data-a="addm"]', () => { (f.menus = f.menus || []).push(Object.assign({ type: 'fenetre', x: '', vol: 'vierge' }, FAC_MDEF.fenetre)); renderFacadePanel(); facSchedule(); });
+    on('[data-a="delm"]', el => { const i = +el.closest('[data-i]').dataset.i; f.menus.splice(i, 1); renderFacadePanel(); facSchedule(); });
+    pan.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; const upd = () => { if (k === 'hach') f.hach = el.checked; else if (k === 'nom') { f.nom = el.value; facRenderList(); return; } else if (k === 'toit') { f.toit = el.value; if (f.vue === 'pignon') f.hach = f.toit === '4pans'; renderFacadePanel(); } else f[k] = parseFloat(String(el.value).replace(',', '.')) || 0; facSchedule(); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    pan.querySelectorAll('[data-m]').forEach(el => { const k = el.dataset.m, i = +el.closest('[data-i]').dataset.i; const upd = () => { const m = f.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); renderFacadePanel(); } else if (k === 'vol') m.vol = el.value; else if (k === 'x') m.x = el.value === '' ? '' : parseFloat(String(el.value).replace(',', '.')); else m[k] = parseFloat(String(el.value).replace(',', '.')) || 0; facSchedule(); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    pan.querySelectorAll('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
+    // panneau déplaçable par l'en-tête
+    const head = pan.querySelector('.fp2-head'); if (head) head.onmousedown = ev => { if (ev.target.closest('button')) return; const sx = ev.clientX, sy = ev.clientY, r = pan.getBoundingClientRect(); const mv = e2 => { pan.style.left = Math.max(0, r.left + e2.clientX - sx) + 'px'; pan.style.top = Math.max(0, r.top + e2.clientY - sy) + 'px'; pan.style.right = 'auto'; }; const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); ev.preventDefault(); };
+  }
   // ======================= CADASTRE AUTOMATIQUE (données publiques IGN) =======================
   // Adresse du chantier -> commune (Base Adresse Nationale) ; parcelles de la fiche -> contour exact
   // (API Carto IGN) ; autour : parcelles, bâtiments et numéros (WFS Parcellaire Express IGN) en
@@ -6885,7 +7050,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { openFacadePanel, get facades() { return scene.facades; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

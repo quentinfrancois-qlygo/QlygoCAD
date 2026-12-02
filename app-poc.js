@@ -1913,8 +1913,8 @@
     MESURER: 'dist', DISTANCE: 'dist', DI: 'dist', MES: 'dist',
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
-    RUE: () => { const v = prompt('Nom de la rue pour le plan masse (sans numéro) :', scene.rue || ''); if (v === null) return; scene.rue = cleanStreet(v); dirtySinceSave = true; if (!applyStreetName()) echo(scene.rue ? '🛣 Rue « ' + scene.rue + ' » enregistrée — aucun texte « VOIRIE » sur le plan pour l’instant (elle s’appliquera dès qu’il y en aura un).' : 'Rue effacée.'); },
-    VOIRIE: () => { const v = prompt('Nom de la rue pour le plan masse (sans numéro) :', scene.rue || ''); if (v === null) return; scene.rue = cleanStreet(v); dirtySinceSave = true; applyStreetName(); },
+    RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
+    VOIRIE: placeStreetText, VOIE: placeStreetText,
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
     JOINDRE: joinSel, JOIN: joinSel, JOINT: joinSel,
     FERMER: () => closeSel(true), FERME: () => closeSel(true), CLOSE: () => closeSel(true),
@@ -2183,6 +2183,7 @@
       e.preventDefault(); return;
     }
     if (empKey(e)) { e.preventDefault(); return; }   // emprise au sol : ← → Entrée Échap
+    if (k === 'Tab' && selected.some(x => x.menu && x.menu.sig)) { e.preventDefault(); menuCycle(e.shiftKey ? -1 : 1); return; }   // menuiserie : changer de volet
     if (k === 'Escape' && pasteOp) { cancelPaste(); return; }
     if (k === 'Escape' && gripDrag) {
       // Aucune mutation n'a eu lieu (aperçu seulement) : on jette juste le fantôme.
@@ -2705,13 +2706,22 @@
   function updatePasteGhost() {
     if (!pasteOp) { opGhost = null; return; }
     const dx = cursor.x - pasteOp.base.x, dy = cursor.y - pasteOp.base.y;
-    opGhost = pasteOp.ents.map(e => ({ points: e.points.map(p => ({ x: p.x + dx, y: p.y + dy })), closed: e.closed }));
+    opGhost = pasteOp.ents.map(e => {
+      if (e.type === 'text') {   // texte : cadre fantôme à sa taille (centré sur le curseur)
+        const h = e.hMm || 800, w = Math.max(1, String(e.text || '').length) * h * 0.62, p = e.points[0], cx = p.x + dx, cy = p.y + dy;
+        const x0 = e.align === 'center' ? cx - w / 2 : e.align === 'right' ? cx - w : cx, y0 = e.valign === 'middle' ? cy - h / 2 : e.valign === 'top' ? cy - h : cy;
+        return { points: [{ x: x0, y: y0 }, { x: x0 + w, y: y0 }, { x: x0 + w, y: y0 + h }, { x: x0, y: y0 + h }], closed: true };
+      }
+      return { points: e.points.map(p => ({ x: p.x + dx, y: p.y + dy })), closed: e.closed };
+    });
     hotGrip = { x: cursor.x, y: cursor.y };   // marque le point d'accroche (centre-haut)
   }
   function commitPaste(pt) {
     pushHistory();
     const dx = pt.x - pasteOp.base.x, dy = pt.y - pasteOp.base.y;
     const fresh = refClone(pasteOp.ents);
+    const gmap = {};   // menuiseries : un groupe NEUF par pose (deux poses = deux menuiseries indépendantes)
+    fresh.forEach(e => { if (e.menu) { const g = gmap[e.menu.gid] || (gmap[e.menu.gid] = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)); e.menu = Object.assign({}, e.menu, { gid: g }); } });
     const lmap = pasteOp.layers || {};
     let newLay = false;
     fresh.forEach(e => {
@@ -3611,6 +3621,39 @@
     }
     if (n) { markSceneDirty(); if (!quiet) echo('🛣 « ' + (rue || 'VOIRIE') + ' » écrit sur le plan masse (' + n + ' texte(s) « VOIRIE »).'); if (activePage !== 'model') paintPage(); else paint(); }
     return n;
+  }
+  // Petite fenêtre de saisie QlygoCAD (remplace la boîte native « tauri.localhost indique »).
+  function qcPrompt(title, value, placeholder, cb) {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,11,18,.6);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif';
+    ov.innerHTML = '<div style="background:#161b27;border:1px solid #eda020;border-radius:12px;width:min(440px,92vw);padding:18px 20px;color:#e9ebf3;box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
+      '<div style="font:700 15px Inter,sans-serif;margin-bottom:10px">' + escHtml(title) + '</div>' +
+      '<input type="text" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;border:1px solid #2a3348;background:#1e2535;color:#e9ebf3;font:14px Inter,sans-serif" placeholder="' + escAttr(placeholder || '') + '" value="' + escAttr(value || '') + '">' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button data-a="no" style="padding:8px 14px;border:1px solid #2a3348;border-radius:8px;background:transparent;color:#cdd3e0;cursor:pointer;font:600 13px Inter,sans-serif">Annuler</button>' +
+      '<button data-a="ok" style="padding:8px 18px;border:none;border-radius:8px;background:#eda020;color:#111;cursor:pointer;font:700 13px Inter,sans-serif">OK</button></div></div>';
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('input'), close = () => { ov.remove(); cv.focus(); };
+    const ok = () => { const v = inp.value; close(); cb(v); };
+    ov.querySelector('[data-a="ok"]').onclick = ok; ov.querySelector('[data-a="no"]').onclick = close;
+    inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') ok(); else if (ev.key === 'Escape') close(); });
+    setTimeout(() => { inp.focus(); inp.select(); }, 20);
+  }
+  function askStreet(then) {
+    qcPrompt('Nom de la rue pour le plan masse (sans numéro)', scene.rue || '', 'Rue des Fleurs', v => {
+      scene.rue = cleanStreet(v); dirtySinceSave = true; if (scene.rue && then) then(scene.rue);
+    });
+  }
+  // VOIRIE : le texte de la rue (en majuscules) suit le curseur -> un clic le pose (comme un collage).
+  function placeStreetText() {
+    const go = rue => {
+      const tmp = { layers: scene.layers, entities: [] };
+      const t = G.addText(tmp, 0, 0, rue.toLocaleUpperCase('fr-FR'), { hMm: currentTextH, color: null, layer: ensureLayer('TEXTE', '#09357a'), angleDeg: 0, font: textFont(), align: 'center', valign: 'middle' });
+      t.voirie = true; t.voirieOrig = 'VOIRIE';
+      pasteOp = { ents: [t], base: { x: 0, y: 0 }, layers: {} }; selected = []; if (tool !== 'select') setTool('select');
+      echo('🛣 « ' + t.text + ' » : place le texte puis clique (Échap = annuler). Ensuite Rotation pour l’aligner sur la route.');
+      cursor = compute(lastScreen.x, lastScreen.y); updatePasteGhost(); paintOverlay();
+    };
+    if (scene.rue) go(scene.rue); else askStreet(go);
   }
   function clientLabel() {
     return [clientInfo.civ, clientInfo.nom, clientInfo.prenom].map(s => (s || '').trim()).filter(Boolean).join(' ');
@@ -5891,6 +5934,54 @@
     }
     markSceneDirty();
   }
+  // ---------- MENUISERIE INTELLIGENTE : sélection + Tab = vierge → volet battant → volet roulant ----------
+  async function ensureLibData() {
+    if (libData) return true;
+    try { const doc = await fetchGzJson('assets/qlygo-menuiseries-items.json.gz?v=55'); libData = doc.items || []; libLoaded = true; return true; } catch (e) { echo('⚠ Bibliothèque indisponible.'); return false; }
+  }
+  const VOL_ORDER = ['vierge', 'battant', 'roulant'];
+  function variantGeom(it, v) { return v === 'battant' ? (it.battant || it.vierge) : v === 'roulant' ? (it.roulant || it.vierge) : it.vierge; }
+  function variantBase(it, v) { return (v === 'roulant' && it.roulant && it.rbx != null) ? { x: it.rbx, y: it.rby } : { x: it.bx, y: it.by }; }
+  // Transformation affine (moindres carrés) qui envoie les points du modèle sur les points posés :
+  // garde la position, mais aussi une rotation / mise à l'échelle / symétrie faite après la pose.
+  function fitAffine(src, dst) {
+    let Sxx = 0, Sxy = 0, Syy = 0, Sx = 0, Sy = 0, n = src.length, bx = [0, 0, 0], by = [0, 0, 0];
+    for (let i = 0; i < n; i++) { const p = src[i], q = dst[i]; Sxx += p.x * p.x; Sxy += p.x * p.y; Syy += p.y * p.y; Sx += p.x; Sy += p.y; bx[0] += p.x * q.x; bx[1] += p.y * q.x; bx[2] += q.x; by[0] += p.x * q.y; by[1] += p.y * q.y; by[2] += q.y; }
+    const M = [[Sxx, Sxy, Sx], [Sxy, Syy, Sy], [Sx, Sy, n]];
+    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(M); if (Math.abs(D) < 1e-6) return null;
+    const solve = b => [0, 1, 2].map(c => det(M.map((row, r) => row.map((v, j) => j === c ? b[r] : v))) / D);
+    const a = solve(bx), d = solve(by);
+    return p => ({ x: a[0] * p.x + a[1] * p.y + a[2], y: d[0] * p.x + d[1] * p.y + d[2] });
+  }
+  async function menuCycle(dir) {
+    const sel = selected.find(e => e.menu && e.menu.sig); if (!sel) return false;
+    if (!(await ensureLibData())) return true;
+    const it = libData.find(x => libSig(x) === sel.menu.sig); if (!it) { echo('Modèle de menuiserie introuvable dans la bibliothèque.'); return true; }
+    const avail = VOL_ORDER.filter(v => v === 'vierge' ? it.vierge : (it[v] && it[v].length));
+    if (avail.length < 2) { echo('Cette menuiserie n’existe qu’en version ' + (VOLET_LABEL[avail[0]] || 'vierge').toLowerCase() + '.'); return true; }
+    const cur = sel.menu.vol || 'vierge', next = avail[(avail.indexOf(cur) + dir + avail.length) % avail.length];
+    const G0 = variantGeom(it, cur), b0 = variantBase(it, cur), G1 = variantGeom(it, next), b1 = variantBase(it, next);
+    // Traits de CETTE menuiserie : même groupe ; pour chaque trait du modèle, le plus proche de la sélection
+    const c0 = R._bbox(sel), cx = (c0[0] + c0[2]) / 2, cy = (c0[1] + c0[3]) / 2;
+    const same = scene.entities.filter(e => e.menu && e.menu.gid === sel.menu.gid && (e.menu.vol || 'vierge') === cur);
+    const group = [], src = [], dst = [];
+    for (let k = 0; k < G0.length; k++) {
+      let best = null, bd = Infinity;
+      for (const e of same) if (e.menu.k === k) { const b = R._bbox(e), d = Math.hypot((b[0] + b[2]) / 2 - cx, (b[1] + b[3]) / 2 - cy); if (d < bd) { bd = d; best = e; } }
+      if (!best) continue; group.push(best);
+      const o = G0[k]; if (best.points.length * 2 === o.p.length) for (let i = 0; i < o.p.length; i += 2) { src.push({ x: o.p[i], y: o.p[i + 1] }); dst.push(best.points[i / 2]); }
+    }
+    const T = src.length >= 3 ? fitAffine(src, dst) : null;
+    if (!T) { echo('Cette menuiserie a été trop modifiée pour changer son volet automatiquement.'); return true; }
+    const lay = sel.layer, pen = sel.penMm != null ? sel.penMm : 0.25;
+    const fresh = G1.map((o, k) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push(T({ x: o.p[i] - b1.x + b0.x, y: o.p[i + 1] - b1.y + b0.y })); return { type: 'polyline', points: pts, layer: lay, color: o.c || null, penMm: pen, closed: !!o.k, menu: { gid: sel.menu.gid, sig: sel.menu.sig, vol: next, k } }; });
+    pushHistory(group);
+    const kill = new Set(group); scene.entities = scene.entities.filter(e => !kill.has(e)); fresh.forEach(e => scene.entities.push(e));
+    selected = fresh; markSceneDirty(); refreshProps();
+    echo('🪟 ' + (TYPE_LABEL[it.type] || 'Menuiserie') + ' ' + (it.w / 10) + '×' + (it.h / 10) + ' : ' + (VOLET_LABEL[next] || next) + ' (Tab = suivant · Maj+Tab = précédent · Ctrl+Z = annuler).');
+    paint(); return true;
+  }
   // ---------- Bibliothèque de menuiseries = TABLEUR flottant (vignettes + dimensions) ----------
   // Catalogue PRÉ-DÉCOUPÉ (asset items) : chaque menuiserie = 1 vignette avec ses
   // dimensions (L×H) et un bouton « Copier ». Filtre par catégorie + recherche par
@@ -5945,13 +6036,15 @@
       ctx.strokeStyle = o.c || '#111111'; ctx.stroke();
     }
   }
+  // Chaque menuiserie posée garde son MODÈLE (e.menu) -> sélection + Tab = changer de volet sur place.
+  const libSig = it => it.type + '|' + it.v + '|' + it.w + '|' + it.h;
   function libCopyItem(it) {
-    const layId = ensureLayer('MENUISERIE-BIB', '#cfd6e4');
-    const ents = libCompose(it).map(o => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push({ x: o.p[i], y: o.p[i + 1] }); return { type: 'polyline', points: pts, layer: layId, color: o.c || null, penMm: 0.25, closed: !!o.k }; });
+    const layId = ensureLayer('MENUISERIE-BIB', '#cfd6e4'), gid = 'm' + Date.now().toString(36);
+    const ents = libCompose(it).map((o, k) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push({ x: o.p[i], y: o.p[i + 1] }); return { type: 'polyline', points: pts, layer: layId, color: o.c || null, penMm: 0.25, closed: !!o.k, menu: { gid, sig: libSig(it), vol: libVolet, k } }; });
     clipboard = { ents, base: libBase(it), layers: clipLayers(ents) };   // accroche = centre-haut du cadre
     renderLayerSelect(); refreshLayers();
     const vl = libVolet === 'vierge' ? '' : ' + ' + VOLET_LABEL[libVolet].toLowerCase();
-    echo('⧉ ' + (TYPE_LABEL[it.type] || 'Menuiserie') + ' ' + (it.w / 10) + '×' + (it.h / 10) + ' cm' + vl + ' copiée — Ctrl+V, place au curseur puis clique.');
+    echo('⧉ ' + (TYPE_LABEL[it.type] || 'Menuiserie') + ' ' + (it.w / 10) + '×' + (it.h / 10) + ' cm' + vl + ' copiée — Ctrl+V, place au curseur puis clique. Une fois posée : sélectionne-la + Tab pour changer de volet.');
   }
   function libRenderGrid() {
     const grid = $('lb-grid'); if (!grid) return; grid.innerHTML = '';

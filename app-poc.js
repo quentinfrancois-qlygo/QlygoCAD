@@ -1914,7 +1914,7 @@
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
-    CADASTRE: cadastreCmd, CAD: cadastreCmd,
+    CADASTRE: () => cadastreCmd(false), CAD: () => cadastreCmd(false), CADASTRETOUT: () => cadastreCmd(true), CADTOUT: () => cadastreCmd(true),
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
     VOIRIE: placeStreetText, VOIE: placeStreetText,
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
@@ -2026,7 +2026,8 @@
       ['Fichiers > Ouvrir un plan AutoCAD (DXF)', 'Choix des calques (inutiles décochés d’office), posé à droite du dessin'],
       ['VOIRIE', 'Le nom de la rue suit le curseur ; près d’un trait il s’aligne dessus, clic = poser'],
       ['RUE', 'Saisir / changer la rue (remplace les textes « VOIRIE »)'],
-      ['CADASTRE · CAD', 'Charge le cadastre IGN (parcelles, bâtiments, numéros) à l’échelle réelle, à droite du dessin — automatique à l’ouverture d’un NOUVEAU dossier'],
+      ['CADASTRE · CAD', 'Charge la/les PARCELLE(S) de la fiche + les bâtiments dessus (IGN), à l’échelle réelle, à droite du dessin — automatique à l’ouverture d’un NOUVEAU dossier'],
+      ['CADASTRETOUT · CADTOUT', 'Idem avec toutes les parcelles et bâtiments voisins (70 m autour)'],
       ['IMPRIMER · PDF', 'Imprimer la vue / la page'] ] },
     { t: '⚙️ Aides au dessin', rows: [
       ['ACCROBJ · RESOL · GRILLE · ORTHO · POLAIRE', 'Interrupteurs (aussi dans la barre du bas)'],
@@ -6548,7 +6549,7 @@
   }
   async function cadGeocode(q) {
     for (const base of ['https://api-adresse.data.gouv.fr/search/', 'https://data.geopf.fr/geocodage/search']) {
-      try { const d = await cadJson(base + '?q=' + encodeURIComponent(q) + '&limit=1'); const f = d.features && d.features[0]; if (f) return { insee: f.properties.citycode, ll: f.geometry.coordinates, label: f.properties.label }; } catch (e) { }
+      try { const d = await cadJson(base + '?q=' + encodeURIComponent(q) + '&limit=1'); const f = d.features && d.features[0]; if (f) return { insee: f.properties.citycode, ll: f.geometry.coordinates, label: f.properties.label, l93: (f.properties.x != null) ? [f.properties.x, f.properties.y] : null }; } catch (e) { } 
     }
     return null;
   }
@@ -6557,7 +6558,8 @@
     const out = []; polys.forEach(pl => pl.forEach(r => { const q = r.slice(); if (q.length > 1 && q[0][0] === q[q.length - 1][0] && q[0][1] === q[q.length - 1][1]) q.pop(); if (q.length >= 3) out.push(q); }));
     return out;
   }
-  async function loadCadastre(drp, auto) {
+  // tout = false (défaut) : UNIQUEMENT la/les parcelle(s) du projet + les bâtiments posés dessus ; true : tout autour.
+  async function loadCadastre(drp, auto, tout) {
     drp = drp || {};
     const parcels = (drp.parcelles || []).filter(p => p && p.section && p.numero);
     const q = cadAddress(drp);
@@ -6578,12 +6580,29 @@
         try { const d = await cadJson(url); (d.features || []).forEach(f => { idus.push(f.properties.idu); cadRings(f.geometry).forEach(r => r.forEach(c => grow(c[0], c[1]))); }); } catch (e) { }
       }
       if (!idus.length) { if (!geo.ll) { echo('⚠ Cadastre : parcelle introuvable.'); return false; } grow(geo.ll[0], geo.ll[1]); echo('ℹ Parcelle de la fiche introuvable : cadastre centré sur l’adresse.'); }
-      const lat = (y0 + y1) / 2, pLat = CAD_PAD_M / 111320, pLon = CAD_PAD_M / (111320 * Math.cos(lat * Math.PI / 180));
+      const pad = tout ? CAD_PAD_M : (idus.length ? 5 : 40);   // parcelle seule : petite marge (bâtiments à cheval)
+      const lat = (y0 + y1) / 2, pLat = pad / 111320, pLon = pad / (111320 * Math.cos(lat * Math.PI / 180));
       const bbox = [y0 - pLat, x0 - pLon, y1 + pLat, x1 + pLon].map(v => v.toFixed(7)).join(',') + ',urn:ogc:def:crs:EPSG::4326';
       const wfs = t => cadJson('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=CADASTRALPARCELS.PARCELLAIRE_EXPRESS:' + t + '&OUTPUTFORMAT=application/json&SRSNAME=EPSG:2154&COUNT=3000&BBOX=' + bbox);
       const [par, bat, loc] = await Promise.all([wfs('parcelle'), wfs('batiment'), wfs('localisant').catch(() => ({ features: [] }))]);
+      // Pas de parcelle dans la fiche : on prend celle qui contient le point de l'adresse.
+      // (le point BAN tombe souvent sur la voie : sinon on prend la parcelle la PLUS PROCHE, à moins de 30 m)
+      if (!idus.length && geo.l93) {
+        const pt = { x: geo.l93[0], y: geo.l93[1] };
+        const dEdge = r => { let m = Infinity; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[j], b = r[i], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; let t = ((pt.x - a[0]) * dx + (pt.y - a[1]) * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; m = Math.min(m, Math.hypot(pt.x - (a[0] + t * dx), pt.y - (a[1] + t * dy))); } return m; };
+        let best = null, bd = 30;
+        (par.features || []).forEach(f2 => cadRings(f2.geometry).forEach(r => { const d = inPoly(pt, r.map(c => ({ x: c[0], y: c[1] }))) ? 0 : dEdge(r); if (d < bd) { bd = d; best = f2; } }));
+        if (best) { idus.push(best.properties.idu); if (bd > 0) echo('ℹ Aucune parcelle dans la fiche : parcelle la plus proche de l’adresse prise (' + best.properties.section + ' ' + best.properties.numero + ', à ' + bd.toFixed(1) + ' m) — vérifie-la.'); }
+      }
       // 2) origine = centre des parcelles du projet (Lambert 93, m) -> dessin en mm
       const mine = (par.features || []).filter(f => idus.indexOf(f.properties.idu) >= 0);
+      if (!tout) {   // PARCELLE SEULE : on ne garde que le projet et ce qui est bâti dessus
+        if (!mine.length) { echo('⚠ Cadastre : parcelle du projet introuvable — tape CADASTRETOUT pour charger les alentours.'); return false; }
+        const rings = []; mine.forEach(f => cadRings(f.geometry).forEach(r => rings.push(r.map(c => ({ x: c[0], y: c[1] })))));
+        const inside = f => cadRings(f.geometry).some(r => { let cx = 0, cy = 0; r.forEach(c => { cx += c[0]; cy += c[1]; }); const ctr = { x: cx / r.length, y: cy / r.length }; return rings.some(rg => inPoly(ctr, rg)); });
+        par.features = mine; bat.features = (bat.features || []).filter(inside);
+        loc.features = (loc.features || []).filter(f => idus.indexOf(f.properties.idu) >= 0);
+      }
       let ox = 0, oy = 0; { let a = 1e12, b = 1e12, c = -1e12, d = -1e12; (mine.length ? mine : par.features || []).forEach(f => cadRings(f.geometry).forEach(r => r.forEach(q2 => { if (q2[0] < a) a = q2[0]; if (q2[0] > c) c = q2[0]; if (q2[1] < b) b = q2[1]; if (q2[1] > d) d = q2[1]; }))); ox = (a + c) / 2; oy = (b + d) / 2; }
       const P = c => ({ x: (c[0] - ox) * 1000, y: (c[1] - oy) * 1000 });
       const L = { par: 'CADASTRE - parcelles', mine: 'CADASTRE - parcelle du projet', bat: 'CADASTRE - bâtiments', fill: 'CADASTRE - aplats', num: 'CADASTRE - numéros' };
@@ -6605,21 +6624,23 @@
       });
       if (!ents.length) { echo('⚠ Cadastre : aucune donnée reçue pour cette zone.'); return false; }
       const lays = [{ name: L.par, color: '#4a4f5c' }, { name: L.mine, color: '#e5484d' }, { name: L.bat, color: '#3a3a3a' }, { name: L.fill, color: '#ffcc33' }, { name: L.num, color: '#4a4f5c' }];
-      placeDxfImport({ layers: lays, entities: ents }, 'Cadastre ' + (geo.label || ''), lays.map(l => l.name));
+      const used = lays.filter(l => ents.some(e => e.layer === l.name));   // pas de calque vide
+      placeDxfImport({ layers: used, entities: ents }, 'Cadastre ' + (geo.label || ''), used.map(l => l.name));
       // Rangement : un groupe de calques « CADASTRE »
       try { let g = layerGroups().find(x => x.name === 'CADASTRE'); if (!g) { g = { id: 'grp-cad', name: 'CADASTRE' }; layerGroups().push(g); }
         scene.layers.forEach(l => { if (/^CADASTRE - /.test(l.name)) l.group = g.id; }); refreshLayers(); } catch (e) { }
       scene.cadastre = { at: Date.now(), insee, idus, adresse: geo.label || q };
-      echo('🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments' + (idus.length ? ' — parcelle(s) du projet ' + idus.map(i => i.slice(-6)).join(', ') + ' en rouge' : '') + '. Copie-colle-le dans tes cases (calques « CADASTRE - … »).');
+      echo(tout ? '🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments' + (idus.length ? ' — parcelle(s) du projet ' + idus.map(i => i.slice(-6)).join(', ') + ' en rouge' : '') + '. Copie-colle-le dans tes cases (calques « CADASTRE - … »).'
+        : '🗺 Parcelle(s) ' + idus.map(i => i.slice(-6)).join(', ') + ' chargée(s) à l’échelle réelle avec ' + (bat.features || []).length + ' bâtiment(s) posé(s) dessus. (CADASTRETOUT = avec les parcelles voisines.)');
       return true;
     } catch (e) { echo('⚠ Cadastre indisponible (' + (e && e.message || e) + ') — réessaie plus tard avec la commande CADASTRE.'); return false; }
   }
-  function cadastreCmd() {
-    if (lastDossierDrp) { loadCadastre(lastDossierDrp, false); return; }
+  function cadastreCmd(tout) {
+    if (lastDossierDrp) { loadCadastre(lastDossierDrp, false, tout); return; }
     qcPrompt('Adresse du chantier (et parcelles facultatives après « ; », ex. « 8 rue des Fleurs 33120 Arcachon ; AM 536, AM 537 »)', '', '8 rue des Fleurs 33120 Arcachon ; AM 536', v => {
       const parts = String(v || '').split(';'), adr = (parts[0] || '').trim();
       const parcelles = (parts[1] || '').split(',').map(x => x.trim().match(/^([0-9]{3}\s+)?([A-Za-z0-9]{1,2})\s*0*([0-9]{1,4})$/)).filter(Boolean).map(m => ({ prefixe: (m[1] || '').trim(), section: m[2], numero: m[3] }));
-      loadCadastre({ adresse_voie: adr, chantier_identique: true, parcelles }, false);
+      loadCadastre({ adresse_voie: adr, chantier_identique: true, parcelles }, false, tout);
     });
   }
   function placeDxfImport(res, label, layers) {

@@ -1914,7 +1914,7 @@
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
-    CADASTRE: () => cadastreCmd(false), CAD: () => cadastreCmd(false), CADASTRETOUT: () => cadastreCmd(true), CADTOUT: () => cadastreCmd(true),
+    CADASTRE: () => cadastreCmd(false), CAD: () => cadastreCmd(false), CADASTRETOUT: () => cadastreCmd(false), CADTOUT: () => cadastreCmd(false), CADASTREPARCELLE: () => cadastreCmd(true), CADPARCELLE: () => cadastreCmd(true),
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
     VOIRIE: placeStreetText, VOIE: placeStreetText,
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
@@ -2026,8 +2026,8 @@
       ['Fichiers > Ouvrir un plan AutoCAD (DXF)', 'Choix des calques (inutiles décochés d’office), posé à droite du dessin'],
       ['VOIRIE', 'Le nom de la rue suit le curseur ; près d’un trait il s’aligne dessus, clic = poser'],
       ['RUE', 'Saisir / changer la rue (remplace les textes « VOIRIE »)'],
-      ['CADASTRE · CAD', 'Charge la/les PARCELLE(S) de la fiche + les bâtiments dessus (IGN), à l’échelle réelle, à droite du dessin — automatique à l’ouverture d’un NOUVEAU dossier'],
-      ['CADASTRETOUT · CADTOUT', 'Idem avec toutes les parcelles et bâtiments voisins (70 m autour)'],
+      ['CADASTRE · CAD', 'Cadastre IGN à l’échelle réelle (70 m autour), posé dans la « ZONE CADASTRE » à GAUCHE de la mise en place — automatique à l’ouverture d’un NOUVEAU dossier. Parcelle de la fiche + sa maison : groupe « CADASTRE PROJET » ; le reste : « CADASTRE ALENTOURS » (masquable d’un clic). Relancer = remplace le cadastre de la zone'],
+      ['CADASTREPARCELLE · CADPARCELLE', 'Uniquement la/les parcelle(s) de la fiche et leurs bâtiments'],
       ['IMPRIMER · PDF', 'Imprimer la vue / la page'] ] },
     { t: '⚙️ Aides au dessin', rows: [
       ['ACCROBJ · RESOL · GRILLE · ORTHO · POLAIRE', 'Interrupteurs (aussi dans la barre du bas)'],
@@ -6558,8 +6558,10 @@
     const out = []; polys.forEach(pl => pl.forEach(r => { const q = r.slice(); if (q.length > 1 && q[0][0] === q[q.length - 1][0] && q[0][1] === q[q.length - 1][1]) q.pop(); if (q.length >= 3) out.push(q); }));
     return out;
   }
-  // tout = false (défaut) : UNIQUEMENT la/les parcelle(s) du projet + les bâtiments posés dessus ; true : tout autour.
-  async function loadCadastre(drp, auto, tout) {
+  // Par défaut : tout autour (70 m) ; la parcelle du PROJET et ses bâtiments sur des calques À PART (groupe
+  // « CADASTRE PROJET ») -> on peut masquer les alentours et garder la maison visée. seule = parcelle seule.
+  async function loadCadastre(drp, auto, seule) {
+    const tout = !seule;
     drp = drp || {};
     const parcels = (drp.parcelles || []).filter(p => p && p.section && p.numero);
     const q = cadAddress(drp);
@@ -6596,44 +6598,92 @@
       }
       // 2) origine = centre des parcelles du projet (Lambert 93, m) -> dessin en mm
       const mine = (par.features || []).filter(f => idus.indexOf(f.properties.idu) >= 0);
-      if (!tout) {   // PARCELLE SEULE : on ne garde que le projet et ce qui est bâti dessus
-        if (!mine.length) { echo('⚠ Cadastre : parcelle du projet introuvable — tape CADASTRETOUT pour charger les alentours.'); return false; }
-        const rings = []; mine.forEach(f => cadRings(f.geometry).forEach(r => rings.push(r.map(c => ({ x: c[0], y: c[1] })))));
-        const inside = f => cadRings(f.geometry).some(r => { let cx = 0, cy = 0; r.forEach(c => { cx += c[0]; cy += c[1]; }); const ctr = { x: cx / r.length, y: cy / r.length }; return rings.some(rg => inPoly(ctr, rg)); });
-        par.features = mine; bat.features = (bat.features || []).filter(inside);
+      // Bâtiments du PROJET = ceux dont le centre est dans la parcelle du projet.
+      const rings = []; mine.forEach(f => cadRings(f.geometry).forEach(r => rings.push(r.map(c => ({ x: c[0], y: c[1] })))));
+      const onProject = f => rings.length && cadRings(f.geometry).some(r => { let cx = 0, cy = 0; r.forEach(c => { cx += c[0]; cy += c[1]; }); const ctr = { x: cx / r.length, y: cy / r.length }; return rings.some(rg => inPoly(ctr, rg)); });
+      if (!tout) {   // PARCELLE SEULE (commande CADASTREPARCELLE)
+        if (!mine.length) { echo('⚠ Cadastre : parcelle du projet introuvable — tape CADASTRE pour charger les alentours.'); return false; }
+        par.features = mine; bat.features = (bat.features || []).filter(onProject);
         loc.features = (loc.features || []).filter(f => idus.indexOf(f.properties.idu) >= 0);
       }
       let ox = 0, oy = 0; { let a = 1e12, b = 1e12, c = -1e12, d = -1e12; (mine.length ? mine : par.features || []).forEach(f => cadRings(f.geometry).forEach(r => r.forEach(q2 => { if (q2[0] < a) a = q2[0]; if (q2[0] > c) c = q2[0]; if (q2[1] < b) b = q2[1]; if (q2[1] > d) d = q2[1]; }))); ox = (a + c) / 2; oy = (b + d) / 2; }
       const P = c => ({ x: (c[0] - ox) * 1000, y: (c[1] - oy) * 1000 });
-      const L = { par: 'CADASTRE - parcelles', mine: 'CADASTRE - parcelle du projet', bat: 'CADASTRE - bâtiments', fill: 'CADASTRE - aplats', num: 'CADASTRE - numéros' };
+      const L = { par: 'CADASTRE - parcelles', bat: 'CADASTRE - bâtiments', fill: 'CADASTRE - aplats', num: 'CADASTRE - numéros',
+        mine: 'CADASTRE PROJET - parcelle', pbat: 'CADASTRE PROJET - bâtiments', pfill: 'CADASTRE PROJET - aplats', pnum: 'CADASTRE PROJET - numéro' };
       const ents = [];
       (par.features || []).forEach(f => { const own = idus.indexOf(f.properties.idu) >= 0; cadRings(f.geometry).forEach(r => ents.push({ type: 'polyline', points: r.map(P), closed: true, layer: own ? L.mine : L.par, penMm: own ? 0.35 : 0.18, color: null })); });
       (bat.features || []).forEach(f => {
-        const dur = !/l[ée]ger/i.test(f.properties.type || '');
+        const dur = !/l[ée]ger/i.test(f.properties.type || ''), own = onProject(f);
         cadRings(f.geometry).forEach(r => {
           const pts = r.map(P);
-          ents.push({ type: 'hatch', points: pts, pattern: 'solid', color: dur ? '#ffcc33' : '#ffe599', opacity: 0.5, trueFill: true, spacingMm: 300, angleDeg: 45, layer: L.fill });
-          ents.push({ type: 'polyline', points: pts.map(q2 => ({ x: q2.x, y: q2.y })), closed: true, layer: L.bat, penMm: 0.18, color: null });
+          ents.push({ type: 'hatch', points: pts, pattern: 'solid', color: dur ? '#ffcc33' : '#ffe599', opacity: 0.5, trueFill: true, spacingMm: 300, angleDeg: 45, layer: own ? L.pfill : L.fill });
+          ents.push({ type: 'polyline', points: pts.map(q2 => ({ x: q2.x, y: q2.y })), closed: true, layer: own ? L.pbat : L.bat, penMm: own ? 0.25 : 0.18, color: null });
         });
       });
       (loc.features || []).forEach(f => {
         const c = f.geometry.type === 'MultiPoint' ? f.geometry.coordinates[0] : f.geometry.coordinates; if (!c) return;
         const n = String(f.properties.numero || '').replace(/^0+/, ''); if (!n) return;
         const tmp = { layers: scene.layers, entities: [] };
-        const t = G.addText(tmp, 0, 0, n, { hMm: 1000, color: null, layer: L.num, align: 'center', valign: 'middle' }); t.points = [P(c)]; ents.push(t);
+        const t = G.addText(tmp, 0, 0, n, { hMm: 1000, color: null, layer: idus.indexOf(f.properties.idu) >= 0 ? L.pnum : L.num, align: 'center', valign: 'middle' }); t.points = [P(c)]; ents.push(t);
       });
       if (!ents.length) { echo('⚠ Cadastre : aucune donnée reçue pour cette zone.'); return false; }
-      const lays = [{ name: L.par, color: '#4a4f5c' }, { name: L.mine, color: '#e5484d' }, { name: L.bat, color: '#3a3a3a' }, { name: L.fill, color: '#ffcc33' }, { name: L.num, color: '#4a4f5c' }];
+      const lays = [{ name: L.par, color: '#4a4f5c' }, { name: L.bat, color: '#3a3a3a' }, { name: L.fill, color: '#ffcc33' }, { name: L.num, color: '#4a4f5c' },
+        { name: L.mine, color: '#e5484d' }, { name: L.pbat, color: '#111111' }, { name: L.pfill, color: '#ffcc33' }, { name: L.pnum, color: '#e5484d' }];
       const used = lays.filter(l => ents.some(e => e.layer === l.name));   // pas de calque vide
-      placeDxfImport({ layers: used, entities: ents }, 'Cadastre ' + (geo.label || ''), used.map(l => l.name));
+      placeInCadZone(ents, used, geo.label || q);
       // Rangement : un groupe de calques « CADASTRE »
-      try { let g = layerGroups().find(x => x.name === 'CADASTRE'); if (!g) { g = { id: 'grp-cad', name: 'CADASTRE' }; layerGroups().push(g); }
-        scene.layers.forEach(l => { if (/^CADASTRE - /.test(l.name)) l.group = g.id; }); refreshLayers(); } catch (e) { }
+      // Deux groupes : « CADASTRE PROJET » (la parcelle visée + sa maison) et « CADASTRE ALENTOURS » (à masquer d'un clic).
+      try {
+        const grp = (id, name) => { let g = layerGroups().find(x => x.id === id || x.name === name); if (!g) { g = { id, name }; layerGroups().push(g); } return g; };
+        const gp = grp('grp-cad-projet', 'CADASTRE PROJET'), ga = grp('grp-cad', 'CADASTRE ALENTOURS'); ga.name = 'CADASTRE ALENTOURS';
+        scene.layers.forEach(l => { if (/^CADASTRE PROJET - /.test(l.name)) l.group = gp.id; else if (/^CADASTRE - /.test(l.name)) l.group = ga.id; });   // (zone de travail incluse)
+        refreshLayers();
+      } catch (e) { }
       scene.cadastre = { at: Date.now(), insee, idus, adresse: geo.label || q };
-      echo(tout ? '🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments' + (idus.length ? ' — parcelle(s) du projet ' + idus.map(i => i.slice(-6)).join(', ') + ' en rouge' : '') + '. Copie-colle-le dans tes cases (calques « CADASTRE - … »).'
-        : '🗺 Parcelle(s) ' + idus.map(i => i.slice(-6)).join(', ') + ' chargée(s) à l’échelle réelle avec ' + (bat.features || []).length + ' bâtiment(s) posé(s) dessus. (CADASTRETOUT = avec les parcelles voisines.)');
+      const nProj = (bat.features || []).filter(onProject).length;
+      echo(tout ? '🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments.' + (idus.length ? ' Projet ' + idus.map(i => i.slice(-6)).join(', ') + ' (' + nProj + ' bâtiment(s)) sur les calques « CADASTRE PROJET » ; le reste dans le groupe « CADASTRE ALENTOURS » (masquable d’un clic sur son œil).' : ' Parcelle du projet non trouvée : tout est dans « CADASTRE ALENTOURS ».')
+        : '🗺 Parcelle(s) ' + idus.map(i => i.slice(-6)).join(', ') + ' seule(s), avec ' + nProj + ' bâtiment(s) posé(s) dessus.');
       return true;
     } catch (e) { echo('⚠ Cadastre indisponible (' + (e && e.message || e) + ') — réessaie plus tard avec la commande CADASTRE.'); return false; }
+  }
+  // ZONE DE TRAVAIL CADASTRE : un cadre fixe À GAUCHE de toute la mise en place (cases DP…). Le cadastre y
+  // atterrit toujours ; un rechargement remplace l'ancien cadastre DE LA ZONE (les copies déjà faites dans
+  // les cases DP ne sont pas touchées). Le cadre est un repère non imprimé.
+  const CADZ_LAYER = 'CADASTRE - zone de travail';
+  function placeInCadZone(ents, used, label) {
+    const bbOf = list => { let a = 1e18, b = 1e18, c = -1e18, d = -1e18; list.forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[2] > c) c = q[2]; if (q[3] > d) d = q[3]; }); return a < 1e17 ? [a, b, c, d] : null; };
+    const isCadLayer = e => { const l = layerById(e.layer); return !!(l && /^CADASTRE/.test(l.name)); };
+    pushHistory();
+    // 1) ancienne zone : on garde sa position (coin haut-gauche) et on retire l'ancien cadastre qui est DEDANS
+    const oldFrame = scene.entities.find(e => e.cadZone);
+    let anchor = null;
+    if (oldFrame) {
+      const fb = R._bbox(oldFrame); anchor = { x: fb[0], y: fb[3] };
+      const inZone = e => { const q = R._bbox(e); return q[0] >= fb[0] - 1 && q[2] <= fb[2] + 1 && q[1] >= fb[1] - 1 && q[3] <= fb[3] + 1; };
+      const kill = new Set(scene.entities.filter(e => e.cadZone || e.cadZoneTitle || (isCadLayer(e) && inZone(e))));
+      scene.entities = scene.entities.filter(e => !kill.has(e)); selected = selected.filter(e => !kill.has(e));
+    }
+    // 2) nouvelle zone : à gauche de tout le dessin (hors cadastre), alignée sur son haut
+    const content = bbOf(ents), M = 10000, TITLE = 6000;
+    const W = (content[2] - content[0]) + 2 * M, H = (content[3] - content[1]) + 2 * M + TITLE;
+    if (!anchor) {
+      const exist = bbOf(scene.entities.filter(e => !e._lib && !isCadLayer(e)));
+      anchor = exist ? { x: exist[0] - 30000 - W, y: exist[3] } : { x: -W / 2, y: H / 2 };
+    }
+    const fx0 = anchor.x, fy1 = anchor.y, fx1 = fx0 + W, fy0 = fy1 - H;
+    // 3) cadastre centré dans la zone (sous le titre)
+    const dx = (fx0 + fx1) / 2 - (content[0] + content[2]) / 2, dy = (fy0 + (fy1 - TITLE)) / 2 - (content[1] + content[3]) / 2;
+    const seen = new Set(), mv = p => { if (!p || seen.has(p)) return; seen.add(p); p.x += dx; p.y += dy; };
+    ents.forEach(e => { (e.points || []).forEach(mv); (e.holes || []).forEach(h => h.forEach(mv)); e._bb = null; });
+    const map = {}; used.concat([{ name: CADZ_LAYER, color: '#eda020' }]).forEach(L => { map[L.name] = ensureLayer(L.name, L.color); });
+    const zl = layerById(map[CADZ_LAYER]); if (zl) zl.noPrint = true;   // repère : jamais imprimé
+    ents.forEach(e => { e.layer = map[e.layer]; if (e.penMm == null) e.penMm = 0.25; scene.entities.push(e); });
+    scene.entities.push({ type: 'polyline', points: [{ x: fx0, y: fy0 }, { x: fx1, y: fy0 }, { x: fx1, y: fy1 }, { x: fx0, y: fy1 }], closed: true, layer: map[CADZ_LAYER], penMm: 0.5, color: null, dash: 'dashed', cadZone: true });
+    const tmp = { layers: scene.layers, entities: [] };
+    const t = G.addText(tmp, fx0 + 2000, fy1 - 1500, 'ZONE CADASTRE — ' + String(label || '').toUpperCase(), { hMm: 3000, color: null, layer: map[CADZ_LAYER], align: 'left', valign: 'top' });
+    t.cadZoneTitle = true; scene.entities.push(t);
+    markSceneDirty(); renderLayerSelect(); refreshLayers(); setActivePage('model');
+    view.pxPerMm = Math.min(view.canvasW / (W * 1.1), view.canvasH / (H * 1.1)); view.panXmm = (fx0 + fx1) / 2 - view.canvasW / 2 / view.pxPerMm; view.panYmm = (fy0 + fy1) / 2 - view.canvasH / 2 / view.pxPerMm; paint();
   }
   function cadastreCmd(tout) {
     if (lastDossierDrp) { loadCadastre(lastDossierDrp, false, tout); return; }

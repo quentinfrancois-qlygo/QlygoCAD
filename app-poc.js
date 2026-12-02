@@ -1979,7 +1979,7 @@
       ['LIGNE · L', 'Ligne (Échap = finir la chaîne)'], ['POLYLIGNE · PL', 'Polyligne (Échap / Entrée = valider)'],
       ['RECTANGLE · REC', 'Rectangle'], ['CERCLE · C', 'Cercle'], ['ARC · A', 'Arc 3 points'], ['POLYGONE · POL', 'Polygone (nombre de côtés dans le ruban)'],
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
-      ['🏗 Création de plans · PLANS', 'Grande fenêtre (détachable sur un 2e écran) : maison (longueur, largeur, hauteurs, toit, débord, gouttière), puis Face avant / arrière / Pignons (menuiseries avec aperçu au survol, extensions, véranda, ITE). Tout se dessine en direct dans les cases DP04 AVANT et APRÈS (ITE en bleu)'],
+      ['🏗 Création de plans · PLANS', 'Grande fenêtre (détachable sur un 2e écran) : maison (longueur, largeur, hauteurs, toit, débord, gouttière), puis Face avant / arrière / Pignons (menuiseries avec aperçu au survol, extensions, véranda, ITE). Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » de l’Objet, sous chaque titre de colonne, sur le trait de sol : rangée AVANT, et rangée APRÈS avec l’ITE en bleu. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
       ['HACHURES · HACH', 'Survol + clic dans une zone fermée ; ★ Favori pour mémoriser ; 🗂 Gérer pour ranger / supprimer les favoris'] ] },
     { t: '📏 Cotes', rows: [
       ['COTE · DIM', 'Survol d’un trait = cote automatique, puis éloigner pour l’écartement'],
@@ -6546,18 +6546,12 @@
   // Tout se dessine EN DIRECT dans les cases DP04 (rectangles « Zones liées » de la base) :
   // AVANT dans la case avant, la même chose + traits bleus d'ITE dans la case APRÈS.
   // Traits générés : e.pg = 'vue:0|1' (régénérés à chaque changement ; le reste du dessin n'est pas touché).
-  const PG_VIEWS = [['avant', 'Face avant'], ['arriere', 'Face arrière'], ['pignon-g', 'Pignon gauche'], ['pignon-d', 'Pignon droit']];
-  const FAC_TYPES = { fenetre: 'Fenêtre', pf: 'Porte-fenêtre', porte: 'Porte d’entrée', garage: 'Porte de garage' };
-  const FAC_MDEF = { fenetre: { w: 1.0, h: 1.15, all: 0.9 }, pf: { w: 0.9, h: 2.15, all: 0 }, porte: { w: 0.9, h: 2.15, all: 0 }, garage: { w: 2.4, h: 2.0, all: 0 } };
-  const EXT_TYPES = { extension: 'Extension', garage: 'Garage accolé', veranda: 'Véranda' };
-  const pgRow = (type, x) => Object.assign({ type, x: x == null ? '' : x, vol: 'vierge', volA: 'vierge' }, FAC_MDEF[type]);
-  function pgDefault() {
-    return { tab: 'avant', maison: { L: 10, P: 8, He: 2.7, Hf: 6, D: 0.4, T: 0.2, Hs: 0, toit: '2pans', ite: 0.14 },
-      vues: { avant: { ite: true, menus: [pgRow('porte'), pgRow('fenetre'), pgRow('pf')], ext: [] }, arriere: { ite: true, menus: [pgRow('fenetre'), pgRow('fenetre')], ext: [] },
-        'pignon-g': { ite: true, menus: [pgRow('fenetre')], ext: [] }, 'pignon-d': { ite: true, menus: [], ext: [] } } };
-  }
+  const PUI = window.QCAD_PLANS_UI || {};
+  const PG_VIEWS = PUI.PG_VIEWS || [['avant', 'Face avant'], ['arriere', 'Face arrière'], ['pignon-g', 'Pignon gauche'], ['pignon-d', 'Pignon droit']];
+  const FAC_TYPES = PUI.FAC_TYPES || {};
+  const pgDefault = () => PUI.defaults();
   const pgData = () => scene.plansGen || (scene.plansGen = pgDefault());
-  let pgWin = null, pgTimer = null, pgPrev = null;
+  let pgTimer = null, pgWinOpen = false;
   function facPickLib(type, w, h) {
     let best = null, bd = Infinity;
     for (const it of (libData || [])) { if (it.type !== type) continue; const d = Math.abs(it.w - w * 1000) + Math.abs(it.h - h * 1000); if (d < bd) { bd = d; best = it; } }
@@ -6631,24 +6625,39 @@
     }
     return { S, W, xmin, xmax };
   }
-  // Case DP04 (rectangle « Zones liées ») de la vue : centre + ligne de sol déjà dessinée dedans.
-  function pgAnchor(vk, win) {
-    const r = scene.entities.find(e => e.mepTarget && e.mepTarget.template === 'dp04' && (e.mepTarget.facade || '') === vk && +e.mepTarget.win === win && e.points && e.points.length >= 3);
-    if (!r) return null;
-    const bb = R._bbox(r), cx = (bb[0] + bb[2]) / 2, h = bb[3] - bb[1];
-    let best = null;
-    for (const e of scene.entities) {
-      if (e.type !== 'polyline' || e.pg || e.mepTarget || e._lib) continue;
-      const p = e.points;
-      for (let i = 1; i < p.length; i++) {
-        const a = p[i - 1], b = p[i]; if (Math.abs(a.y - b.y) > 2) continue;
-        const y = a.y; if (y < bb[1] + 0.04 * h || y > bb[3] - 0.04 * h) continue;
-        if (Math.min(a.x, b.x) > cx || Math.max(a.x, b.x) < cx) continue;
-        const len = Math.abs(b.x - a.x); if (len < (bb[2] - bb[0]) * 0.4) continue;
-        if (!best || len > best.len + 1 || (Math.abs(len - best.len) <= 1 && y < best.y)) best = { y, len };
-      }
+  // Où poser les vues : le tableau « DPC04 - PLANS FACADES » de l'Objet (base QLYGO). Colonnes repérées par
+  // leurs TITRES (« FACADE AVANT », « FACADE ARRIERE », « PIGNON GAUCHE », « PIGNON DROIT » : le plus proche du
+  // titre DPC04), bornées par les traits verticaux du tableau ; 2 rangées (AVANT en haut, APRÈS en bas) ;
+  // sol = trait horizontal le plus bas dans le milieu de la rangée (sinon le milieu). PAS dans les cases de page.
+  const PG_LABEL = { avant: /FA[CÇ]ADE\s+AVANT/i, arriere: /FA[CÇ]ADE\s+ARRI[EÈ]RE/i, 'pignon-g': /PIGNON\s+GAUCHE/i, 'pignon-d': /PIGNON\s+DROIT/i };
+  function pgBoard() {
+    const title = scene.entities.find(e => e.type === 'text' && /DPC?\s*0?4/i.test(e.text || '') && /FA[CÇ]ADE/i.test(e.text || ''));
+    if (!title) return null;
+    const tp = title.points[0], segs = [];
+    for (const e of scene.entities) { if (e.type !== 'polyline' || e.pg || e.mepTarget || e._lib) continue; const p = e.points; for (let i = 1; i < p.length; i++) segs.push([p[i - 1], p[i]]); if (e.closed && p.length > 2) segs.push([p[p.length - 1], p[0]]); }
+    const H = segs.filter(s2 => Math.abs(s2[0].y - s2[1].y) < 2).map(s2 => ({ y: s2[0].y, x0: Math.min(s2[0].x, s2[1].x), x1: Math.max(s2[0].x, s2[1].x) }));
+    const Vt = segs.filter(s2 => Math.abs(s2[0].x - s2[1].x) < 2).map(s2 => ({ x: s2[0].x, y0: Math.min(s2[0].y, s2[1].y), y1: Math.max(s2[0].y, s2[1].y) }));
+    const out = {};
+    for (const [vk] of PG_VIEWS) {
+      let best = null, bd = Infinity;
+      for (const e of scene.entities) { if (e.type !== 'text' || !PG_LABEL[vk].test(e.text || '')) continue; const q = e.points[0]; if (q.y > tp.y + 1 || q.y < tp.y - 80000 || q.x < tp.x - 3000) continue; const d = Math.hypot(q.x - tp.x, q.y - tp.y); if (d < bd) { bd = d; best = e; } }   // sous le titre DPC04 et à sa droite (pas le tableau voisin)
+      if (!best) continue;
+      const lb = R._bbox(best), ly = (lb[1] + lb[3]) / 2, lx = (lb[0] + lb[2]) / 2;
+      // colonne : traits verticaux qui descendent sous le titre de colonne, le plus proche à gauche / à droite
+      const vs = Vt.filter(v => v.y1 >= ly - 1 && v.y0 < ly - 20000);
+      const left = vs.filter(v => v.x <= lx).sort((a, b) => b.x - a.x)[0], right = vs.filter(v => v.x >= lx).sort((a, b) => a.x - b.x)[0];
+      if (!left || !right || right.x - left.x < 3000) continue;
+      const cx = (left.x + right.x) / 2, yBot = Math.max(left.y0, right.y0);
+      // traits horizontaux qui traversent la colonne, sous le titre
+      const hs = H.filter(h => h.x0 <= left.x + 50 && h.x1 >= right.x - 50 && h.y < ly && h.y >= yBot - 1).map(h => h.y).sort((a, b) => b - a);   // traits qui traversent TOUTE la colonne
+      if (hs.length < 2) continue;
+      const top = hs[0];   // bas du bandeau de titres
+      // séparation AVANT / APRÈS : le trait le plus proche du milieu de la colonne
+      const mid = (top + yBot) / 2, sep = hs.filter(y => y < top - 1 && y > yBot + 1).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+      const rows = sep ? [[sep, top], [yBot, sep]] : [[mid, top], [yBot, mid]];
+      out[vk] = rows.map(([y0, y1]) => { const hgt = y1 - y0, inside = hs.filter(y => y > y0 + 0.2 * hgt && y < y1 - 0.2 * hgt); return { cx, gy: inside.length ? Math.min(...inside) : (y0 + y1) / 2, ground: inside.length > 0, w: right.x - left.x }; });
     }
-    return { cx, gy: best ? best.y : bb[1] + 0.2 * h, ground: !!best };
+    return Object.keys(out).length ? out : null;
   }
   async function pgGenerate(withHistory) {
     await ensureLibData();
@@ -6660,12 +6669,12 @@
     scene.entities = scene.entities.filter(e => !e.pg);
     // repli sans cases DP04 : une rangée AVANT, et la rangée APRÈS en dessous, à droite du dessin
     let fb = null; const fallback = () => { if (fb) return fb; let a = 1e18, b = 1e18, c = -1e18; scene.entities.filter(e => !e._lib).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); }); fb = c > -1e17 ? { x: c + 20000, y: b } : { x: 0, y: 0 }; return fb; };
-    const out = [], miss = [];
+    const out = [], miss = [], board = pgBoard();
     PG_VIEWS.forEach(([vk], vi) => {
       const V = G0.vues[vk] || (G0.vues[vk] = { ite: true, menus: [], ext: [] });
       [0, 1].forEach(win => {
         const apres = win === 1, { S, W, xmin, xmax } = pgShapes(vk, M, V, apres);
-        const an = pgAnchor(vk, win);
+        const an = board && board[vk] ? board[vk][win] : null;
         let ox, oy;
         if (an) { ox = an.cx - (xmin + xmax) / 2; oy = an.gy; }
         else { if (!miss.includes(vk)) miss.push(vk); const f = fallback(), span = (Math.max(+M.L, +M.P) + 12) * 1000; ox = f.x + vi * span; oy = f.y - win * (Math.max(+M.Hf, +M.He) + 6) * 1000; }
@@ -6687,107 +6696,77 @@
     });
     out.forEach(e => scene.entities.push(e));
     markSceneDirty(); renderLayerSelect(); refreshLayers(); paint();
-    if (miss.length) echo('ℹ Création de plans : pas de case DP04 reliée pour ' + miss.map(v => PG_VIEWS.find(x => x[0] === v)[1]).join(', ') + ' — vues posées à droite du dessin (relie les cases avec « Cadrer par un rectangle » sur les pages DP04).');
-    pgRefreshLibNotes();
+    if (miss.length) echo('ℹ Création de plans : tableau « DPC04 - PLANS FACADES » (ou colonne ' + miss.map(v => PG_VIEWS.find(x => x[0] === v)[1]).join(', ') + ') introuvable dans l’Objet — vues posées à droite du dessin.');
+    pgNotify();
   }
   function pgSchedule() { clearTimeout(pgTimer); pgTimer = setTimeout(() => pgGenerate(false), 200); }
   function pgFocus() {
     const ents = scene.entities.filter(e => e.pg); if (!ents.length) return;
     let a = 1e18, b = 1e18, c = -1e18, d = -1e18; ents.forEach(e => { const q = R._bbox(e); a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); d = Math.max(d, q[3]); });
-    const pan = $('plansPanel'), cr = cv.getBoundingClientRect(), pr = (!pgWin && pan && pan.classList.contains('open')) ? pan.getBoundingClientRect() : null;
+    const pan = $('plansPanel'), cr = cv.getBoundingClientRect(), pr = (pan && pan.classList.contains('open')) ? pan.getBoundingClientRect() : null;
     const visW = pr && pr.left > cr.left + 200 ? Math.min(view.canvasW, pr.left - cr.left - 10) : view.canvasW;
     const w = c - a, h = d - b; view.pxPerMm = Math.min(visW / (w * 1.1), view.canvasH / (h * 1.15)); view.panXmm = (a + c) / 2 - visW / 2 / view.pxPerMm; view.panYmm = (b + d) / 2 - view.canvasH / 2 / view.pxPerMm; setActivePage('model'); paint();
   }
-  // ---- fenêtre ----
-  function pgHost() { if (pgWin && !pgWin.closed) return pgWin.document.getElementById('pgRoot'); return $('plansPanel'); }
+  // ---- panneau de l'éditeur + VRAIE fenêtre séparée (même application, canal interne) ----
+  const pgNotes = () => { const o = {}; Object.keys(pgData().vues || {}).forEach(k => { o[k] = (pgData().vues[k].menus || []).map(m => m._lib || ''); }); return o; };
+  function pgPreviewUrl(m) {
+    const it = facPickLib(m.type, +m.w, +m.h); if (!it) return null;
+    const c1 = document.createElement('canvas'); c1.width = 220; c1.height = 190;
+    const prev = libVolet; libVolet = m.vol || 'vierge'; try { libDrawThumb(c1, it); } finally { libVolet = prev; }
+    return { url: c1.toDataURL('image/png'), label: (FAC_TYPES[m.type] || '') + ' ' + (it.w / 10) + '×' + (it.h / 10) + ' cm' + (m.vol && m.vol !== 'vierge' ? ' · volet ' + m.vol : '') };
+  }
+  let pgChan = null; try { pgChan = new BroadcastChannel('qlygocad-plans'); } catch (e) { }
+  function pgSend(m) { m.from = 'main'; m.mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { pgChan && pgChan.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.plansMsg', JSON.stringify(m)); } catch (e) { } }
+  const pgSeen = {};
+  function pgOnMsg(m) {
+    if (!m || m.from !== 'win') return; if (m.id) { if (pgSeen[m.id]) return; pgSeen[m.id] = 1; }
+    if (m.t === 'hello') { pgWinOpen = true; ensureLibData().then(() => pgSend({ t: 'state', data: pgData(), notes: pgNotes() })); }
+    else if (m.t === 'update' && m.data && m.data.maison) { scene.plansGen = m.data; dirtySinceSave = true; pgSchedule(); }
+    else if (m.t === 'focus') pgFocus();
+    else if (m.t === 'preview') ensureLibData().then(() => { const r = pgPreviewUrl(m.m || {}); pgSend({ t: 'previewImg', rid: m.rid, url: r && r.url, label: r && r.label }); });
+    else if (m.t === 'bye') pgWinOpen = false;
+  }
+  if (pgChan) pgChan.onmessage = e => pgOnMsg(e.data);
+  window.addEventListener('storage', e => { if (e.key === 'qlygocad.plansMsg' && e.newValue) { try { pgOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
+  function pgNotify() { const pan = $('plansPanel'); if (pan && pan.classList.contains('open') && PUI.refreshNotes) PUI.refreshNotes(pan, pgLocalBridge); if (pgWinOpen) pgSend({ t: 'notes', notes: pgNotes() }); }
+  const pgLocalBridge = {
+    data: () => pgData(),
+    change: () => { dirtySinceSave = true; pgSchedule(); },
+    focus: () => pgFocus(),
+    notes: tab => pgNotes()[tab] || [],
+    preview: m => pgPreviewUrl(m),
+    detach: () => pgDetach(),
+    close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); }
+  };
+  function pgRender() { const pan = $('plansPanel'); if (pan && PUI.render) PUI.render(pan, pgLocalBridge); }
   async function openPlansPanel() {
     await ensureLibData();
-    if (pgWin && !pgWin.closed) { pgWin.focus(); pgRender(); return; }
     let pan = $('plansPanel'); if (!pan) { pan = document.createElement('div'); pan.id = 'plansPanel'; document.body.appendChild(pan); }
     pan.classList.add('open'); setActivePage('model'); pgRender();
-    if (!scene.entities.some(e => e.pg)) { await pgGenerate(true); echo('🏗 Création de plans : les 4 vues (avant + après) sont dessinées dans les cases DP04 — modifie les réponses, tout suit en direct.'); }
+    if (!scene.entities.some(e => e.pg)) { await pgGenerate(true); echo('🏗 Création de plans : les 4 vues (avant + après) sont dessinées dans le tableau « DPC04 - PLANS FACADES » — modifie les réponses, tout suit en direct.'); }
+    // panneau déplaçable par son en-tête
+    const head = pan.querySelector('.pg-head'); if (head) head.onmousedown = ev => { if (ev.target.closest('button')) return; const sx = ev.clientX, sy = ev.clientY, r = pan.getBoundingClientRect(); const mv = e2 => { pan.style.left = Math.max(0, r.left + e2.clientX - sx) + 'px'; pan.style.top = Math.max(0, r.top + e2.clientY - sy) + 'px'; pan.style.right = 'auto'; }; const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); ev.preventDefault(); };
     pgFocus();
   }
-  function pgDetach() {
-    let w = null; try { w = window.open('', 'qlygocadPlans', 'width=1000,height=1000'); } catch (e) { }
-    if (!w || !w.document) { echo('⚠ Fenêtre séparée impossible ici — le panneau reste dans QlygoCAD.'); return; }
-    pgWin = w; const d = w.document;
-    d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>QlygoCAD — Création de plans</title></head><body style="margin:0;background:#0d1117;height:100vh"><div id="pgRoot" class="pg-full"></div></body></html>'); d.close();
-    document.querySelectorAll('style').forEach(st => d.head.appendChild(d.importNode(st, true)));
-    Array.from(document.documentElement.attributes).forEach(a => { try { d.documentElement.setAttribute(a.name, a.value); } catch (e) { } });
-    const pan = $('plansPanel'); if (pan) pan.classList.remove('open');
-    w.addEventListener('beforeunload', () => { pgWin = null; });
-    pgRender(); pgFocus(); echo('↗ Création de plans ouverte dans une fenêtre séparée (déplace-la sur ton 2e écran).');
-  }
-  function pgRefreshLibNotes() {
-    const host = pgHost(); if (!host) return; const V = pgData().vues[pgData().tab] || {};
-    host.querySelectorAll('[data-mlib]').forEach(el => { const m = (V.menus || [])[+el.dataset.mlib]; el.textContent = m && m._lib ? '→ ' + m._lib : ''; });
-  }
-  function pgShowPreview(row, m) {
-    pgHidePreview(); if (!m) return;
-    const it = facPickLib(m.type, +m.w, +m.h); if (!it) return;
-    const doc = row.ownerDocument, box = doc.createElement('div'); box.className = 'pg-prev';
-    const c1 = doc.createElement('canvas'); c1.width = 220; c1.height = 190; const lab = doc.createElement('div');
-    const prev = libVolet; libVolet = m.vol || 'vierge'; try { libDrawThumb(c1, it); } finally { libVolet = prev; }
-    lab.textContent = (FAC_TYPES[m.type] || '') + ' ' + (it.w / 10) + '×' + (it.h / 10) + ' cm' + (m.vol && m.vol !== 'vierge' ? ' · volet ' + m.vol : '');
-    box.appendChild(c1); box.appendChild(lab); doc.body.appendChild(box);
-    const r = row.getBoundingClientRect(), vw = doc.defaultView.innerWidth;
-    box.style.top = Math.max(6, r.top - 40) + 'px'; box.style.left = (r.left > 260 ? r.left - 240 : Math.min(vw - 236, r.right + 10)) + 'px';
-    pgPrev = box;
-  }
-  function pgHidePreview() { if (pgPrev) { pgPrev.remove(); pgPrev = null; } }
-  function pgRender() {
-    const host = pgHost(); if (!host) return; pgHidePreview();
-    const G0 = pgData(), M = G0.maison, tab = G0.tab || 'avant', V = G0.vues[tab] || (G0.vues[tab] = { ite: true, menus: [], ext: [] }), pignon = tab.indexOf('pignon') === 0;
-    const num = (k, lbl, hint) => '<label class="pg-row"' + (hint ? ' title="' + hint + '"' : '') + '><span>' + lbl + (hint ? ' <i>ⓘ</i>' : '') + '</span><input type="number" step="0.05" min="0" data-mk="' + k + '" value="' + M[k] + '"><em>m</em></label>';
-    const opt = (list, v) => list.map(o => '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
-    const VOL = [['vierge', 'Aucun'], ['battant', 'Battant'], ['roulant', 'Roulant']];
-    host.innerHTML =
-      '<div class="pg-head"><b>🏗 Création de plans</b><span style="flex:1"></span>' +
-      '<button data-a="see" title="Centrer la vue sur les façades">🎯 Voir</button>' + (pgWin ? '' : '<button data-a="detach" title="Ouvrir dans une fenêtre séparée (2e écran)">↗ Fenêtre séparée</button>') + '<button data-a="x" title="Fermer">✕</button></div>' +
-      '<div class="pg-body"><div class="pg-col pg-m">' +
-      '<div class="pg-sec">🏠 Maison</div>' +
-      num('L', 'Longueur (faces avant / arrière)') + num('P', 'Largeur (pignons)') +
-      num('He', 'Hauteur à l’égout', 'du sol au bas du toit (dessous de gouttière)') + num('Hf', 'Hauteur au faîtage', 'du sol au sommet du toit') +
-      num('D', 'Débord de toit') + num('T', 'Hauteur de gouttière', 'bande plate sous le toit') + num('Hs', 'Soubassement', '0 = aucun') +
-      '<label class="pg-row"><span>Toit</span><select data-mk="toit">' + opt([['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']], M.toit) + '</select></label>' +
-      '<div class="pg-sec">🟦 Isolation (après travaux)</div>' + num('ite', 'Épaisseur d’ITE', 'traits bleus ajoutés dans les cases APRÈS') +
-      '<div class="pg-note">Les cases <b>AVANT</b> reçoivent l’existant ; les cases <b>APRÈS</b> la même chose + les traits bleus d’ITE sur les vues cochées, et les volets « après ». Faces : toit en bande hachurée (tuiles) au-dessus d’une gouttière plate ; pignons : toit de profil (rives).</div>' +
-      '</div><div class="pg-col pg-v">' +
-      '<div class="pg-tabs">' + PG_VIEWS.map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
-      '<label class="pg-chk"><input type="checkbox" data-vk="ite"' + (V.ite ? ' checked' : '') + '> ITE sur cette vue (traits bleus dans la case APRÈS)</label>' +
-      '<div class="pg-sec">🪟 Menuiseries <button data-a="addm" class="pg-mini">＋ Ajouter</button></div>' +
-      '<div class="pg-mh"><span>Type</span><span>Larg.</span><span>Haut.</span><span>Allège</span><span>Position</span><span>Volet avant</span><span>Volet après</span><span></span></div>' +
-      (V.menus || []).map((m, i) => '<div class="pg-mr" data-i="' + i + '"><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select>' +
-        '<input type="number" step="0.05" data-m="w" value="' + m.w + '"><input type="number" step="0.05" data-m="h" value="' + m.h + '"><input type="number" step="0.05" data-m="all" value="' + m.all + '">' +
-        '<input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto">' +
-        '<select data-m="vol">' + opt(VOL, m.vol) + '</select><select data-m="volA">' + opt(VOL, m.volA || m.vol) + '</select><button data-a="delm" title="Retirer">✕</button><small data-mlib="' + i + '"></small></div>').join('') +
-      '<div class="pg-sec">➕ Extensions / véranda <button data-a="adde" class="pg-mini">＋ Ajouter</button></div>' +
-      ((V.ext || []).length ? '<div class="pg-eh"><span>Type</span><span>Côté</span><span>Largeur</span><span>H. basse</span><span>H. haute</span><span>Toit</span><span></span></div>' : '<div class="pg-note">Aucune — extension, garage accolé ou véranda, à gauche ou à droite du mur principal.</div>') +
-      (V.ext || []).map((x, i) => '<div class="pg-er" data-e="' + i + '"><select data-x="type">' + opt(Object.keys(EXT_TYPES).map(t => [t, EXT_TYPES[t]]), x.type) + '</select><select data-x="cote">' + opt([['d', 'Droite'], ['g', 'Gauche']], x.cote) + '</select>' +
-        '<input type="number" step="0.05" data-x="w" value="' + x.w + '"><input type="number" step="0.05" data-x="he" value="' + x.he + '"><input type="number" step="0.05" data-x="hh" value="' + x.hh + '">' +
-        '<select data-x="toit">' + opt([['1pan', 'Appentis'], ['plat', 'Plat']], x.toit) + '</select><button data-a="dele" title="Retirer">✕</button></div>').join('') +
-      '<div class="pg-note">Mètres. Allège = du sol au bas de la menuiserie ; Position = du bord gauche du mur au bord gauche de la menuiserie (vide = réparti). Survole une ligne pour voir la menuiserie de la bibliothèque. Une fois posée : sélection + Tab change le volet.' + (pignon ? ' Pignon : largeur = « Largeur (pignons) ».' : '') + '</div>' +
-      '</div></div>';
-    const q = sel => host.querySelectorAll(sel), on = (sel, fn) => q(sel).forEach(el => el.onclick = () => fn(el));
-    on('[data-a="x"]', () => { if (pgWin) { const w = pgWin; pgWin = null; w.close(); } const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); });
-    on('[data-a="see"]', () => pgFocus());
-    on('[data-a="detach"]', () => pgDetach());
-    on('[data-tab]', el => { G0.tab = el.dataset.tab; pgRender(); pgRefreshLibNotes(); });
-    on('[data-a="addm"]', () => { (V.menus = V.menus || []).push(pgRow('fenetre')); pgRender(); pgSchedule(); });
-    on('[data-a="delm"]', el => { V.menus.splice(+el.closest('[data-i]').dataset.i, 1); pgRender(); pgSchedule(); });
-    on('[data-a="adde"]', () => { (V.ext = V.ext || []).push({ type: 'extension', cote: 'd', w: 3, he: 2.5, hh: 3.2, toit: '1pan' }); pgRender(); pgSchedule(); });
-    on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); pgRender(); pgSchedule(); });
-    const val = el => parseFloat(String(el.value).replace(',', '.'));
-    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' ? el.value : (val(el) || 0); pgSchedule(); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
-    q('[data-vk]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; pgSchedule(); }));
-    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); pgRender(); } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else m[k] = val(el) || 0; pgSchedule(); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
-    q('[data-x]').forEach(el => { const i = +el.closest('[data-e]').dataset.e, k = el.dataset.x; const upd = () => { const x = V.ext[i]; x[k] = (k === 'type' || k === 'cote' || k === 'toit') ? el.value : (val(el) || 0); pgSchedule(); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
-    q('.pg-mr').forEach(row => { row.addEventListener('mouseenter', () => pgShowPreview(row, (V.menus || [])[+row.dataset.i])); row.addEventListener('mouseleave', pgHidePreview); });
-    q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
-    const head = host.querySelector('.pg-head'), pan = $('plansPanel');
-    if (head && !pgWin && pan) head.onmousedown = ev => { if (ev.target.closest('button')) return; const sx = ev.clientX, sy = ev.clientY, r = pan.getBoundingClientRect(); const mv = e2 => { pan.style.left = Math.max(0, r.left + e2.clientX - sx) + 'px'; pan.style.top = Math.max(0, r.top + e2.clientY - sy) + 'px'; pan.style.right = 'auto'; }; const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); ev.preventDefault(); };
-    pgRefreshLibNotes();
+  // Fenêtre séparée : une VRAIE fenêtre de l'application (Tauri) — sinon (navigateur) une fenêtre classique.
+  async function pgDetach() {
+    const url = 'engine/plans-window.html';
+    try {
+      const T = window.__TAURI__, WW = T && (T.webviewWindow && T.webviewWindow.WebviewWindow || T.window && T.window.WebviewWindow);
+      if (WW) {
+        const ex = WW.getByLabel ? await WW.getByLabel('qlygocad-plans') : null;
+        if (ex) { try { await ex.setFocus(); } catch (e) { } }
+        else {
+          const w = new WW('qlygocad-plans', { url, title: 'QlygoCAD — Création de plans', width: 1080, height: 980, resizable: true, focus: true });
+          w.once && w.once('tauri://error', ev => echo('⚠ Fenêtre séparée : ' + ((ev && ev.payload) || 'refusée') + ' — le panneau reste dans QlygoCAD.'));
+        }
+      } else {
+        const w = window.open(url, 'qlygocadPlans', 'width=1080,height=980');
+        if (!w) { echo('⚠ Fenêtre séparée bloquée — le panneau reste dans QlygoCAD.'); return; }
+      }
+      const pan = $('plansPanel'); if (pan) pan.classList.remove('open');
+      echo('↗ Création de plans ouverte dans une fenêtre séparée : glisse-la sur ton 2e écran ; tout ce que tu y changes se dessine ici en direct.');
+    } catch (e) { echo('⚠ Fenêtre séparée impossible (' + (e && e.message || e) + ') — le panneau reste dans QlygoCAD.'); }
   }
   // ======================= CADASTRE AUTOMATIQUE (données publiques IGN) =======================
   // Adresse du chantier -> commune (Base Adresse Nationale) ; parcelles de la fiche -> contour exact
@@ -7138,7 +7117,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { openPlansPanel, pgGenerate, get plansGen() { return scene.plansGen; }, get pgWin() { return pgWin; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { openPlansPanel, pgGenerate, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

@@ -431,35 +431,6 @@
   #facPanel .fp2-m small{grid-column:1/-1;color:var(--muted);font-size:10.5px;margin:-1px 0 4px 4px}
   #facPanel .fp2-empty{padding:24px;text-align:center;color:var(--muted)}
   #facPanel .fp2-go{background:var(--primary);color:#111;border:none;border-radius:8px;padding:9px 16px;font:700 13px Inter,sans-serif;cursor:pointer}
-  #plansPanel{position:fixed;display:none;top:60px;right:8px;width:min(1020px,62vw);height:calc(100vh - 76px);background:var(--surface);border:1px solid var(--primary);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:900;color:var(--text);font-size:12.5px;flex-direction:column}
-  #plansPanel.open{display:flex}
-  .pg-full{display:flex;flex-direction:column;height:100vh;background:var(--surface);color:var(--text);font:12.5px Inter,system-ui,sans-serif}
-  .pg-head{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);cursor:move;user-select:none;font-size:15px;flex:0 0 auto}
-  .pg-head button,.pg-mini,.pg-mr button,.pg-er button{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:5px 9px;font:600 12px Inter,sans-serif}
-  .pg-head button:hover{border-color:var(--primary);color:var(--primary)}
-  .pg-body{display:flex;gap:14px;padding:10px 14px;overflow:auto;flex:1}
-  .pg-col.pg-m{flex:0 0 330px}
-  .pg-col.pg-v{flex:1;min-width:520px}
-  .pg-sec{font-weight:700;color:var(--primary);margin:12px 0 6px;display:flex;align-items:center;gap:8px;font-size:13.5px}
-  .pg-row{display:flex;align-items:center;gap:8px;padding:3px 0}
-  .pg-row span{flex:1}
-  .pg-row i{color:var(--muted);font-style:normal;font-size:11px}
-  .pg-row input,.pg-row select{flex:0 0 110px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 7px;font:12.5px Inter,sans-serif}
-  .pg-row em{color:var(--muted);font-style:normal;width:14px}
-  .pg-note{color:var(--muted);font-size:11.5px;line-height:1.45;margin:8px 0}
-  .pg-tabs{display:flex;gap:6px;margin-bottom:8px}
-  .pg-tabs button{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;padding:9px 6px;font:700 12.5px Inter,sans-serif}
-  .pg-tabs button.on{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
-  .pg-chk{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer}
-  .pg-mh,.pg-mr{display:grid;grid-template-columns:1.6fr .7fr .7fr .7fr .8fr 1fr 1fr 28px;gap:5px;align-items:center}
-  .pg-eh,.pg-er{display:grid;grid-template-columns:1.4fr .9fr .8fr .8fr .8fr 1fr 28px;gap:5px;align-items:center}
-  .pg-mh,.pg-eh{color:var(--muted);font-size:10.5px;margin-bottom:2px}
-  .pg-mr,.pg-er{margin-bottom:3px;border-radius:6px;padding:2px}
-  .pg-mr:hover{background:var(--surface2)}
-  .pg-mr input,.pg-mr select,.pg-er input,.pg-er select{width:100%;box-sizing:border-box;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:4px 5px;font:12px Inter,sans-serif}
-  .pg-mr small{grid-column:1/-1;color:var(--muted);font-size:10.5px;margin:-1px 0 3px 4px}
-  .pg-prev{position:fixed;z-index:99999;background:#fff;border:1px solid var(--primary);border-radius:8px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;text-align:center;color:#111;font:600 11.5px Inter,sans-serif}
-  .pg-prev canvas{display:block}
   .lp-tools{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--border);flex:0 0 auto}
   .lp-tools button{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font:600 11.5px Inter,sans-serif;padding:5px 4px;white-space:nowrap}
   .lp-tools button:hover{border-color:var(--primary);color:var(--primary)}
@@ -1017,6 +988,8 @@
     </div>
   </div>
 
+  <link rel="stylesheet" href="engine/plans-ui.css?v=122">
+  <script src="engine/plans-ui.js?v=122"></script>
   <script src="engine/units.js?v=122"></script>
   <script src="engine/geometry.js?v=122"></script>
   <script src="engine/snap.js?v=122"></script>

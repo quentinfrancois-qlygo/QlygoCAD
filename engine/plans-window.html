@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>QlygoCAD — Création de plans</title>
+<link rel="stylesheet" href="plans-ui.css">
+</head>
+<body class="pg-standalone">
+<div id="pgRoot" class="pg-full"></div>
+<script src="plans-ui.js"></script>
+<script>
+/* Fenêtre SÉPARÉE de la création de plans : elle ne dessine rien elle-même ; elle envoie le
+   formulaire à l'éditeur QlygoCAD (même application) par un canal interne, qui dessine en direct
+   et renvoie les aperçus de menuiseries. Canal : BroadcastChannel + repli localStorage. */
+(function () {
+  let data = null, notes = {}, seen = {}, got = false; const pend = {};
+  let ch = null; try { ch = new BroadcastChannel('qlygocad-plans'); } catch (e) { }
+  const host = document.getElementById('pgRoot');
+  function send(m) { m.from = 'win'; m.id = m.id || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); try { ch && ch.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.plansMsg', JSON.stringify(m)); } catch (e) { } }
+  function recv(m) {
+    if (!m || m.from !== 'main') return;
+    if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
+    if (m.t === 'state') { data = m.data; notes = m.notes || {}; got = true; QCAD_PLANS_UI.render(host, bridge); }
+    else if (m.t === 'notes') { notes = m.notes || {}; QCAD_PLANS_UI.refreshNotes(host, bridge); }
+    else if (m.t === 'previewImg' && pend[m.rid]) { pend[m.rid](m); delete pend[m.rid]; }
+    else if (m.t === 'close') window.close();
+  }
+  if (ch) ch.onmessage = e => recv(e.data);
+  window.addEventListener('storage', e => { if (e.key === 'qlygocad.plansMsg' && e.newValue) { try { recv(JSON.parse(e.newValue)); } catch (_) { } } });
+  let timer = null;
+  const bridge = {
+    detached: true,
+    data: () => data,
+    change: () => { clearTimeout(timer); timer = setTimeout(() => send({ t: 'update', data }), 120); },
+    focus: () => send({ t: 'focus' }),
+    notes: tab => notes[tab] || [],
+    preview: m => new Promise(res => { const rid = 'p' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'preview', rid, m }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 2000); }),
+    close: () => { send({ t: 'bye' }); window.close(); }
+  };
+  QCAD_PLANS_UI.render(host, bridge);
+  const hello = () => { if (!got) { send({ t: 'hello' }); setTimeout(hello, 700); } }; hello();
+  window.addEventListener('beforeunload', () => send({ t: 'bye' }));
+})();
+</script>
+</body>
+</html>

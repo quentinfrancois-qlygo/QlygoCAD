@@ -1913,6 +1913,8 @@
     MESURER: 'dist', DISTANCE: 'dist', DI: 'dist', MES: 'dist',
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
+    RUE: () => { const v = prompt('Nom de la rue pour le plan masse (sans numéro) :', scene.rue || ''); if (v === null) return; scene.rue = cleanStreet(v); dirtySinceSave = true; if (!applyStreetName()) echo(scene.rue ? '🛣 Rue « ' + scene.rue + ' » enregistrée — aucun texte « VOIRIE » sur le plan pour l’instant (elle s’appliquera dès qu’il y en aura un).' : 'Rue effacée.'); },
+    VOIRIE: () => { const v = prompt('Nom de la rue pour le plan masse (sans numéro) :', scene.rue || ''); if (v === null) return; scene.rue = cleanStreet(v); dirtySinceSave = true; applyStreetName(); },
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
     JOINDRE: joinSel, JOIN: joinSel, JOINT: joinSel,
     FERMER: () => closeSel(true), FERME: () => closeSel(true), CLOSE: () => closeSel(true),
@@ -2485,6 +2487,19 @@
     const grid = $('ht-grid'); if (!grid || !$('hatchPanel') || !$('hatchPanel').classList.contains('open')) return;
     const spMm = parseFloat($('hspace') && $('hspace').value) || 300, color = ($('hcolor') && $('hcolor').value) || '#8892b0', dims = hatchDims();
     grid.innerHTML = '';
+    renderHatchBar();
+    if (hatchView === 'favs' && hatchManage) {   // --- mode GESTION : glisser pour ranger, cliquer pour sélectionner, Supprimer ---
+      hatchFavs.forEach((f, idx) => {
+        const card = document.createElement('div'); card.className = 'lb-card' + (hatchSel.has(f) ? ' obj-sel' : ''); card.dataset.hidx = idx; card.style.cursor = 'grab';
+        const chk = document.createElement('div'); chk.className = 'obj-chk'; chk.textContent = hatchSel.has(f) ? '✓' : '';
+        const cv2 = document.createElement('canvas'); const dim = document.createElement('div'); dim.className = 'lb-dim';
+        dim.innerHTML = '<b>' + patLabel(f.pat) + '</b><br><span style="color:var(--muted)">' + hatchSpLabel(f.spacingMm || 300) + ' · ' + (f.color || '') + '</span>';
+        card.appendChild(chk); card.appendChild(cv2); card.appendChild(dim); grid.appendChild(card);
+        drawHatchPreview(cv2, f.pat, f.spacingMm || 300, f.color || '#8892b0', dims.w, dims.h);
+        attachHatchDrag(card, f);
+      });
+      return;
+    }
     if (hatchView === 'favs') {   // --- page dédiée aux FAVORIS (motif + couleur + échelle) ---
       if (!hatchFavs.length) { const e = document.createElement('div'); e.className = 'lb-empty'; e.textContent = 'Aucun favori pour l’instant. Règle un motif + une couleur + une échelle, puis clique « ★ Favori » pour l’ajouter ici.'; grid.appendChild(e); return; }
       hatchFavs.forEach((f, idx) => {
@@ -2507,6 +2522,47 @@
       card.onclick = () => { hatchPattern = p.pat; hatchSpacing = spMm; setTool('hatch'); grid.querySelectorAll('.lb-card').forEach(c => c.classList.toggle('sel', c === card)); const hint = $('ht-hint'); if (hint) hint.textContent = '« ' + p.name + ' » — clique une zone fermée pour la remplir'; echo('▦ Motif « ' + p.name + ' » sélectionné — survole une zone fermée et clique pour la remplir.'); cv.focus(); };
     });
   }
+  // --- Gestion des favoris de hachures (comme les objets) : ranger par glisser-déposer, supprimer ---
+  let hatchManage = false; const hatchSel = new Set();
+  function renderHatchBar() {
+    const bar = $('ht-bar'), b = $('ht-manage'); if (b) b.classList.toggle('on', hatchManage);
+    if (!bar) return; bar.classList.toggle('on', hatchManage && hatchView === 'favs');
+    if (!(hatchManage && hatchView === 'favs')) { bar.innerHTML = ''; return; }
+    const n = hatchSel.size;
+    bar.innerHTML = '<span>Gestion — glisse un favori pour le ranger · clique pour (dé)sélectionner, puis Supprimer.</span><span style="flex:1"></span>' +
+      '<button class="ob-del" id="hb-del"' + (n ? '' : ' disabled') + '>🗑 Supprimer' + (n ? ' (' + n + ')' : '') + '</button><button id="hb-done">✓ Terminer</button>';
+    $('hb-del').onclick = () => { const k = hatchSel.size; hatchFavs = hatchFavs.filter(f => !hatchSel.has(f)); hatchSel.clear(); saveHatchFavs(); renderHatchFavs(); setHatchView('favs'); echo('🗑 ' + k + ' favori(s) de hachure supprimé(s).'); };
+    $('hb-done').onclick = () => { hatchManage = false; hatchSel.clear(); setHatchView('favs'); };
+  }
+  // Glisser-déposer « façon iPhone » (même geste que les objets) ; clic simple = (dé)sélectionner.
+  function attachHatchDrag(card, fav) {
+    card.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0) return;
+      const grid = $('ht-grid'), sx = ev.clientX, sy = ev.clientY; let dragging = false, ph = null, ox = 0, oy = 0;
+      const start = () => {
+        const r = card.getBoundingClientRect(); ox = sx - r.left; oy = sy - r.top;
+        ph = document.createElement('div'); ph.className = 'lb-card obj-ph'; ph.style.height = r.height + 'px';
+        grid.insertBefore(ph, card); grid.appendChild(card); card.classList.add('obj-float');
+        Object.assign(card.style, { position: 'fixed', margin: '0', width: r.width + 'px', height: r.height + 'px', left: r.left + 'px', top: r.top + 'px', pointerEvents: 'none', zIndex: '9999' });
+      };
+      const move = e => {
+        if (!dragging) { if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return; dragging = true; start(); }
+        card.style.left = (e.clientX - ox) + 'px'; card.style.top = (e.clientY - oy) + 'px';
+        const el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest ? el.closest('.lb-card[data-hidx], .obj-ph') : null;
+        if (over && over !== ph && over.parentElement === grid) { const r = over.getBoundingClientRect(); const after = e.clientY > r.bottom - 4 || (e.clientY > r.top + r.height * 0.3 && e.clientX > r.left + r.width / 2); grid.insertBefore(ph, after ? over.nextSibling : over); }
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+        if (dragging) {
+          grid.insertBefore(card, ph); ph.remove();
+          const old = hatchFavs.slice(); hatchFavs = Array.from(grid.querySelectorAll('.lb-card[data-hidx]')).map(c => old[+c.dataset.hidx]).filter(Boolean);
+          saveHatchFavs(); renderHatchFavs(); renderHatchGrid();
+        } else { if (hatchSel.has(fav)) hatchSel.delete(fav); else hatchSel.add(fav); renderHatchGrid(); }
+      };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+    });
+  }
+  { const b = $('ht-manage'); if (b) b.addEventListener('click', () => { hatchManage = !hatchManage; hatchSel.clear(); setHatchView('favs'); if (hatchManage) echo('🗂 Gestion des favoris de hachures : glisse pour ranger, clique pour sélectionner puis 🗑 Supprimer.'); }); }
   // --- Favoris de hachures (motif + couleur + échelle), mémorisés dans le navigateur ---
   let hatchFavs = [];
   try { hatchFavs = JSON.parse(localStorage.getItem('qlygocad.hatchFavs') || '[]') || []; } catch (e) { hatchFavs = []; }
@@ -3525,6 +3581,8 @@
       if (ap != null) p.layoutData.empApres = String(ap);
       if (coulSoc) p.layoutData.bandColor = coulSoc;
     }
+    // [QlygoCAD] nom de la voie du chantier -> texte « VOIRIE » du plan masse (sans le numéro)
+    try { const rue = streetFromDossier(drp); if (rue) { scene.rue = rue; applyStreetName(true); } } catch (e) { }
     markSceneDirty();
     if (activePage !== 'model') paintPage(); else paint();
     return clientLabel();
@@ -3533,6 +3591,26 @@
     const numero = (prompt('Numéro de dossier QLYGO (ex. CL0109348) :', currentDossier || '') || '').trim();
     if (!numero) return;
     openDossierPlan(numero);
+  }
+  // ---------- NOM DE RUE sur le plan masse ----------
+  // Le texte « VOIRIE » du plan est remplacé par le nom de la voie du chantier (« RUE DES FLEURS »),
+  // SANS le numéro. Source : la fiche de renseignement du dossier QLYGO (ou saisie dans 👤 Client).
+  // Le texte d'origine est gardé (e.voirieOrig) : vider la rue le remet.
+  function cleanStreet(v) { return String(v || '').replace(/^\s*\d+\s*(bis|ter|quater|[a-d])?\b\s*,?\s*/i, '').replace(/\s+/g, ' ').trim(); }
+  function streetFromDossier(drp) { if (!drp) return ''; const same = drp.chantier_identique === undefined ? !drp.chantier_voie : !!drp.chantier_identique; return cleanStreet(same ? drp.adresse_voie : (drp.chantier_voie || drp.adresse_voie)); }
+  function applyStreetName(quiet) {
+    const rue = cleanStreet(scene.rue); let n = 0;
+    for (const e of scene.entities) {
+      if (e.type !== 'text') continue;
+      const isV = e.voirie || /^\s*voirie\s*$/i.test(e.text || '');
+      if (!isV) continue;
+      if (!e.voirie) { e.voirie = true; e.voirieOrig = e.text; }
+      const orig = e.voirieOrig || 'VOIRIE', up = orig === orig.toUpperCase();
+      const want = rue ? (up ? rue.toLocaleUpperCase('fr-FR') : rue) : orig;
+      if (e.text !== want) { e.text = want; e._bb = null; n++; }
+    }
+    if (n) { markSceneDirty(); if (!quiet) echo('🛣 « ' + (rue || 'VOIRIE') + ' » écrit sur le plan masse (' + n + ' texte(s) « VOIRIE »).'); if (activePage !== 'model') paintPage(); else paint(); }
+    return n;
   }
   function clientLabel() {
     return [clientInfo.civ, clientInfo.nom, clientInfo.prenom].map(s => (s || '').trim()).filter(Boolean).join(' ');
@@ -3552,6 +3630,10 @@
     const prenom = document.createElement('div'); prenom.className = 'op-row';
     prenom.innerHTML = '<span class="op-name">Prénom</span><input type="text" data-k="prenom" value="' + escAttr(clientInfo.prenom) + '" placeholder="Nicole">';
     box.appendChild(prenom);
+    const rue = document.createElement('div'); rue.className = 'op-row';
+    rue.innerHTML = '<span class="op-name">Rue (plan masse)</span><input type="text" id="cl-rue" value="' + escAttr(scene.rue || '') + '" placeholder="Rue des Fleurs (sans numéro)">';
+    box.appendChild(rue);
+    const ri = rue.querySelector('input'); ri.addEventListener('change', () => { scene.rue = cleanStreet(ri.value); ri.value = scene.rue; dirtySinceSave = true; applyStreetName(); });
     const note = document.createElement('div'); note.className = 'cl-note';
     note.textContent = 'Aperçu cartouche : « ' + (clientLabel() || '(vide)') + ' ». Appliqué automatiquement à toutes les pages (DP2/DP3/DP4).';
     box.appendChild(note);
@@ -5548,7 +5630,7 @@
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
     const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
@@ -5556,6 +5638,7 @@
     scene.layerGroups = Array.isArray(d.layerGroups) ? d.layerGroups.filter(g => g && g.id && g.name).map(g => ({ id: g.id, name: g.name })) : [];
     scene.layerOrder = Array.isArray(d.layerOrder) ? d.layerOrder.slice() : null;
     scene.emprise = (d.emprise && typeof d.emprise === 'object') ? d.emprise : null;
+    scene.rue = typeof d.rue === 'string' ? d.rue : '';
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -5670,7 +5753,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null;
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = '';
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -5769,7 +5852,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null;
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = '';
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };
@@ -6219,6 +6302,7 @@
     render();
   }
   function placeDxfImport(res, label, layers) {
+    setTimeout(() => { if (scene.rue) applyStreetName(true); }, 0);
     const want = new Set(layers), ents = res.entities.filter(e => want.has(e.layer));
     if (!ents.length) { echo('Rien à importer (tous les calques sont décochés).'); return; }
     const bb = list => { let a = 1e18, b = 1e18, c = -1e18, d = -1e18; list.forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[2] > c) c = q[2]; if (q[3] > d) d = q[3]; }); return a > c ? null : [a, b, c, d]; };

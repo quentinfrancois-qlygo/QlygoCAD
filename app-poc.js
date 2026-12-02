@@ -1913,6 +1913,7 @@
     MESURER: 'dist', DISTANCE: 'dist', DI: 'dist', MES: 'dist',
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
+    AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
     VOIRIE: placeStreetText, VOIE: placeStreetText,
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
@@ -1947,6 +1948,113 @@
     mirror: ['MIROIR — 1er point de l’axe :', '2e point de l’axe (clic) → crée la copie miroir :'],
     scale: ['ÉCHELLE — point de base (pivot + 1er point de la distance de référence) :', '2e point de la distance de référence (une longueur que vous connaissez) :']
   };
+  // ======================= AIDE : TOUTES LES COMMANDES ET RACCOURCIS =======================
+  // ⚠ À METTRE À JOUR à chaque nouvelle commande / touche / geste (règle du dépôt, voir CLAUDE.md).
+  const HELP_SECTIONS = [
+    { t: '⌨️ Généralités', rows: [
+      ['Taper des lettres', 'Écrit dans la ligne de commande (ex. L, PL, COTE…) ; Entrée lance la commande'],
+      ['Entrée / Espace', 'Valide l’action en cours, sinon RÉPÈTE la dernière commande'],
+      ['Échap', 'Annule l’action en cours / vide la sélection'],
+      ['Chiffres pendant un tracé', 'Saisie d’une longueur / distance / rayon en mètres'],
+      ['Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z)', 'Annuler / rétablir'],
+      ['Ctrl+C · Ctrl+X · Ctrl+V', 'Copier · couper · coller (le collage suit le curseur, clic = poser)'],
+      ['Ctrl+A', 'Tout sélectionner'],
+      ['Suppr', 'Effacer la sélection'],
+      ['Ctrl+S / Ctrl+Maj+S', 'Enregistrer / enregistrer sur le disque (.qcad)'],
+      ['Ctrl+O', 'Ouvrir un fichier du disque'],
+      ['F11', 'Plein écran'],
+      ['F1 · AIDE', 'Cette fenêtre'] ] },
+    { t: '🖱 Souris et vue', rows: [
+      ['Molette', 'Zoom (autour du curseur)'],
+      ['Clic molette maintenu / clic droit glissé', 'Déplacer la vue'],
+      ['Double-clic molette', 'Zoom étendu (tout le dessin)'],
+      ['Clic droit sec', 'Menu contextuel'],
+      ['Cadre gauche → droite (bleu)', 'Sélectionne ce qui est ENTIÈREMENT dedans'],
+      ['Cadre droite → gauche (vert)', 'Sélectionne ce qui est TOUCHÉ'],
+      ['Clic sur une poignée', 'Attrape le point (il suit la souris), 2e clic = le déposer'],
+      ['Double-clic sur une cote', 'La sélectionner + ouvrir ses Propriétés'] ] },
+    { t: '✏️ Dessin', rows: [
+      ['LIGNE · L', 'Ligne (Échap = finir la chaîne)'], ['POLYLIGNE · PL', 'Polyligne (Échap / Entrée = valider)'],
+      ['RECTANGLE · REC', 'Rectangle'], ['CERCLE · C', 'Cercle'], ['ARC · A', 'Arc 3 points'], ['POLYGONE · POL', 'Polygone (nombre de côtés dans le ruban)'],
+      ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
+      ['HACHURES · HACH', 'Survol + clic dans une zone fermée ; ★ Favori pour mémoriser ; 🗂 Gérer pour ranger / supprimer les favoris'] ] },
+    { t: '📏 Cotes', rows: [
+      ['COTE · DIM', 'Survol d’un trait = cote automatique, puis éloigner pour l’écartement'],
+      ['COTE + Maj', 'Cote point à point'],
+      ['COTE + Alt', 'Cote intelligente : prolongée jusqu’au trait suivant'],
+      ['Alt + clic gauche sur une cote posée', 'L’agrandit jusqu’au trait suivant'],
+      ['Alt + clic droit sur une cote posée', 'La rétrécit jusqu’au trait le plus proche'],
+      ['Sur une page : glisser une cote', 'La placer à la main dans CETTE zone (point bleu)'],
+      ['Sur une page : Maj + glisser', 'La cote ET sa jumelle avant/après bougent ensemble (point vert)'],
+      ['Sur une page : double-clic sur une cote', 'Retour au placement automatique'] ] },
+    { t: '🛠 Modifier', rows: [
+      ['DEPLACER · M', 'Déplacer (point de base → destination ou distance)'], ['COPIER · CO', 'Copier (répété, Échap pour finir)'],
+      ['ROTATION · RO', 'Pivoter (angle à la souris ou en degrés)'], ['MIROIR · MI', 'Copie miroir'],
+      ['ECHELLE · SC', 'Mise à l’échelle par une longueur connue'],
+      ['DECALER · O', 'Décaler (distance en m puis côté)'],
+      ['AJUSTER · TR', 'Couper au trait voisin ; glisser = effacer plusieurs (lasso)'],
+      ['AJUSTER + Maj', 'Prolonger jusqu’au trait voisin'],
+      ['AJUSTER + Alt / Alt+Maj', 'Ajuster / prolonger intelligent (toute la traversée)'],
+      ['RACCORD · RAC', 'Raccord (rayon dans le ruban, 0 = coin net)'], ['ETIRER · ET', 'Étirer par cadre de capture'],
+      ['DECOMPOSER · X', 'Décomposer'], ['JOINDRE', 'Joindre des traits'], ['FERMER / OUVRIR', 'Fermer / ouvrir un contour'],
+      ['RESEAU · AR / RESEAUPOLAIRE', 'Réseau rectangulaire / polaire'],
+      ['COPIERPROP', 'Copier les propriétés d’un objet sur d’autres'],
+      ['ALIGNER', 'Orienter un texte le long d’un trait'], ['EFFACER · EF', 'Effacer'] ] },
+    { t: '📐 Mesures et emprise', rows: [
+      ['MESURER · MES', 'Distance entre 2 points'], ['AIRE', 'Aire et périmètre d’un contour'],
+      ['EMP · EMPRISE', 'Fenêtre Avant / Après travaux, puis clic dans la ou les zones (comme une hachure)'],
+      ['EMP : clic', 'Ajoute une zone (une par bâtiment) ; re-clic = la retirer'],
+      ['EMP : → / ←', 'Élargir (bandes d’ITE, contour suivant) / resserrer'],
+      ['EMP : Entrée', 'Valide le total (va dans l’encadré de la DP02)'] ] },
+    { t: '🪟 Menuiseries et objets', rows: [
+      ['Bibliothèque', 'Clic sur une menuiserie = copiée, puis Ctrl+V et clic pour la poser'],
+      ['Bibliothèque : Largeur puis Tab', 'Passe à la Hauteur'],
+      ['Menuiserie posée sélectionnée + Tab', 'Vierge → volet battant → volet roulant, sur place'],
+      ['… + Maj+Tab', 'Version précédente'],
+      ['Objets : 🗂 Gérer', 'Ranger par glisser-déposer, supprimer'] ] },
+    { t: '🗂 Calques', rows: [
+      ['Menu Calque', 'Groupes en tête : survol = leurs calques ; œil / imprimante / cadenas sur tout un groupe'],
+      ['Panneau Calques', '📁 Nouveau groupe de calques · ⚙ Gérer les calques'],
+      ['Gérer les calques', 'Glisser ⠿ pour ranger (sur un calque = avant lui, sur un groupe = dedans), ▲▼, ✎ renommer, 🗑 supprimer (Ctrl+Z)'],
+      ['CALQUES · CA', 'Ouvrir / fermer le panneau'] ] },
+    { t: '📄 Pages, PDF, AutoCAD', rows: [
+      ['PAGE', 'Nouvelle mise en page (DP02, DP04…)'], ['OBJET', 'Revenir à l’espace Objet'],
+      ['Page : glisser dans une zone', 'Cadrer le plan'], ['Page : 📐 Emprise', 'Afficher / masquer / replacer l’encadré ; glisser l’encadré pour le déplacer'],
+      ['Publier PDF', 'Choisir les pages et leur ordre, un ou plusieurs PDF'],
+      ['Importer PDF', 'Plan PDF vectorisé, arrivé ×100 (puis ECHELLE pour la taille réelle)'],
+      ['Fichiers > Ouvrir un plan AutoCAD (DXF)', 'Choix des calques (inutiles décochés d’office), posé à droite du dessin'],
+      ['VOIRIE', 'Le nom de la rue suit le curseur ; près d’un trait il s’aligne dessus, clic = poser'],
+      ['RUE', 'Saisir / changer la rue (remplace les textes « VOIRIE »)'],
+      ['IMPRIMER · PDF', 'Imprimer la vue / la page'] ] },
+    { t: '⚙️ Aides au dessin', rows: [
+      ['ACCROBJ · RESOL · GRILLE · ORTHO · POLAIRE', 'Interrupteurs (aussi dans la barre du bas)'],
+      ['ZE · ZF · ZP', 'Zoom étendu · zoom fenêtre · zoom précédent'],
+      ['OPTIONS · CLIENT · PROPRIETES', 'Panneaux Options, Client, Propriétés'],
+      ['PLEINECRAN · FS', 'Plein écran'] ] }
+  ];
+  function openHelp() {
+    let ov = $('helpDlg'); if (ov) { ov.remove(); return; }
+    ov = document.createElement('div'); ov.id = 'helpDlg';
+    ov.innerHTML = '<div class="hp-box"><div class="hp-top"><b>❓ Aide — commandes et raccourcis</b><input id="hp-q" placeholder="Rechercher (ex. cote, Tab, Alt, emprise…)"><button id="hp-x" title="Fermer (Échap)">✕</button></div><div class="hp-body" id="hp-body"></div></div>';
+    document.body.appendChild(ov);
+    const body = ov.querySelector('#hp-body'), q = ov.querySelector('#hp-q');
+    const draw = () => {
+      const f = (q.value || '').trim().toLowerCase(); body.innerHTML = '';
+      HELP_SECTIONS.forEach(sec => {
+        const rows = sec.rows.filter(r => !f || (r[0] + ' ' + r[1] + ' ' + sec.t).toLowerCase().indexOf(f) >= 0); if (!rows.length) return;
+        const d = document.createElement('div'); d.className = 'hp-sec';
+        d.innerHTML = '<div class="hp-st">' + sec.t + '</div>' + rows.map(r => '<div class="hp-r"><span class="hp-k">' + escHtml(r[0]) + '</span><span class="hp-d">' + escHtml(r[1]) + '</span></div>').join('');
+        body.appendChild(d);
+      });
+      if (!body.children.length) body.innerHTML = '<div class="hp-none">Rien trouvé pour « ' + escHtml(q.value) + ' ».</div>';
+    };
+    q.addEventListener('input', draw); q.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') ov.remove(); });
+    ov.addEventListener('mousedown', e => { if (e.target === ov) ov.remove(); });
+    ov.querySelector('#hp-x').onclick = () => ov.remove();
+    draw(); setTimeout(() => q.focus(), 30);
+  }
+  window.addEventListener('keydown', e => { if (e.key === 'F1') { e.preventDefault(); openHelp(); } }, true);
+  { const b = $('helpBtn'); if (b) b.addEventListener('click', openHelp); }
   const PROMPT = {
     emprise: 'EMPRISE AU SOL — choisis « Avant travaux » ou « Après travaux » dans la fenêtre, puis clique la zone comme pour une hachure (→ élargir, ← resserrer, Entrée valider).',
     select: 'SÉLECTION — cliquez un objet, ou tracez un cadre (→ bleu : englobe · ← vert : capture). Suppr pour effacer.',
@@ -2703,8 +2811,29 @@
     echo('📋 Déplace puis CLIQUE pour poser la menuiserie (Échap = annuler).');
     cursor = compute(lastScreen.x, lastScreen.y); updatePasteGhost(); paintOverlay();
   }
+  // VOIRIE : près d'un trait, le texte se cale PARALLÈLE au trait, du côté du curseur, à ~0,3 × sa hauteur.
+  function voirieAlign() {
+    const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y), t = pasteOp.ents[0], h = t.hMm || 800;
+    const seg = SN.pickSegment(noGridScene(nearScene(raw)), raw, 30 / view.pxPerMm);
+    if (!seg) return null;
+    const dx = seg.b.x - seg.a.x, dy = seg.b.y - seg.a.y, L = Math.hypot(dx, dy); if (L < 1e-6) return null;
+    const ux = dx / L, uy = dy / L; let ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;   // texte toujours lisible (jamais à l'envers)
+    let tt = ((raw.x - seg.a.x) * ux + (raw.y - seg.a.y) * uy); tt = Math.max(0, Math.min(L, tt));
+    const fx = seg.a.x + ux * tt, fy = seg.a.y + uy * tt, nx = -uy, ny = ux;
+    const side = ((raw.x - fx) * nx + (raw.y - fy) * ny) >= 0 ? 1 : -1, off = h * 0.6 + h * 0.3;
+    return { x: fx + nx * side * off, y: fy + ny * side * off, ang };
+  }
   function updatePasteGhost() {
     if (!pasteOp) { opGhost = null; return; }
+    if (pasteOp.voirie) {
+      const t = pasteOp.ents[0], h = t.hMm || 800, w = Math.max(1, String(t.text || '').length) * h * 0.62, al = voirieAlign();
+      pasteOp.align = al;
+      const c = al || cursor, a = (al ? al.ang : 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+      const P = (u, v) => ({ x: c.x + u * cs - v * sn, y: c.y + u * sn + v * cs });
+      opGhost = [{ points: [P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2), P(-w / 2, h / 2)], closed: true }];
+      hotGrip = { x: c.x, y: c.y }; return;
+    }
     const dx = cursor.x - pasteOp.base.x, dy = cursor.y - pasteOp.base.y;
     opGhost = pasteOp.ents.map(e => {
       if (e.type === 'text') {   // texte : cadre fantôme à sa taille (centré sur le curseur)
@@ -2717,6 +2846,13 @@
     hotGrip = { x: cursor.x, y: cursor.y };   // marque le point d'accroche (centre-haut)
   }
   function commitPaste(pt) {
+    if (pasteOp.voirie) {   // texte de la rue : posé aligné sur le trait visé (ou horizontal au clic)
+      pushHistory();
+      const t = refClone(pasteOp.ents)[0], al = pasteOp.align;
+      t.points = [{ x: al ? al.x : pt.x, y: al ? al.y : pt.y }]; t.angleDeg = al ? al.ang : 0; t._bb = null;
+      scene.entities.push(t); selected = [t]; pasteOp = null; opGhost = null; hotGrip = null; markSceneDirty();
+      echo('🛣 « ' + t.text + ' » posé' + (al ? ', aligné sur le trait.' : '.')); refreshProps(); paint(); return;
+    }
     pushHistory();
     const dx = pt.x - pasteOp.base.x, dy = pt.y - pasteOp.base.y;
     const fresh = refClone(pasteOp.ents);
@@ -3649,8 +3785,8 @@
       const tmp = { layers: scene.layers, entities: [] };
       const t = G.addText(tmp, 0, 0, rue.toLocaleUpperCase('fr-FR'), { hMm: currentTextH, color: null, layer: ensureLayer('TEXTE', '#09357a'), angleDeg: 0, font: textFont(), align: 'center', valign: 'middle' });
       t.voirie = true; t.voirieOrig = 'VOIRIE';
-      pasteOp = { ents: [t], base: { x: 0, y: 0 }, layers: {} }; selected = []; if (tool !== 'select') setTool('select');
-      echo('🛣 « ' + t.text + ' » : place le texte puis clique (Échap = annuler). Ensuite Rotation pour l’aligner sur la route.');
+      pasteOp = { ents: [t], base: { x: 0, y: 0 }, layers: {}, voirie: true }; selected = []; if (tool !== 'select') setTool('select');
+      echo('🛣 « ' + t.text + ' » : approche-le d’un TRAIT (la route) -> il s’aligne dessus, juste à côté ; clic = poser. Loin de tout trait : posé à l’horizontale. Échap = annuler.');
       cursor = compute(lastScreen.x, lastScreen.y); updatePasteGhost(); paintOverlay();
     };
     if (scene.rue) go(scene.rue); else askStreet(go);
@@ -6516,8 +6652,14 @@
     const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, sat = mx ? (mx - mn) / mx : 0;
     return lum > 0.80 && sat < 0.12;
   }
+  // Un PDF arrive à sa taille PAPIER (1 mm de feuille = 1 mm) : un plan masse ne mesurait que quelques
+  // centimètres -> mise à l'échelle imprécise (0,01 m…). On l'agrandit ×100 à l'arrivée (1 mm papier = 10 cm) :
+  // même logique, juste plus grand -> l'outil ÉCHELLE travaille sur des longueurs confortables.
+  const PDF_IMPORT_K = 100;
   function placePdfVectors(vecs) {
     pushHistory();
+    { let a = 1e18, b = 1e18; for (const v of vecs) for (const p of v.points) { if (p.x < a) a = p.x; if (p.y < b) b = p.y; }
+      if (isFinite(a)) vecs = vecs.map(v => Object.assign({}, v, { points: v.points.map(p => ({ x: (p.x - a) * PDF_IMPORT_K, y: (p.y - b) * PDF_IMPORT_K })) })); }
     // bornes calculées sur les traits NON-fond (évite qu'un grand aplat de fond fausse le cadrage)
     let minx = 1e18, miny = 1e18, maxx = -1e18, maxy = -1e18, useful = 0;
     for (const v of vecs) { if (v.fill && isBackgroundFill(v.color)) continue; useful++; for (const p of v.points) { if (p.x < minx) minx = p.x; if (p.y < miny) miny = p.y; if (p.x > maxx) maxx = p.x; if (p.y > maxy) maxy = p.y; } }
@@ -6540,13 +6682,13 @@
     view.pxPerMm = Math.min(view.canvasW / (wMm + 2 * pad), view.canvasH / (hMm + 2 * pad));
     view.panXmm = minx + ox - pad; view.panYmm = miny + oy - pad; paint();
     echo('✅ PDF vectorisé : <b>' + nLine + ' traits</b> + <b>' + nFill + ' zones pleines</b> (maison, parcelle…) — sélectionnables d’un bloc et mesurables.');
-    echo('⚠ Plan à l’échelle du tracé papier : utilise l’outil <b>ÉCHELLE</b> (2 points dont tu connais la longueur réelle) pour le passer en taille réelle.');
+    echo('⚠ Plan agrandi ×100 par rapport au papier (1 mm de feuille = 10 cm) : utilise l’outil <b>ÉCHELLE</b> (2 points dont tu connais la longueur réelle) pour le passer en taille réelle.');
   }
   function rasterizePdfPage(page, vp1) {
     const vp = page.getViewport({ scale: 2 });
     const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(() => {
-      const src = c.toDataURL('image/png'), wMm = vp1.width * 0.352777, hMm = vp1.height * 0.352777;
+      const src = c.toDataURL('image/png'), wMm = vp1.width * 0.352777 * PDF_IMPORT_K, hMm = vp1.height * 0.352777 * PDF_IMPORT_K;
       pushHistory();
       const id = ensureLayer('PDF - fond de plan', '#9fb0d0');
       const vcx = view.panXmm + view.canvasW / view.pxPerMm / 2, vcy = view.panYmm + view.canvasH / view.pxPerMm / 2;

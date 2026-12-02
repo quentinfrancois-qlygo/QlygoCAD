@@ -1914,6 +1914,7 @@
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
+    CADASTRE: cadastreCmd, CAD: cadastreCmd,
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
     VOIRIE: placeStreetText, VOIE: placeStreetText,
     DECOMPOSER: explodeSel, DECOMPOSE: explodeSel, X: explodeSel, EXPLODE: explodeSel,
@@ -2025,6 +2026,7 @@
       ['Fichiers > Ouvrir un plan AutoCAD (DXF)', 'Choix des calques (inutiles décochés d’office), posé à droite du dessin'],
       ['VOIRIE', 'Le nom de la rue suit le curseur ; près d’un trait il s’aligne dessus, clic = poser'],
       ['RUE', 'Saisir / changer la rue (remplace les textes « VOIRIE »)'],
+      ['CADASTRE · CAD', 'Charge le cadastre IGN (parcelles, bâtiments, numéros) à l’échelle réelle, à droite du dessin — automatique à l’ouverture d’un NOUVEAU dossier'],
       ['IMPRIMER · PDF', 'Imprimer la vue / la page'] ] },
     { t: '⚙️ Aides au dessin', rows: [
       ['ACCROBJ · RESOL · GRILLE · ORTHO · POLAIRE', 'Interrupteurs (aussi dans la barre du bas)'],
@@ -3729,6 +3731,8 @@
     }
     // [QlygoCAD] nom de la voie du chantier -> texte « VOIRIE » du plan masse (sans le numéro)
     try { const rue = streetFromDossier(drp); if (rue) { scene.rue = rue; applyStreetName(true); } } catch (e) { }
+    // [QlygoCAD] cadastre automatique (IGN) sur un NOUVEAU plan (créé depuis la base), une seule fois
+    try { lastDossierDrp = drp; if (!currentDossierPlanId && !scene.cadastre) setTimeout(() => loadCadastre(drp, true), 300); } catch (e) { }
     markSceneDirty();
     if (activePage !== 'model') paintPage(); else paint();
     return clientLabel();
@@ -5809,7 +5813,7 @@
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
     const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', cadastre: scene.cadastre || null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
@@ -5818,6 +5822,7 @@
     scene.layerOrder = Array.isArray(d.layerOrder) ? d.layerOrder.slice() : null;
     scene.emprise = (d.emprise && typeof d.emprise === 'object') ? d.emprise : null;
     scene.rue = typeof d.rue === 'string' ? d.rue : '';
+    scene.cadastre = (d.cadastre && typeof d.cadastre === 'object') ? d.cadastre : null;
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -5932,7 +5937,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = '';
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null;
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -6031,7 +6036,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = '';
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null;
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };
@@ -6529,6 +6534,93 @@
       };
     }
     render();
+  }
+  // ======================= CADASTRE AUTOMATIQUE (données publiques IGN) =======================
+  // Adresse du chantier -> commune (Base Adresse Nationale) ; parcelles de la fiche -> contour exact
+  // (API Carto IGN) ; autour : parcelles, bâtiments et numéros (WFS Parcellaire Express IGN) en
+  // Lambert 93, donc EN MÈTRES RÉELS -> posés à l'échelle, à droite du dessin, comme un import.
+  let lastDossierDrp = null;
+  const CAD_PAD_M = 70;   // marge autour des parcelles du projet (m)
+  async function cadJson(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status + ' (' + url.split('/')[2] + ')'); return r.json(); }
+  function cadAddress(drp) {
+    const same = drp.chantier_identique === undefined ? !drp.chantier_voie : !!drp.chantier_identique, g = k => (same ? drp['adresse_' + k] : (drp['chantier_' + k] || drp['adresse_' + k])) || '';
+    return [g('num'), g('voie'), g('cp'), g('commune')].map(x => String(x).trim()).filter(Boolean).join(' ');
+  }
+  async function cadGeocode(q) {
+    for (const base of ['https://api-adresse.data.gouv.fr/search/', 'https://data.geopf.fr/geocodage/search']) {
+      try { const d = await cadJson(base + '?q=' + encodeURIComponent(q) + '&limit=1'); const f = d.features && d.features[0]; if (f) return { insee: f.properties.citycode, ll: f.geometry.coordinates, label: f.properties.label }; } catch (e) { }
+    }
+    return null;
+  }
+  function cadRings(geom) {   // GeoJSON (Multi)Polygon -> anneaux [[x,y]…] (dernier point doublon retiré)
+    const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+    const out = []; polys.forEach(pl => pl.forEach(r => { const q = r.slice(); if (q.length > 1 && q[0][0] === q[q.length - 1][0] && q[0][1] === q[q.length - 1][1]) q.pop(); if (q.length >= 3) out.push(q); }));
+    return out;
+  }
+  async function loadCadastre(drp, auto) {
+    drp = drp || {};
+    const parcels = (drp.parcelles || []).filter(p => p && p.section && p.numero);
+    const q = cadAddress(drp);
+    if (!q && !parcels.length) { if (!auto) echo('⚠ CADASTRE — ni adresse ni parcelle dans la fiche du dossier.'); return false; }
+    echo('🗺 Cadastre : recherche de « ' + (q || 'parcelle ' + parcels.map(p => p.section + ' ' + p.numero).join(', ')) + ' »…');
+    try {
+      const geo = q ? await cadGeocode(q) : null;
+      const insee = geo && geo.insee;
+      if (!insee) { echo('⚠ Cadastre : commune introuvable pour cette adresse (vérifie la fiche de renseignement).'); return false; }
+      // 1) parcelles du projet (contour exact, WGS84) -> emprise de recherche
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const idus = [];
+      const grow = (lon, lat) => { if (lon < x0) x0 = lon; if (lon > x1) x1 = lon; if (lat < y0) y0 = lat; if (lat > y1) y1 = lat; };
+      for (const p of parcels) {
+        const num = String(p.numero).replace(/\D/g, '').padStart(4, '0'), sec = String(p.section).trim().toUpperCase().padStart(2, '0');
+        const pre = String(p.prefixe || '').replace(/\D/g, '');
+        let url = 'https://apicarto.ign.fr/api/cadastre/parcelle?code_insee=' + insee + '&section=' + encodeURIComponent(sec) + '&numero=' + num;
+        if (pre && +pre) url += '&com_abs=' + pre.padStart(3, '0');
+        try { const d = await cadJson(url); (d.features || []).forEach(f => { idus.push(f.properties.idu); cadRings(f.geometry).forEach(r => r.forEach(c => grow(c[0], c[1]))); }); } catch (e) { }
+      }
+      if (!idus.length) { if (!geo.ll) { echo('⚠ Cadastre : parcelle introuvable.'); return false; } grow(geo.ll[0], geo.ll[1]); echo('ℹ Parcelle de la fiche introuvable : cadastre centré sur l’adresse.'); }
+      const lat = (y0 + y1) / 2, pLat = CAD_PAD_M / 111320, pLon = CAD_PAD_M / (111320 * Math.cos(lat * Math.PI / 180));
+      const bbox = [y0 - pLat, x0 - pLon, y1 + pLat, x1 + pLon].map(v => v.toFixed(7)).join(',') + ',urn:ogc:def:crs:EPSG::4326';
+      const wfs = t => cadJson('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=CADASTRALPARCELS.PARCELLAIRE_EXPRESS:' + t + '&OUTPUTFORMAT=application/json&SRSNAME=EPSG:2154&COUNT=3000&BBOX=' + bbox);
+      const [par, bat, loc] = await Promise.all([wfs('parcelle'), wfs('batiment'), wfs('localisant').catch(() => ({ features: [] }))]);
+      // 2) origine = centre des parcelles du projet (Lambert 93, m) -> dessin en mm
+      const mine = (par.features || []).filter(f => idus.indexOf(f.properties.idu) >= 0);
+      let ox = 0, oy = 0; { let a = 1e12, b = 1e12, c = -1e12, d = -1e12; (mine.length ? mine : par.features || []).forEach(f => cadRings(f.geometry).forEach(r => r.forEach(q2 => { if (q2[0] < a) a = q2[0]; if (q2[0] > c) c = q2[0]; if (q2[1] < b) b = q2[1]; if (q2[1] > d) d = q2[1]; }))); ox = (a + c) / 2; oy = (b + d) / 2; }
+      const P = c => ({ x: (c[0] - ox) * 1000, y: (c[1] - oy) * 1000 });
+      const L = { par: 'CADASTRE - parcelles', mine: 'CADASTRE - parcelle du projet', bat: 'CADASTRE - bâtiments', fill: 'CADASTRE - aplats', num: 'CADASTRE - numéros' };
+      const ents = [];
+      (par.features || []).forEach(f => { const own = idus.indexOf(f.properties.idu) >= 0; cadRings(f.geometry).forEach(r => ents.push({ type: 'polyline', points: r.map(P), closed: true, layer: own ? L.mine : L.par, penMm: own ? 0.35 : 0.18, color: null })); });
+      (bat.features || []).forEach(f => {
+        const dur = !/l[ée]ger/i.test(f.properties.type || '');
+        cadRings(f.geometry).forEach(r => {
+          const pts = r.map(P);
+          ents.push({ type: 'hatch', points: pts, pattern: 'solid', color: dur ? '#ffcc33' : '#ffe599', opacity: 0.5, trueFill: true, spacingMm: 300, angleDeg: 45, layer: L.fill });
+          ents.push({ type: 'polyline', points: pts.map(q2 => ({ x: q2.x, y: q2.y })), closed: true, layer: L.bat, penMm: 0.18, color: null });
+        });
+      });
+      (loc.features || []).forEach(f => {
+        const c = f.geometry.type === 'MultiPoint' ? f.geometry.coordinates[0] : f.geometry.coordinates; if (!c) return;
+        const n = String(f.properties.numero || '').replace(/^0+/, ''); if (!n) return;
+        const tmp = { layers: scene.layers, entities: [] };
+        const t = G.addText(tmp, 0, 0, n, { hMm: 1000, color: null, layer: L.num, align: 'center', valign: 'middle' }); t.points = [P(c)]; ents.push(t);
+      });
+      if (!ents.length) { echo('⚠ Cadastre : aucune donnée reçue pour cette zone.'); return false; }
+      const lays = [{ name: L.par, color: '#4a4f5c' }, { name: L.mine, color: '#e5484d' }, { name: L.bat, color: '#3a3a3a' }, { name: L.fill, color: '#ffcc33' }, { name: L.num, color: '#4a4f5c' }];
+      placeDxfImport({ layers: lays, entities: ents }, 'Cadastre ' + (geo.label || ''), lays.map(l => l.name));
+      // Rangement : un groupe de calques « CADASTRE »
+      try { let g = layerGroups().find(x => x.name === 'CADASTRE'); if (!g) { g = { id: 'grp-cad', name: 'CADASTRE' }; layerGroups().push(g); }
+        scene.layers.forEach(l => { if (/^CADASTRE - /.test(l.name)) l.group = g.id; }); refreshLayers(); } catch (e) { }
+      scene.cadastre = { at: Date.now(), insee, idus, adresse: geo.label || q };
+      echo('🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments' + (idus.length ? ' — parcelle(s) du projet ' + idus.map(i => i.slice(-6)).join(', ') + ' en rouge' : '') + '. Copie-colle-le dans tes cases (calques « CADASTRE - … »).');
+      return true;
+    } catch (e) { echo('⚠ Cadastre indisponible (' + (e && e.message || e) + ') — réessaie plus tard avec la commande CADASTRE.'); return false; }
+  }
+  function cadastreCmd() {
+    if (lastDossierDrp) { loadCadastre(lastDossierDrp, false); return; }
+    qcPrompt('Adresse du chantier (et parcelles facultatives après « ; », ex. « 8 rue des Fleurs 33120 Arcachon ; AM 536, AM 537 »)', '', '8 rue des Fleurs 33120 Arcachon ; AM 536', v => {
+      const parts = String(v || '').split(';'), adr = (parts[0] || '').trim();
+      const parcelles = (parts[1] || '').split(',').map(x => x.trim().match(/^([0-9]{3}\s+)?([A-Za-z0-9]{1,2})\s*0*([0-9]{1,4})$/)).filter(Boolean).map(m => ({ prefixe: (m[1] || '').trim(), section: m[2], numero: m[3] }));
+      loadCadastre({ adresse_voie: adr, chantier_identique: true, parcelles }, false);
+    });
   }
   function placeDxfImport(res, label, layers) {
     setTimeout(() => { if (scene.rue) applyStreetName(true); }, 0);

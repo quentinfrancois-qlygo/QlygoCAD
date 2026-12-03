@@ -89,6 +89,13 @@
     const G0 = bridge.data(); if (!G0) { host.innerHTML = '<div class="pg-wait">Connexion à l’éditeur QlygoCAD…</div>'; return; }
     const M = G0.maison; if (M.rail == null) M.rail = 0.2; if (!M.faitage) M.faitage = 'x';
     const A = (G0.vol || (G0.vol = { annexes: [] })).annexes || (G0.vol.annexes = []);
+    A.forEach(a => {   // anciens volumes : « collé à » retrouvé d'après la position ; toit prolongé par défaut pour un garage bas sur le côté
+      const L = +M.L || 0, P = +M.P || 0, e = 0.03;
+      if (!a.attach) a.attach = Math.abs(+a.x + +a.w) < e ? 'g' : Math.abs(+a.x - L) < e ? 'd' : Math.abs(+a.y + +a.d) < e ? 'av' : Math.abs(+a.y - P) < e ? 'ar' : 'libre';
+      if (a.sousToit == null) a.sousToit = (M.faitage === 'y' ? (a.attach === 'av' || a.attach === 'ar') : (a.attach === 'g' || a.attach === 'd')) && +a.hf < +M.Hf;
+      ['x', 'y', 'w', 'd', 'he', 'hf'].forEach(k => { if (a[k] !== '' && a[k] != null && !isNaN(+a[k])) a[k] = Math.round(+a[k] * 100) / 100; });
+      const r = v => Math.round(v * 100) / 100; if (a.attach === 'g') a.x = r(-a.w); else if (a.attach === 'd') a.x = r(L); else if (a.attach === 'av') a.y = r(-a.d); else if (a.attach === 'ar') a.y = r(P);
+    });
     PG_VIEWS.forEach(([k]) => { const V = G0.vues[k] || (G0.vues[k] = { ite: true, menus: [], ext: [] }); V.menus = V.menus || []; V.ext = V.ext || []; });
     const vk = curView, V = G0.vues[vk], op = OPP[vk], mir = !!V.mirror && !G0.vues[op].mirror;
     const opt = (list, v) => list.map(o => '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
@@ -101,11 +108,20 @@
         '<label>' + (aile ? 'H. faîtage' : 'H. haute') + ' (m)<input type="number" step="0.05" data-x="hh" value="' + x.hh + '"></label>' +
         (aile ? '' : '<label>Toit<select data-x="toit">' + opt(EXT_ROOFS, x.toit) + '</select></label>') + '</div></div>';
     };
-    const annCard = (a, i) => '<div class="pg-card" data-ni="' + i + '"><div class="pg-cr"><input data-n="nom" value="' + esc(a.nom || '') + '" placeholder="Nom (garage, aile…)"><label class="pg-ck" title="décoché = volume NON isolé (garage…) : trait bleu vertical à la jonction"><input type="checkbox" data-n="ite"' + (a.ite !== false ? ' checked' : '') + '> isolé (ITE)</label><button data-a="deln" title="Retirer">✕</button></div>' +
-      '<div class="pg-cg"><label title="depuis l’angle avant-gauche de la maison, vers la droite (négatif = à gauche)">X (m)<input type="number" step="0.05" data-n="x" value="' + a.x + '"></label><label title="depuis la face avant de la maison, vers l’arrière (négatif = PLUS EN AVANT)">Y (m)<input type="number" step="0.05" data-n="y" value="' + a.y + '"></label>' +
-      '<label>Largeur (m)<input type="number" step="0.05" data-n="w" value="' + a.w + '"></label><label>Profondeur (m)<input type="number" step="0.05" data-n="d" value="' + a.d + '"></label>' +
-      '<label>H. égout (m)<input type="number" step="0.05" data-n="he" value="' + a.he + '"></label><label>H. faîtage (m)<input type="number" step="0.05" data-n="hf" value="' + a.hf + '"></label>' +
-      '<label>Toit<select data-n="toit">' + opt(ROOFS, a.toit || '2pans') + '</select></label><label>Faîtage<select data-n="faitage">' + opt(RIDGE, a.faitage || 'x') + '</select></label></div></div>';
+    const r2 = v => Math.round((+v || 0) * 100) / 100;
+    const ATT = [['g', 'au côté GAUCHE de la maison'], ['d', 'au côté DROIT de la maison'], ['av', 'DEVANT la maison (face avant)'], ['ar', 'DERRIÈRE la maison (face arrière)'], ['libre', 'position libre (X / Y)']];
+    const annCard = (a, i) => {
+      const at = a.attach || 'libre', side = at === 'g' || at === 'd', fld = (k, lbl, v, tip) => '<label' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + lbl + '<input type="number" step="0.05" data-n="' + k + '" value="' + r2(v) + '"></label>';
+      return '<div class="pg-card pg-vcard" data-ni="' + i + '"><div class="pg-cr"><input data-n="nom" value="' + esc(a.nom || '') + '" placeholder="Nom (garage, véranda…)"><label class="pg-ck" title="décoché = volume NON isolé (garage…) : trait bleu vertical à la jonction"><input type="checkbox" data-n="ite"' + (a.ite !== false ? ' checked' : '') + '> isolé (ITE)</label><button data-a="deln" title="Retirer">✕</button></div>' +
+        '<div class="pg-cg"><label class="pg-span">Collé<select data-n="attach">' + opt(ATT, at) + '</select></label>' +
+        fld('w', side ? 'Largeur (le long de la face avant, m)' : at === 'libre' ? 'Largeur (m)' : 'Largeur (m)', a.w) + fld('d', side ? 'Profondeur (vers l’arrière, m)' : at === 'libre' ? 'Profondeur (m)' : 'Avancée / profondeur (m)', a.d) +
+        (side ? fld('av', 'Dépasse DEVANT la face avant de (m)', -(+a.y || 0), '0 = au même nu que la face avant ; 1 = 1 m plus en avant ; négatif = en retrait') :
+          at === 'av' || at === 'ar' ? fld('x', 'Depuis le bord gauche de la maison (m)', a.x, 'distance entre le bord gauche de la maison et le bord gauche du volume') :
+          fld('x', 'X (m)', a.x, 'depuis l’angle avant-gauche de la maison, vers la droite (négatif = à gauche)') + fld('y', 'Y (m)', a.y, 'depuis la face avant de la maison, vers l’arrière (négatif = plus en avant)')) +
+        fld('he', 'H. égout (m)', a.he) + fld('hf', 'H. faîtage (m)', a.hf) +
+        '<label>Toit<select data-n="toit">' + opt(ROOFS, a.toit || '2pans') + '</select></label><label>Faîtage<select data-n="faitage">' + opt(RIDGE, a.faitage || 'x') + '</select></label>' +
+        '<label class="pg-ck pg-span" title="le toit de la maison continue au-dessus du volume (jusqu’à son faîtage) ; son pignon reste devant"><input type="checkbox" data-n="sousToit"' + (a.sousToit ? ' checked' : '') + '> toit de la maison prolongé au-dessus</label></div></div>';
+    };
     const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td class="pg-ref">' + esc(m.ref || ('M' + (i + 1))) + '</td><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' +
       '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td><input type="number" step="0.05" data-m="h" value="' + m.h + '"></td>' +
       '<td>' + (m.type === 'fenetre' || m.type === 'pf' ? '<select data-m="vt">' + opt(VT, m.vt == null ? '' : String(m.vt)) + '</select>' : '<span class="pg-mut">1</span>') + '</td><td><input type="number" step="0.05" data-m="all" value="' + m.all + '"></td>' +
@@ -156,9 +172,14 @@
     });
     q('details.pg-rep').forEach(d => d.addEventListener('toggle', () => { if (G0.rep) G0.rep.open = d.open; }));
     on('[data-a="masse"]', () => bridge.masse && bridge.masse());
-    on('[data-a="addn"]', () => { const L = +M.L || 10; A.push({ nom: 'Garage', x: -3, y: -1, w: 3, d: 6, he: 2.5, hf: 3.5, toit: '2pans', faitage: 'y', ite: false }); if (A.length > 1) A[A.length - 1].x = L; chg(true); });
+    on('[data-a="addn"]', () => { const L = +M.L || 10, right = A.some(a => a.attach === 'g'); A.push({ nom: 'Garage', attach: right ? 'd' : 'g', x: right ? L : -3, y: 0, w: 3, d: Math.min(6, +M.P || 6), he: 2.5, hf: 3.5, toit: '2pans', faitage: 'y', ite: false, sousToit: M.faitage !== 'y' }); chg(true); });
     on('[data-a="deln"]', el => { A.splice(+el.closest('[data-ni]').dataset.ni, 1); chg(true); });
-    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; if (k === 'ite') { a.ite = el.checked; chg(true); return; } if (k === 'nom' || k === 'toit' || k === 'faitage') a[k] = el.value; else a[k] = isNaN(val(el)) ? 0 : val(el); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => { upd(); chg(true); }); });
+    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; if (k === 'ite' || k === 'sousToit') { a[k] = el.checked; chg(true); return; }
+        if (k === 'attach') { a.attach = el.value; if (a.attach === 'g' || a.attach === 'd') { a.y = 0; a.x = a.attach === 'g' ? -a.w : +M.L || 0; } else if (a.attach === 'av' || a.attach === 'ar') { a.x = 0; a.y = a.attach === 'av' ? -a.d : +M.P || 0; } chg(true); return; }
+        const v = isNaN(val(el)) ? 0 : val(el);
+        if (k === 'nom' || k === 'toit' || k === 'faitage') a[k] = el.value; else if (k === 'av') a.y = -v; else a[k] = v;
+        if (k === 'w' && a.attach === 'g') a.x = -v; if (k === 'd' && a.attach === 'av') a.y = -v;
+        chg(k === 'toit' || k === 'faitage'); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => { upd(); chg(true); }); });
     on('[data-a="detach"]', () => bridge.detach && bridge.detach());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
     on('[data-a="mir"]', () => { V.mirror = !mir; if (V.mirror) G0.vues[op].mirror = false; chg(true); });

@@ -1990,7 +1990,7 @@
       ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; menuiseries et ITE restent propres à chaque vue (ex. ITE sur le pignon gauche mais pas sur le droit). Re-clic = annuler'],
       ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » s’affiche en haut de la page. Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé »'],
       ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
-      ['🧱 Volumes — plan masse (Création de plans)', 'Une maison = des volumes RECTANGULAIRES vus de dessus : la Maison (longueur le long de la face avant × profondeur, faîtage parallèle ou perpendiculaire) + les volumes accolés (garage, aile en L, véranda…) avec X / Y depuis l’angle avant-gauche de la maison (Y négatif = plus en avant), largeur, profondeur, hauteurs, toit, « isolé (ITE) ». Les 4 vues sont dessinées à partir d’eux (un volume devant cache ce qui est derrière). Croquis vu de dessus pour vérifier'],
+      ['🧱 Volumes — plan masse (Création de plans)', 'La maison telle qu’elle est sur le plan masse : la Maison (longueur le long de la face avant × profondeur, faîtage parallèle ou perpendiculaire) + ce qui y est collé (garage, véranda, aile…) : « Collé au côté gauche / droit » (+ de combien il dépasse DEVANT la face avant), « devant » / « derrière » (+ distance depuis le bord gauche de la maison) ou position libre X / Y ; largeur, profondeur, hauteurs, toit, « isolé (ITE) », « toit de la maison prolongé au-dessus » (le toit continue au-dessus du garage jusqu’à son faîtage, son pignon reste devant). Les 4 vues sont dessinées à partir d’eux (un volume devant cache ce qui est derrière). Croquis vu de dessus pour vérifier'],
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
       ['Vantaux (tableau des menuiseries)', 'Fenêtre / porte-fenêtre : auto (le plus proche en taille) ou 1, 2, 3, 4 vantaux — la bibliothèque prend la menuiserie de ce nombre de vantaux la plus proche en taille. Porte de garage : à ajouter soi-même (« ＋ Porte de garage »), posée sur le garage à sa position'],
@@ -6599,14 +6599,15 @@
     const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed, _occl: !!occl }); if (occl) it.polys.push(pts); };
     const Hh = (it, pts) => it.hatches.push({ pts, lay: 'toit' });
     // ---- volume « façade » (côté gouttière) ou « pignon » posé en [x0, x0+w] ----
-    function facadeVol(it, x0, w, he, hf, tt, hatch, dep) {
+    function facadeVol(it, x0, w, he, hf, tt, hatch, dep, el, er) {   // el / er : toit PROLONGÉ à gauche / à droite (au-dessus d'un garage…)
       L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0, he]], 'murs', true, true);
-      if (tt === 'plat') { L(it, [[x0 - 100, he], [x0 + w + 100, he], [x0 + w + 100, he + Math.max(T, 400)], [x0 - 100, he + Math.max(T, 400)]], 'toit', true, true); return { hl: he, hr: he }; }
-      const g = [[x0 - D, he], [x0 + w + D, he], [x0 + w + D, he + T], [x0 - D, he + T]]; L(it, g, 'toit', true, true);   // gouttière PLATE
+      el = el || 0; er = er || 0; const ra = x0 - el, rw = w + el + er;   // le toit couvre [ra, ra + rw] (+ débord)
+      if (tt === 'plat') { L(it, [[ra - 100, he], [ra + rw + 100, he], [ra + rw + 100, he + Math.max(T, 400)], [ra - 100, he + Math.max(T, 400)]], 'toit', true, true); return { hl: he, hr: he }; }
+      const g = [[ra - D, he], [ra + rw + D, he], [ra + rw + D, he + T], [ra - D, he + T]]; L(it, g, 'toit', true, true);   // gouttière PLATE
       const y0 = he + T; if (hf <= y0) return { hl: he, hr: he };
       let roof;
-      if (tt === '4pans') { const Pd = Math.max(500, dep || k(M.P)), ins = Math.min(Pd / 2 + D, (w + 2 * D) / 2); roof = (ins >= (w + 2 * D) / 2 - 1) ? [[x0 - D, y0], [x0 + w + D, y0], [x0 + w / 2, hf]] : [[x0 - D, y0], [x0 + w + D, y0], [x0 + w + D - ins, hf], [x0 - D + ins, hf]]; }
-      else roof = [[x0 - D, y0], [x0 + w + D, y0], [x0 + w + D, hf], [x0 - D, hf]];
+      if (tt === '4pans') { const Pd = Math.max(500, dep || k(M.P)), ins = Math.min(Pd / 2 + D, (rw + 2 * D) / 2); roof = (ins >= (rw + 2 * D) / 2 - 1) ? [[ra - D, y0], [ra + rw + D, y0], [ra + rw / 2, hf]] : [[ra - D, y0], [ra + rw + D, y0], [ra + rw + D - ins, hf], [ra - D + ins, hf]]; }
+      else roof = [[ra - D, y0], [ra + rw + D, y0], [ra + rw + D, hf], [ra - D, hf]];
       L(it, roof, 'toit', true, true); if (hatch) Hh(it, roof);   // hachure AU-DESSUS de la gouttière
       return { hl: he, hr: he };
     }
@@ -6641,14 +6642,22 @@
       : vk === 'pignon-g' ? { u0: Y1 - b.y - b.d, w: b.d, dep: b.x - X0, size: b.w, gut: b.ridge === 'y', low: b.ridge === 'y' ? 'gut' : false }
       : { u0: b.y - Y0, w: b.d, dep: X1 - b.x - b.w, size: b.w, gut: b.ridge === 'y', low: b.ridge === 'y' ? 'high' : true };
     const mp = pj(boxes[0]), sh = Math.min(...boxes.map(b => pj(b).u0)), W = mp.w, m0 = mp.u0 - sh, faces = [];   // origine de la vue = bord GAUCHE de toute la façade ; m0 = bord gauche du corps principal
-    const main = mk(1); let hl = He, hr = He;
+    // un volume AU MÊME NU que la maison passe derrière son toit (débord) : la maison gagne d'un cheveu
+    const main = mk(1 + 1e-9); let hl = He, hr = He;
+    // toit de la maison PROLONGÉ au-dessus des volumes accolés cochés « sous le toit de la maison » (vu côté gouttière)
+    const ext = { l: 0, r: 0 }, mb = boxes[0];
+    boxes.slice(1).forEach(b => { if (!b.sousToit) return; const len = b.ridge === mb.ridge ? 1 : 0.5;   // faîtage croisé : jusqu'au faîtage du garage
+      if (mb.ridge === 'x') { if (Math.abs(b.x + b.w - mb.x) < 30) ext.g = Math.max(ext.g || 0, b.w * len); else if (Math.abs(b.x - mb.x - mb.w) < 30) ext.d = Math.max(ext.d || 0, b.w * len); }
+      else { if (Math.abs(b.y + b.d - mb.y) < 30) ext.av = Math.max(ext.av || 0, b.d * len); else if (Math.abs(b.y - mb.y - mb.d) < 30) ext.ar = Math.max(ext.ar || 0, b.d * len); } });
+    if (mb.ridge === 'x') { if (vk === 'avant') { ext.l = ext.g || 0; ext.r = ext.d || 0; } else if (vk === 'arriere') { ext.l = ext.d || 0; ext.r = ext.g || 0; } }
+    else { if (vk === 'pignon-g') { ext.l = ext.ar || 0; ext.r = ext.av || 0; } else if (vk === 'pignon-d') { ext.l = ext.av || 0; ext.r = ext.ar || 0; } }
     boxes.forEach((b, bi) => {
       const p = pj(b), u0 = p.u0 - sh, it = bi === 0 ? main : mk(1 + (mp.dep - p.dep) / 1e6), tt = b.toit;
       let h;
       if (p.gut && tt === '1pan' && p.low === 'high') {   // monopente vue du côté HAUT : mur jusqu'en haut + rive
         L(it, [[u0, 0], [u0 + p.w, 0], [u0 + p.w, b.hf], [u0, b.hf]], 'murs', true, true);
         L(it, [[u0 - D, b.hf], [u0 + p.w + D, b.hf], [u0 + p.w + D, b.hf + T], [u0 - D, b.hf + T]], 'toit', true, true); h = { hl: b.hf, hr: b.hf };
-      } else if (p.gut) h = facadeVol(it, u0, p.w, b.he, b.hf, tt === '1pan' ? '2pans' : tt, true, p.size);
+      } else if (p.gut) h = facadeVol(it, u0, p.w, b.he, b.hf, tt === '1pan' ? '2pans' : tt, true, p.size, bi === 0 ? ext.l : 0, bi === 0 ? ext.r : 0);
       else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null);
       if (bi === 0) { hl = h.hl; hr = h.hr; }
       faces.push({ b, u0, u1: u0 + p.w, dep: p.dep, it });
@@ -6715,11 +6724,17 @@
     }
     return { items, main, W, m0, xmin, xmax, dimL, dimR, Hs, faces };
   }
+  // Volume « collé à » un côté de la maison : position recalculée (côté gauche : x = -largeur ; devant : y = -profondeur…)
+  function pgAttach(a, M) {
+    const r = v => Math.round(v * 100) / 100;
+    if (a.attach === 'g') a.x = r(-(+a.w)); else if (a.attach === 'd') a.x = r(+M.L); else if (a.attach === 'av') a.y = r(-(+a.d)); else if (a.attach === 'ar') a.y = r(+M.P);
+    return a;
+  }
   // Volumes de la maison (mm) : corps principal (Maison) + annexes (page « Volumes » ou lecture du plan masse).
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
     const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true }];
-    ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; const he = Math.max(500, k(a.he || M.He)); out.push({ x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai }); });
+    ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M); const he = Math.max(500, k(a.he || M.He)); out.push({ sousToit: !!a.sousToit, x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai }); });
     return out;
   }
   // ---- outils de « traits cachés » ----
@@ -7010,7 +7025,8 @@
     M.L = m.w; M.P = m.d; M.faitage = m.w >= m.d ? 'x' : 'y';
     const old = (G0.vol && G0.vol.annexes) || [];
     G0.vol = { annexes: R0.slice(1).map((r, i) => { const small = r.w * r.d < 0.45 * m.w * m.d, o0 = old[i] || {}, o = /^Volume déduit/.test(o0.nom || '') ? {} : o0;
-      return { nom: o.nom || (small ? 'Garage / annexe ' + (i + 1) : 'Aile ' + (i + 1)), x: r.x, y: r.y, w: r.w, d: r.d, he: o.he || (small ? Math.min(+M.He || 2.5, 2.5) : M.He), hf: o.hf || (small ? Math.min(+M.Hf || 3.5, 3.6) : M.Hf), toit: o.toit || '2pans', faitage: r.w >= r.d ? 'x' : 'y', ite: o.ite != null ? o.ite : !small }; }), src, at: Date.now() };
+      const att = Math.abs(r.x + r.w) < 0.03 ? 'g' : Math.abs(r.x - m.w) < 0.03 ? 'd' : Math.abs(r.y + r.d) < 0.03 ? 'av' : Math.abs(r.y - m.d) < 0.03 ? 'ar' : 'libre', side = M.faitage === 'y' ? (att === 'av' || att === 'ar') : (att === 'g' || att === 'd');
+      return { nom: o.nom || (small ? 'Garage / annexe ' + (i + 1) : 'Aile ' + (i + 1)), attach: att, sousToit: o.sousToit != null ? o.sousToit : small && side, x: r.x, y: r.y, w: r.w, d: r.d, he: o.he || (small ? Math.min(+M.He || 2.5, 2.5) : M.He), hf: o.hf || (small ? Math.min(+M.Hf || 3.5, 3.6) : M.Hf), toit: o.toit || '2pans', faitage: r.w >= r.d ? 'x' : 'y', ite: o.ite != null ? o.ite : !small }; }), src, at: Date.now() };
     const X0 = Math.min(...R0.map(r => r.x)), X1 = Math.max(...R0.map(r => r.x + r.w)), Y0 = Math.min(...R0.map(r => r.y)), Y1 = Math.max(...R0.map(r => r.y + r.d));
     const fm = v => fmtM(v * 1000);
     const msg = ('📐 Plan masse lu : maison ' + fm(m.w) + ' × ' + fm(m.d) + ' m' + (R0.length > 1 ? ' + ' + (R0.length - 1) + ' volume(s) accolé(s) : ' + R0.slice(1).map(r => fm(r.w) + ' × ' + fm(r.d)).join(', ') : '') + ' · face avant totale ' + fm(X1 - X0) + ' m · pignons ' + fm(Y1 - Y0) + ' m — vérifie les hauteurs dans « Volumes ».');
@@ -7297,9 +7313,10 @@
     const w = k => mp[k] && mp[k].w ? mp[k].w / 100 : null, Wa = w('avant'), Wr = w('arriere'), Pg = w('pignon-g'), Pd = w('pignon-d');
     if (!Wa || !Wr || !Pg || !Pd) return false;
     const dW = Math.abs(Wa - Wr), dP = Math.abs(Pg - Pd); if (dW < 0.1 || dP < 0.1) return false;
-    const L = Math.min(Wa, Wr), P = Math.min(Pg, Pd), left = Pg > Pd, front = Wa < Wr, small = dW * (P + dP) < 0.45 * L * P;
+    const L = Math.round(Math.min(Wa, Wr) * 100) / 100, P = Math.round(Math.min(Pg, Pd) * 100) / 100, left = Pg > Pd, front = Wa < Wr, small = dW * (P + dP) < 0.45 * L * P;
     M.L = L; M.P = P;
-    G0.vol = { annexes: [{ nom: 'Volume déduit (garage / véranda ?)', x: left ? -dW : L, y: front ? -dP : 0, w: Math.round(dW * 100) / 100, d: Math.round((P + dP) * 100) / 100, he: small ? Math.min(+M.He || 2.5, 2.5) : M.He, hf: small ? Math.min(+M.Hf || 3.6, 3.6) : M.Hf, toit: '2pans', faitage: dW >= P + dP ? 'x' : 'y', ite: true }], src: 'cotes du repérage', at: Date.now() };
+    const r2 = v => Math.round(v * 100) / 100;
+    G0.vol = { annexes: [{ nom: 'Volume déduit (garage / véranda ?)', attach: left ? 'g' : 'd', sousToit: true, x: r2(left ? -dW : L), y: r2(front ? -dP : 0), w: r2(dW), d: r2(P + dP), he: small ? Math.min(+M.He || 2.5, 2.5) : M.He, hf: small ? Math.min(+M.Hf || 3.6, 3.6) : M.Hf, toit: '2pans', faitage: dW >= P + dP ? 'x' : 'y', ite: true }], src: 'cotes du repérage', at: Date.now() };
     notes.push('Cotes différentes (face avant ' + fm(Wa) + ' / arrière ' + fm(Wr) + ' m, pignons ' + fm(Pg) + ' / ' + fm(Pd) + ' m) : volume accolé DÉDUIT de ' + fm(dW) + ' m à ' + (left ? 'gauche' : 'droite') + ', ' + (front ? 'avancé' : 'en retrait') + ' de ' + fm(dP) + ' m — profondeur et hauteurs supposées : vérifie avec « 📐 Lire le plan masse »');
     return true;
   }

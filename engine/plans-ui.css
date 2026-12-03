@@ -73,3 +73,5 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-cr .pg-ck{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);white-space:nowrap}
 .pg-cr input[data-n="nom"]{flex:1;min-width:0}
 .pg-mut{color:var(--muted);font-size:11px;padding-left:6px}
+.pg-ctl{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:8px 10px;margin:0 0 8px;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.pg-ctl .ok{color:#4ade80}.pg-ctl .ko{color:#f59e0b;font-weight:600}

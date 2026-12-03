@@ -19,6 +19,31 @@
   const VT = [['', 'auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];   // nombre de vantaux (fenêtre, porte-fenêtre)
   const ROOFS = [['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']];
   const RIDGE = [['x', 'parallèle à la face avant'], ['y', 'vers l’arrière (pignon sur la face avant)']];
+  // ---- géométrie commune (m) : volumes vus de chaque façade + correspondance avec une cote du repérage ----
+  function boxesOf(M, A) { return [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, main: true, nom: 'Maison' }].concat((A || []).filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)) }))); }
+  function facesOf(B, vk) {   // faces vues depuis la façade vk : u de gauche à droite (0 = bord gauche de toute la façade), dep = recul
+    const X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
+    const F = B.map(b => vk === 'avant' ? { u0: b.x, w: b.w, dep: b.y - Y0, b } : vk === 'arriere' ? { u0: X1 - b.x - b.w, w: b.w, dep: Y1 - b.y - b.d, b } : vk === 'pignon-g' ? { u0: Y1 - b.y - b.d, w: b.d, dep: b.x - X0, b } : { u0: b.y - Y0, w: b.d, dep: X1 - b.x - b.w, b });
+    const sh = Math.min(...F.map(f => f.u0)); F.forEach(f => { f.u0 -= sh; f.u1 = f.u0 + f.w; });
+    return F.sort((a, b) => a.u0 - b.u0);
+  }
+  function runMatch(F, want, flush) {   // face (ou suite de faces collées ; flush = au même nu, un vrai mur continu) dont la largeur est la plus proche de want
+    let best = null, bd = Infinity;
+    for (let i = 0; i < F.length; i++) { let u1 = F[i].u1; for (let j = i; j < F.length; j++) { if (j > i) { if (F[j].u0 > u1 + want * 0.002 + 0.03 || (flush && Math.abs(F[j].dep - F[i].dep) > want * 0.004 + 0.05)) break; u1 = Math.max(u1, F[j].u1); } const d = Math.abs(u1 - F[i].u0 - want); if (d < bd) { bd = d; best = { u0: F[i].u0, u1 }; } } }
+    return best ? Object.assign(best, { err: bd, ok: bd <= Math.max(0.3, want * 0.08) }) : null;
+  }
+  // Contrôle « repérage <-> volumes » : chaque cote de largeur du repérage doit correspondre à une partie de la façade
+  function checkRep(G0) {
+    const mp = G0.rep && G0.rep.map; if (!mp) return [];
+    const B = boxesOf(G0.maison, (G0.vol || {}).annexes), f = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+    return PG_VIEWS.filter(([k]) => mp[k] && mp[k].w).map(([k, n]) => {
+      const want = mp[k].w / 100, F = facesOf(B, k), tot = Math.max(...F.map(x => x.u1)), m = runMatch(F, want);
+      if (!m || !m.ok) return { k, ok: false, t: n + ' : repérage ' + f(want) + ' m ≠ volumes ' + f(tot) + ' m — écart de ' + f(Math.abs(tot - want)) + ' m : quelque chose n’est pas pris en compte (garage, véranda, aile…) → 📐 Lire le plan masse ou ajoute / corrige un volume' };
+      if (Math.abs(tot - want) <= Math.max(0.3, want * 0.08)) return { k, ok: true, t: n + ' : repérage ' + f(want) + ' m = toute la façade (' + f(tot) + ' m)' };
+      const out = F.filter(x => x.u1 <= m.u0 + 0.05 || x.u0 >= m.u1 - 0.05).map(x => x.b.nom);
+      return { k, ok: true, t: n + ' : repérage ' + f(want) + ' m = la partie de ' + f(m.u0) + ' à ' + f(m.u1) + ' m — façade totale ' + f(tot) + ' m' + (out.length ? ' (avec ' + [...new Set(out)].join(', ') + ')' : '') };
+    });
+  }
   // Croquis VU DE DESSUS des volumes (face avant en bas) : pour vérifier la lecture du plan masse d'un coup d'œil.
   function sketch(M, A) {
     const B = [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, nom: 'Maison', ite: true }].concat(A.filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)), ite: a.ite !== false })));
@@ -102,9 +127,10 @@
       '<label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt(ROOFS, M.toit) + '</select></div></label>' +
       '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>' +
       '</div></section>' +
-      '<section class="pg-s"><h3>🧱 Volumes — plan masse <small>une maison = des volumes RECTANGULAIRES : la Maison ci-dessus + les volumes accolés (garage, aile en L, véranda…). Les 4 vues sont dessinées à partir d’eux.</small></h3>' +
+      '<section class="pg-s"><h3>🧱 Volumes — plan masse <small>la maison telle qu’elle est sur le plan masse : le corps principal + tout ce qui y est accolé (garage, véranda, aile…). Si les cotes des façades ne collent pas entre elles (ex. avant 5 m, arrière 10 m), c’est qu’il manque un de ces volumes. Les 4 vues sont dessinées à partir d’eux.</small></h3>' +
       '<div class="pg-vol">' + sketch(M, A) + '<div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') +
       '<div class="pg-note">Bord bleu = isolé, orange = non isolé. X / Y : depuis l’angle avant-gauche de la maison (Y négatif = plus en avant, ex. garage avancé).' + (G0.vol.src ? ' Lu sur le ' + esc(G0.vol.src) + ' — vérifie les hauteurs.' : '') + '</div></div></div>' +
+      (G0.rep && G0.rep.map ? '<div class="pg-ctl"><b>📏 Contrôle des cotes du repérage</b>' + checkRep(G0).map(c => '<div class="' + (c.ok ? 'ok' : 'ko') + '">' + (c.ok ? '✓ ' : '⚠ ') + esc(c.t) + '</div>').join('') + '</div>' : '') +
       '<div class="pg-cards">' + A.map(annCard).join('') + '<button data-a="addn" class="pg-add pg-addc">＋ Ajouter un volume (garage, aile…)</button></div></section>' +
       '<section class="pg-s"><h3>➕ Extensions propres à cette vue — ' + vName(vk) + ' <small>véranda, auvent… vus seulement sur cette face (pour un garage ou une aile, mieux : un volume ci-dessus, il apparaît sur toutes les vues)</small></h3>' +
       (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
@@ -149,5 +175,5 @@
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
   }
-  root.QCAD_PLANS_UI = { render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI };
+  root.QCAD_PLANS_UI = { render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -61,3 +61,8 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-tab button{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:4px 9px}
 .pg-addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .pg-addrow .pg-add{width:auto;flex:1;min-width:160px}
+.pg-rep{margin:10px 0 4px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.45);border-radius:8px;padding:8px 12px}
+.pg-rep summary{cursor:pointer;font-weight:700;color:#7fb0ff}
+.pg-rep ul{margin:6px 0 2px;padding-left:20px;line-height:1.55;color:var(--text)}
+.pg-tab td.pg-ref{font-weight:700;color:var(--primary);white-space:nowrap}
+.pg-head button.pg-warn{border-color:#E53E3E;color:#ff8a8a}

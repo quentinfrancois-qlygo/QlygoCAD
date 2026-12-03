@@ -33,6 +33,7 @@
     data: () => data,
     change: () => { clearTimeout(timer); timer = setTimeout(() => send({ t: 'update', data }), 120); },
     focus: () => send({ t: 'focus' }),
+    importRep: () => send({ t: 'import' }),
     notes: tab => notes[tab] || [],
     preview: m => new Promise(res => { const rid = 'p' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'preview', rid, m }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 2000); }),
     close: () => { send({ t: 'bye' }); window.close(); }

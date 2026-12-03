@@ -59,39 +59,51 @@
         '<label>' + (aile ? 'H. faîtage' : 'H. haute') + ' (m)<input type="number" step="0.05" data-x="hh" value="' + x.hh + '"></label>' +
         (aile ? '' : '<label>Toit<select data-x="toit">' + opt(EXT_ROOFS, x.toit) + '</select></label>') + '</div></div>';
     };
-    const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' +
+    const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td class="pg-ref">' + esc(m.ref || ('M' + (i + 1))) + '</td><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' +
       '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td><input type="number" step="0.05" data-m="h" value="' + m.h + '"></td><td><input type="number" step="0.05" data-m="all" value="' + m.all + '"></td>' +
       '<td><input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto"></td>' +
       '<td><select data-m="vol">' + opt(VOL, m.vol) + '</select></td><td><select data-m="volA">' + opt(VOL, m.volA || m.vol) + '</select></td>' +
       '<td class="pg-lib" data-mlib="' + vk + '|' + i + '"></td><td><button data-a="delm" title="Retirer">✕</button></td></tr>';
-    const [nl, nr] = NEI[vk], isoOf = k => { const W0 = G0.vues[k]; return (W0.mirror && !G0.vues[OPP[k]].mirror) ? !!G0.vues[OPP[k]].ite : !!W0.ite; };
+    const [nl, nr] = NEI[vk], isoOf = k => !!G0.vues[k].ite;
     host.innerHTML =
       '<div class="pg-head"><b>🏗 Création de plans</b><span class="pg-sub">tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » (rangée AVANT + rangée APRÈS)</span><span style="flex:1"></span>' +
+      (bridge.importRep ? '<button data-a="rep" title="Reprendre les cotes, menuiseries et l’ITE du repérage travaux du dossier QLYGO (remplace les largeurs, menuiseries et ITE ; garde les extensions)">📥 Repérage travaux</button>' : '') +
       '<button data-a="see" title="Centrer la vue de l’éditeur sur les façades">🎯 Voir les plans</button>' + (bridge.detach ? '<button data-a="detach" title="Ouvrir dans une fenêtre séparée (2e écran)">↗ Fenêtre séparée</button>' : '') + '<button data-a="x" title="Fermer">✕</button></div>' +
       '<div class="pg-tabs">' + PG_VIEWS.map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === vk ? 'on' : '') + '">' + n + (G0.vues[k].mirror && !G0.vues[OPP[k]].mirror ? ' <small>⇄</small>' : '') + '</button>').join('') +
-      '<span style="flex:1"></span><button data-a="mir" class="pg-mirb' + (mir ? ' on' : '') + '" title="Cette vue reprend en MIROIR les extensions et l’ITE de ' + esc(vName(op)) + ' (les menuiseries restent propres à chaque vue). Re-clic = annuler.">⇄ Miroir de ' + vName(op) + (mir ? ' ✓' : '') + '</button></div>' +
+      '<span style="flex:1"></span><button data-a="mir" class="pg-mirb' + (mir ? ' on' : '') + '" title="Cette vue reprend en MIROIR les extensions de ' + esc(vName(op)) + ' (menuiseries et ITE restent propres à chaque vue). Re-clic = annuler.">⇄ Miroir de ' + vName(op) + (mir ? ' ✓' : '') + '</button></div>' +
       '<div class="pg-scroll">' +
+      (G0.rep && (G0.rep.notes || []).length ? '<details class="pg-rep"' + (G0.rep.open === false ? '' : ' open') + '><summary>📥 Repris du repérage travaux du dossier ' + esc(G0.rep.numero) + ' — à vérifier</summary><ul>' + G0.rep.notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>' : '') +
       '<section class="pg-s"><h3>🏠 Maison <small>commun aux 4 vues</small></h3><div class="pg-fields">' +
       num('L', 'Longueur — Face avant / arrière') + num('P', 'Largeur — Pignons') + num('He', 'Hauteur à l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Hauteur au faîtage', 'du sol au sommet du toit') +
-      num('D', 'Débord de toit') + num('T', 'Hauteur de gouttière', 'bande plate sous le toit') + num('Hs', 'Soubassement', '0 = aucun') +
+      num('D', 'Débord de toit') + num('T', 'Hauteur de gouttière', 'bande plate sous le toit') + num('Hs', 'Soubassement (sous le niveau 0)', 'hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') +
       '<label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt([['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']], M.toit) + '</select></div></label>' +
       '</div></section>' +
+      '<section class="pg-s"><h3>📏 ' + vName(vk) + ' <small>largeur propre à cette vue si la maison est irrégulière (vide = celle de la maison)</small></h3><div class="pg-fields"><label class="pg-f"><span>Largeur de cette vue</span><div><input type="number" step="0.05" min="0" data-vw="1" value="' + (+V.W > 0 ? V.W : '') + '" placeholder="' + (vk.indexOf('pignon') === 0 ? M.P : M.L) + '"><em>m</em></div></label></div></section>' +
       '<section class="pg-s"><h3>➕ Extensions — ' + vName(vk) + ' <small>accolée sur le côté (derrière le débord du toit) ou aile en L devant la vue (on voit son pignon ou sa façade)</small></h3>' +
       (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
         : '<div class="pg-cards">' + V.ext.map(extCard).join('') + '<button data-a="adde" class="pg-add pg-addc">＋ Ajouter une extension</button></div>') + '</section>' +
       '<section class="pg-s"><h3>🪟 Menuiseries — ' + vName(vk) + ' <small>survole une ligne pour voir la menuiserie de la bibliothèque · Position = du bord gauche du mur (vide = réparti) · sur le plan : glisser la menuiserie = gauche / droite, Maj = haut / bas</small></h3>' +
-      '<table class="pg-tab"><thead><tr><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th>Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
+      '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
       V.menus.map(menuRow).join('') + '</tbody></table>' +
       '<div class="pg-addrow">' + Object.keys(FAC_TYPES).map(t => '<button data-a="addm" data-t="' + t + '" class="pg-add">＋ ' + FAC_TYPES[t] + '</button>').join('') + '</div></section>' +
       '<section class="pg-s"><h3>🟦 Isolation (ITE) — rangée APRÈS <small>pas d’ITE sur le toit : trait à la hauteur du rail de départ, trait à gauche / à droite seulement si la vue VOISINE de ce côté est isolée ; il s’arrête sous le toit</small></h3>' +
       '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant)') + '</div>' +
-      (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : ' + (G0.vues[op].ite ? 'isolée' : 'non isolée') + '.</div>' : '<label class="pg-chk"><input type="checkbox" data-ite="1"' + (V.ite ? ' checked' : '') + '> ITE sur ' + vName(vk) + '</label>') +
+      '<label class="pg-chk"><input type="checkbox" data-ite="1"' + (V.ite ? ' checked' : '') + '> ITE sur ' + vName(vk) + (mir ? ' <small>(propre à cette vue, même en miroir)</small>' : '') + '</label>' +
+      (V.ite ? '<div class="pg-fields"><label class="pg-f" title="ITE partielle (ex. garage non isolé) : début de l’isolant depuis le bord gauche du mur ; vide = depuis le bord"><span>ITE de <i>ⓘ</i></span><div><input type="number" step="0.05" data-iv="iteA" value="' + (V.iteA == null ? '' : V.iteA) + '" placeholder="bord"><em>m</em></div></label><label class="pg-f" title="fin de l’isolant depuis le bord gauche du mur ; vide = jusqu’au bord droit"><span>à <i>ⓘ</i></span><div><input type="number" step="0.05" data-iv="iteB" value="' + (V.iteB == null ? '' : V.iteB) + '" placeholder="bord"><em>m</em></div></label></div>' : '') +
       '<div class="pg-note">À gauche : ' + vName(nl) + ' (' + (isoOf(nl) ? 'isolée → trait' : 'non isolée → pas de trait') + ') · à droite : ' + vName(nr) + ' (' + (isoOf(nr) ? 'isolée → trait' : 'non isolée → pas de trait') + ')</div>' +
       '</section></div>';
     const q = sel => host.querySelectorAll(sel), on = (sel, fn) => q(sel).forEach(el => el.onclick = () => fn(el));
     const chg = re => { if (re) { const sc = host.querySelector('.pg-scroll'), top = sc ? sc.scrollTop : 0; render(host, bridge); const sc2 = host.querySelector('.pg-scroll'); if (sc2) sc2.scrollTop = top; } bridge.change(); };
     on('[data-a="x"]', () => bridge.close());
     on('[data-a="see"]', () => bridge.focus());
+    on('[data-a="rep"]', el => {   // 2 clics si la page contient déjà des données (pas de boîte native : bloquée dans l'application)
+      const busy = PG_VIEWS.some(([k]) => G0.vues[k].menus.length) || G0.rep;
+      if (busy && !el.dataset.armed) { el.dataset.armed = '1'; const t0 = el.textContent; el.textContent = '⚠ Re-cliquer : remplace largeurs, menuiseries, ITE'; el.classList.add('pg-warn'); setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = t0; el.classList.remove('pg-warn'); } }, 4000); return; }
+      bridge.importRep && bridge.importRep();
+    });
+    q('details.pg-rep').forEach(d => d.addEventListener('toggle', () => { if (G0.rep) G0.rep.open = d.open; }));
+    q('[data-vw]').forEach(el => { const upd = () => { V.W = el.value === '' ? '' : (val(el) || ''); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    q('[data-iv]').forEach(el => { const upd = () => { V[el.dataset.iv] = el.value === '' ? '' : val(el); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     on('[data-a="detach"]', () => bridge.detach && bridge.detach());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
     on('[data-a="mir"]', () => { V.mirror = !mir; if (V.mirror) G0.vues[op].mirror = false; chg(true); });

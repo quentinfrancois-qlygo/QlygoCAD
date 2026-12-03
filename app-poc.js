@@ -235,14 +235,14 @@
     rebuildCache();
     ctx.drawImage(cacheCv, 0, 0);
     R.drawOverlay(ctx, { layers: scene.layers }, view, overlayOpts());   // surcouche : pas besoin des entités
-    drawTrimOverlay(); drawEmpOverlay();
+    drawTrimOverlay(); drawEmpOverlay(); drawPgHover();
   }
   function paintOverlay() {     // mouvement souris : réutilise le cache, redessine la surcouche
     if (activePage !== 'model') return paintPage();
     if (cacheDirty || cacheCv.width !== cv.width || cacheCv.height !== cv.height) rebuildCache();
     ctx.drawImage(cacheCv, 0, 0);
     R.drawOverlay(ctx, { layers: scene.layers }, view, overlayOpts());
-    drawTrimOverlay(); drawEmpOverlay();
+    drawTrimOverlay(); drawEmpOverlay(); drawPgHover();
   }
   // Peinture coalescée : pour le pan / zoom à la molette, on ne reconstruit le cache
   // qu'une fois par frame (sinon une rafale de 10 events = 10 redessins -> saccades).
@@ -281,6 +281,7 @@
     }
     if (pasteOp) { cursor = compute(lastScreen.x, lastScreen.y); $('coords').textContent = fmtM3(cursor.x) + ' , ' + fmtM3(cursor.y) + ' m'; updatePasteGhost(); paintOverlay(); return; }
     if (pgMDrag) { pgMenuMove(e.shiftKey); return; }
+    if (tool === 'select' && pgHoverMove()) return;
     if (tool === 'select') return handleSelectMove();
     if (op) return opMove();
     if (tool === 'circle') return circleMove();
@@ -1499,6 +1500,7 @@
       // Édition par poignée façon AutoCAD : 1er clic = attrape le point (il suit le
       // curseur SANS maintenir le bouton), 2e clic = le dépose. Échap = annule.
       if (gripDrag) { applyGrip(); gripDrag = null; hotGrip = null; opGhost = null; dimPreview = null; dimHover = null; echo('Objet modifié.'); paint(); return; }
+      if (e.button === 0 && !e.altKey && pgMenuStart(sx, sy)) return;   // MODE CRÉATION DE PLANS : la menuiserie (un bloc) se glisse
       if (selected.length) {
         const g = hitGrip(sx, sy);
         if (g) {
@@ -1512,7 +1514,6 @@
           dragGrip(R.screenToWorld(view, sx, sy)); echo('Point attrapé — déplacez (fantôme orange) puis cliquez pour déposer (Échap = annuler).'); paintOverlay(); return;
         }
       }
-      if (e.button === 0 && pgMenuStart(sx, sy)) return;   // menuiserie de la Création de plans : on la glisse (un bloc)
       selecting = true; selStart = { sx, sy, w: R.screenToWorld(view, sx, sy) }; selRect = null; return;
     }
     if (tool === 'dim') {
@@ -1983,9 +1984,12 @@
       ['RECTANGLE · REC', 'Rectangle'], ['CERCLE · C', 'Cercle'], ['ARC · A', 'Arc 3 points'], ['POLYGONE · POL', 'Polygone (nombre de côtés dans le ruban)'],
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
       ['🏗 Création de plans · PLANS', 'Page entière (détachable sur un 2e écran, molette pour défiler). En haut : onglets Face avant / Face arrière / Pignon gauche / Pignon droit — une seule vue à la fois sur toute la page. Sections : Maison (commun aux 4 vues), Extensions, Menuiseries (tableau large : type, largeur, hauteur, allège, position, volets), Isolation. Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » : rangée AVANT et rangée APRÈS (ITE en bleu). Traits noirs. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
-      ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions et l’ITE de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; les menuiseries restent propres à chaque vue. Re-clic = annuler'],
+      ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions (et la largeur) de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; menuiseries et ITE restent propres à chaque vue (ex. ITE sur le pignon gauche mais pas sur le droit). Re-clic = annuler'],
+      ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » s’affiche en haut de la page. Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions)'],
+      ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
+      ['Largeur de cette vue · ITE de … à …', 'Maison irrégulière : chaque vue peut avoir sa propre largeur (vide = celle de la maison). ITE partielle (ex. garage non isolé) : début / fin de l’isolant depuis le bord gauche du mur, avec un trait vertical bleu à chaque bout'],
+      ['Soubassement (Création de plans)', 'Hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) : égout et faîtage restent mesurés depuis le niveau 0 ; allège négative = menuiserie dans le soubassement (ex. porte de garage à −2 m)'],
       ['Extension accolée / aile en L', 'Accolée : sur le côté, derrière le débord de la maison (partie cachée supprimée) ; toit en tuiles hachuré, 2 pans pignon visible, appentis ou plat. Aile en L : devant la vue (on voit son pignon ou sa façade), elle cache la maison derrière elle'],
-      ['Menuiserie de la Création de plans (sur le plan)', 'Un seul bloc : clic = la sélectionne en entier ; glisser = la déplacer à gauche / à droite ; Maj + glisser = la monter / descendre (allège). La page Création de plans se met à jour'],
       ['ITE (rangée APRÈS)', 'Jamais sur le toit : un trait à la hauteur du rail de départ sur chaque vue isolée, et un trait vertical à gauche / à droite seulement si la vue voisine de ce côté est isolée ; il s’arrête sous la rive / la gouttière'],
       ['Cote de largeur (Création de plans)', 'Posée automatiquement sous le sol et mise à jour en direct : largeur de la maison (AVANT) et jusqu’aux traits bleus d’ITE (APRÈS). Pas de cote en hauteur'],
       ['HACHURES · HACH', 'Survol + clic dans une zone fermée ; ★ Favori pour mémoriser ; 🗂 Gérer pour ranger / supprimer les favoris'] ] },
@@ -6571,19 +6575,20 @@
   // volume sont COUPÉS là où un volume plus en avant les cache (comme sur un vrai plan de façade).
   const PG_NEI = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] };   // voisins [gauche, droite]
   const PG_OPP = { avant: 'arriere', arriere: 'avant', 'pignon-g': 'pignon-d', 'pignon-d': 'pignon-g' };   // vue opposée
-  // Réglages EFFECTIFS d'une vue : une vue « miroir » reprend extensions + ITE de sa vue OPPOSÉE (symétrisées), garde ses menuiseries.
+  // Réglages EFFECTIFS d'une vue : une vue « miroir » reprend les extensions de sa vue OPPOSÉE (symétrisées) ; garde ses menuiseries et son ITE.
   function pgEff(vk) {
     const G0 = pgData(), V = G0.vues[vk] || { ite: false, menus: [], ext: [] };
     const src = PG_OPP[vk]; if (!V.mirror || !src || !G0.vues[src] || G0.vues[src].mirror) return V;
-    const S0 = G0.vues[src], Wm = (vk.indexOf('pignon') === 0 ? +G0.maison.P : +G0.maison.L);
+    const S0 = G0.vues[src], Wm = +S0.W > 0 ? +S0.W : (vk.indexOf('pignon') === 0 ? +G0.maison.P : +G0.maison.L);
     const ext = (S0.ext || []).map(x => { const y = Object.assign({}, x); if ((y.kind || 'cote') === 'cote') y.cote = x.cote === 'g' ? 'd' : 'g'; else y.x = Math.max(0, Wm - (+x.x || 0) - (+x.w || 0)); return y; });
-    return { ite: S0.ite, ext, menus: V.menus || [], mirror: true };
+    return Object.assign({}, V, { ext, W: +V.W > 0 ? V.W : S0.W, mirror: true });   // l'ITE et les menuiseries restent PROPRES à chaque vue
   }
   function pgView(vk, M, V, apres) {
     const k = v => Math.round((+v || 0) * 1000), pignon = vk.indexOf('pignon') === 0;
-    const W = Math.max(500, k(pignon ? M.P : M.L)), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), Hs = Math.max(0, k(M.Hs));
+    const W = Math.max(500, k(+V.W > 0 ? V.W : (pignon ? M.P : M.L))),   // largeur PROPRE à la vue si renseignée (maisons irrégulières)
+      He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), Hs = Math.max(0, k(M.Hs));
     const items = [], mk = z => { const it = { z, polys: [], lines: [], hatches: [] }; items.push(it); return it; };
-    const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed }); if (occl) it.polys.push(pts); };
+    const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed, _occl: !!occl }); if (occl) it.polys.push(pts); };
     const Hh = (it, pts) => it.hatches.push({ pts, lay: 'toit' });
     // ---- volume « façade » (côté gouttière) ou « pignon » posé en [x0, x0+w] ----
     function facadeVol(it, x0, w, he, hf, tt, hatch) {
@@ -6624,7 +6629,6 @@
       L(main, [[0, 0], [W, 0], [W, Hf], [0, Hf]], 'murs', true, true);
       L(main, [[-D, Hf], [W + D, Hf], [W + D, Hf + T], [-D, Hf + T]], 'toit', true, true); hl = hr = Hf;
     } else ({ hl, hr } = pignon ? pignonVol(main, 0, W, He, Hf, M.toit) : facadeVol(main, 0, W, He, Hf, M.toit, true));
-    if (Hs > 0 && Hs < Math.min(hl, hr)) L(main, [[0, Hs], [W, Hs]], 'murs');
     // ---- extensions ----
     let xmin = -D, xmax = W + D;
     (V.ext || []).forEach(x => {
@@ -6653,19 +6657,34 @@
       }
       xmin = Math.min(xmin, Math.min(xin, xout) - D); xmax = Math.max(xmax, Math.max(xin, xout) + D);
     });
+    // ---- SOUBASSEMENT : hauteur AJOUTÉE SOUS la hauteur 0 (égout / faîtage restent mesurés depuis le niveau 0) :
+    //      tout le dessin monte de Hs et un bandeau de mur (maison + extensions) descend jusqu'au sol. ----
+    if (Hs > 0) {
+      const up = q => [q[0], q[1] + Hs];
+      items.forEach(it => { it.lines.forEach(ln => { ln.pts = ln.pts.map(up); }); it.polys = it.polys.map(pl => pl.map(up)); it.hatches.forEach(h => { h.pts = h.pts.map(up); }); });
+      // le contour fermé du mur garde ses points (polys partagés) : on recopie les polygones d'occultation depuis les traits
+      items.forEach(it => { it.polys = it.lines.filter(ln => ln.closed && ln._occl).map(ln => ln.pts); });
+      hl += Hs; hr += Hs;
+      items.slice().forEach(it => { if (it.z === 1.5) return; const ws = it.lines.filter(ln => ln.lay === 'murs' && ln.closed); ws.forEach(ln => { const xs = ln.pts.filter(q => Math.abs(q[1] - Hs) < 1).map(q => q[0]); if (xs.length < 2) return; const a = Math.min(...xs), b = Math.max(...xs); L(it, [[a, 0], [b, 0], [b, Hs], [a, Hs]], 'murs', true, true); }); });
+    }
     // ---- ITE (après) : PAS sur le toit. Trait à la hauteur du rail de départ si la vue est isolée ;
     //      trait vertical à gauche / à droite seulement si la vue VOISINE de ce côté est isolée. ----
     if (apres && +M.ite > 0) {
       const e = k(M.ite), rail = Math.max(0, k(M.rail)), [nl, nr] = PG_NEI[vk], iteL = !!pgEff(nl).ite, iteR = !!pgEff(nr).ite, it = mk(1.5);
-      if (V.ite) L(it, [[iteL ? -e : 0, rail], [iteR ? W + e : W, rail]], 'ite');
+      // ITE PARTIELLE (ex. garage non isolé) : « de A à B » depuis le bord gauche -> trait vertical à chaque bout intérieur
+      const num = v => (v === '' || v == null || isNaN(parseFloat(v))) ? null : k(parseFloat(v));
+      const xa = V.ite && num(V.iteA) != null && num(V.iteA) > 50 ? Math.min(num(V.iteA), W - 100) : null, xb0 = V.ite ? num(V.iteB) : null, xb = xb0 != null && xb0 < W - 50 && xb0 > (xa || 0) + 100 ? xb0 : null;
+      const l0 = xa != null ? xa : (iteL ? -e : 0), r0 = xb != null ? xb : (iteR ? W + e : W);
+      if (V.ite) L(it, [[l0, rail], [r0, rail]], 'ite');
       // le trait s'ARRÊTE sous le toit (dessous de la rive / gouttière à cet endroit) : l'ITE ne passe pas dans les tuiles
       const under = (x, dflt) => { let best = Infinity; main.lines.forEach(ln => { if (ln.lay !== 'toit') return; const P = ln.closed ? ln.pts.concat([ln.pts[0]]) : ln.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if ((a[0] - x) * (b[0] - x) > 0 || Math.abs(b[0] - a[0]) < 1e-6) continue; const y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (y > rail + 1 && y < best) best = y; } }); return best < Infinity ? best : dflt; };
-      if (iteL) L(it, [[-e, rail], [-e, under(-e, hl)]], 'ite');
-      if (iteR) L(it, [[W + e, rail], [W + e, under(W + e, hr)]], 'ite');
-      if (iteL) xmin = Math.min(xmin, -e); if (iteR) xmax = Math.max(xmax, W + e);
-      return { items, main, W, xmin, xmax, dimL: iteL ? -e : 0, dimR: iteR ? W + e : W };
+      if (xa != null) L(it, [[xa, rail], [xa, under(xa, hl)]], 'ite'); else if (iteL) L(it, [[-e, rail], [-e, under(-e, hl)]], 'ite');
+      if (xb != null) L(it, [[xb, rail], [xb, under(xb, hr)]], 'ite'); else if (iteR) L(it, [[W + e, rail], [W + e, under(W + e, hr)]], 'ite');
+      const cl = xa == null && iteL, cr = xb == null && iteR;
+      if (cl) xmin = Math.min(xmin, -e); if (cr) xmax = Math.max(xmax, W + e);
+      return { items, main, W, xmin, xmax, dimL: cl ? -e : 0, dimR: cr ? W + e : W, Hs };
     }
-    return { items, main, W, xmin, xmax, dimL: 0, dimR: W };
+    return { items, main, W, xmin, xmax, dimL: 0, dimR: W, Hs };
   }
   // ---- outils de « traits cachés » ----
   function pgInside(q, poly) {   // strictement dedans (un trait SUR le bord reste visible)
@@ -6755,7 +6774,7 @@
     PG_VIEWS.forEach(([vk], vi) => {
       const V = pgEff(vk), VO = G0.vues[vk] || (G0.vues[vk] = { ite: false, menus: [], ext: [] });
       [0, 1].forEach(win => {
-        const apres = win === 1, { items, main, W, xmin, xmax, dimL, dimR } = pgView(vk, M, V, apres);
+        const apres = win === 1, { items, main, W, xmin, xmax, dimL, dimR, Hs } = pgView(vk, M, V, apres);
         // menuiseries de la bibliothèque, dans le volume « maison » (donc cachées par une aile devant)
         const ms = (VO.menus || []).filter(m => m && m.w > 0 && m.h > 0), auto = ms.filter(m => m.x === '' || m.x == null || isNaN(parseFloat(m.x)));
         let ai = 0;
@@ -6763,8 +6782,8 @@
           const it = facPickLib(m.type, +m.w, +m.h); if (!it) return;
           const want = apres ? (m.volA || m.vol) : m.vol, vol = (want === 'battant' && it.battant) || (want === 'roulant' && it.roulant) ? want : 'vierge';
           const cx = (auto.indexOf(m) >= 0) ? W * (++ai) / (auto.length + 1) : (parseFloat(m.x) * 1000 + it.w / 2);
-          const top = (+m.all || 0) * 1000 + it.h, Gm = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-          const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0 };   // pour la glisser sur le plan
+          const top = Hs + (+m.all || 0) * 1000 + it.h, Gm = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
           Gm.forEach((o, k2) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push([o.p[i] - b0.x + cx, o.p[i + 1] - b0.y + top]); main.lines.push({ pts, lay: 'menu', closed: !!o.k, color: o.c || null, menu: { gid: gid + win, sig: libSig(it), vol, k: k2, pgm } }); });
           m._lib = (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : '');
         });
@@ -6790,47 +6809,82 @@
         out.push({ type: 'dim', points: [{ x: ox + dimL, y: oy }, { x: ox + dimR, y: oy }], offMm: -1200, layer: dimLay, color: null, pg: tag });
       });
     });
-    out.forEach(e => scene.entities.push(e));
+    out.forEach(e => scene.entities.push(e)); pgHover = null;
     markSceneDirty(); renderLayerSelect(); refreshLayers(); paint();
     if (miss.length) echo('ℹ Création de plans : tableau « DPC04 - PLANS FACADES » (ou colonne ' + miss.map(v => PG_VIEWS.find(x => x[0] === v)[1]).join(', ') + ') introuvable dans l’Objet — vues posées à droite du dessin.');
     pgNotify();
   }
-  // ---- menuiserie de la Création de plans : UN bloc, glissée à la souris sur le plan ----
-  // glisser = gauche / droite (Position) ; Maj + glisser = haut / bas (Allège). Clic sec = sélection du bloc entier.
-  var pgMDrag = null;   // var : lu par les gestionnaires souris déclarés plus haut
+  // ---- MODE CRÉATION DE PLANS (page ouverte ici ou en fenêtre séparée) ----
+  // Bandeau « 🏗 MODE CRÉATION DE PLANS » à côté de QlygoCAD. Dans ce mode, chaque menuiserie générée est
+  // UN SEUL BLOC : la souris s'en approche -> cadre orange ; glisser = gauche / droite ; Maj + glisser = haut / bas ;
+  // la même menuiserie bouge EN DIRECT dans la rangée AVANT et la rangée APRÈS. Hors de ce mode : traits classiques.
+  var pgMDrag = null, pgHover = null;   // var : lus par les gestionnaires souris déclarés plus haut
+  function pgModeOn() { const pan = $('plansPanel'); return !!((pan && pan.classList.contains('open')) || pgWinOpen); }
+  function pgModeSync() {
+    let b = $('planBadge');
+    if (!b) { const tb = document.querySelector('.titlebar'), ref = $('baseBadge'); if (!tb) return; b = document.createElement('span'); b.id = 'planBadge'; b.className = 'plan-badge'; b.innerHTML = '🏗 MODE CRÉATION DE PLANS <button title="Revenir au dessin classique (ferme la page Création de plans)">Quitter</button>'; tb.insertBefore(b, ref ? ref.nextSibling : null); b.querySelector('button').onclick = pgModeQuit; }
+    const on = pgModeOn(); b.style.display = on ? '' : 'none'; if (!on && pgHover) { pgHover = null; cv.style.cursor = 'none'; paintOverlay(); }
+  }
+  function pgModeQuit() { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); if (pgWinOpen) { pgSend({ t: 'close' }); pgWinOpen = false; } pgModeSync(); echo('✏ Retour au dessin classique (les menuiseries générées redeviennent des traits).'); }
+  let pgMenuCache = null, pgMenuCacheV = -1;
+  function pgMenuGroups() {   // menuiseries générées, regroupées par bloc (gid)
+    if (pgMenuCache && pgMenuCacheV === scene._v) return pgMenuCache;
+    const g = {}; scene.entities.forEach(e => { if (e.pg && e.menu && e.menu.pgm) (g[e.menu.gid] || (g[e.menu.gid] = { gid: e.menu.gid, pgm: e.menu.pgm, ents: [] })).ents.push(e); });
+    pgMenuCache = Object.values(g); pgMenuCacheV = scene._v; return pgMenuCache;
+  }
+  const pgGroupBox = gr => { let a = 1e18, b = 1e18, c = -1e18, d = -1e18; gr.ents.forEach(e => { const q = R._bbox(e); a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); d = Math.max(d, q[3]); }); return [a, b, c, d]; };
+  function pgMenuAt(raw) {   // bloc de menuiserie sous / près du curseur (15 px autour)
+    if (!pgModeOn()) return null;
+    const t = 15 / view.pxPerMm; let best = null, ba = Infinity;
+    pgMenuGroups().forEach(gr => { const q = pgGroupBox(gr); if (raw.x < q[0] - t || raw.x > q[2] + t || raw.y < q[1] - t || raw.y > q[3] + t) return; const ar = (q[2] - q[0]) * (q[3] - q[1]); if (ar < ba) { ba = ar; best = gr; } });
+    return best;
+  }
+  function pgHoverMove() {   // survol en mode création de plans : cadre orange sur tout le bloc
+    if (!pgModeOn() || tool !== 'select' || selecting || boxPending || gripDrag || pasteOp) { if (pgHover) { pgHover = null; cv.style.cursor = 'none'; } return false; }
+    const g = pgMenuAt(R.screenToWorld(view, lastScreen.x, lastScreen.y));
+    if (g !== pgHover) { pgHover = g; cv.style.cursor = g ? 'move' : 'none'; }
+    if (g) { hoverEnt = null; paintOverlay(); return true; }
+    return false;
+  }
+  function drawPgHover() {
+    const g = pgMDrag ? pgMDrag.gr : pgHover; if (!g || !pgModeOn()) return;
+    const q = pgGroupBox(g), p0 = R.worldToScreen(view, q[0], q[3]), p1 = R.worldToScreen(view, q[2], q[1]);
+    ctx.save(); ctx.strokeStyle = '#EDA020'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(p0.x - 4, p0.y - 4, p1.x - p0.x + 8, p1.y - p0.y + 8); ctx.setLineDash([]);
+    ctx.fillStyle = '#EDA020'; ctx.font = '600 11px Inter, sans-serif'; ctx.fillText((g.pgm.lbl || '') + ' · glisser ↔ · Maj ↕', p0.x - 4, p0.y - 9); ctx.restore();
+  }
   function pgMenuStart(sx, sy) {
-    const raw = R.screenToWorld(view, sx, sy), ent = SN.pickEntity(nearScene(raw), raw, 10 / view.pxPerMm);
-    if (!ent || !ent.pg || !ent.menu || !ent.menu.pgm) return false;
-    const ents = scene.entities.filter(e => e.pg && e.menu && e.menu.gid === ent.menu.gid);
-    pgMDrag = { ent, ents, orig: ents.map(e => e.points.map(p => ({ x: p.x, y: p.y }))), start: raw, sx, sy, dx: 0, dy: 0, moved: false };
+    const g = pgMenuAt(R.screenToWorld(view, sx, sy)); if (!g) return false;
+    // la MÊME menuiserie dans la rangée AVANT et la rangée APRÈS bouge ensemble
+    const ents = scene.entities.filter(e => e.pg && e.menu && e.menu.pgm && e.menu.pgm.v === g.pgm.v && e.menu.pgm.i === g.pgm.i);
+    pgMDrag = { gr: g, ents, orig: ents.map(e => e.points.map(p => ({ x: p.x, y: p.y }))), start: R.screenToWorld(view, sx, sy), sx, sy, dx: 0, dy: 0, moved: false };
     return true;
   }
   function pgMenuMove(shift) {
     const d = pgMDrag; if (!d.moved && Math.hypot(lastScreen.x - d.sx, lastScreen.y - d.sy) < 4) return;
     d.moved = true;
-    const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y), pgm = d.ent.menu.pgm;
+    const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y), pgm = d.gr.pgm;
     d.dx = Math.round((raw.x - d.start.x) / 10) * 10; d.dy = shift ? Math.round((raw.y - d.start.y) / 10) * 10 : 0;
-    if (pgm.all * 1000 + d.dy < 0) d.dy = -Math.round(pgm.all * 1000);
+    const lo = -(pgm.hs || 0); if (pgm.all * 1000 + d.dy < lo) d.dy = Math.round(lo - pgm.all * 1000);
     d.ents.forEach((e, i) => { e.points = d.orig[i].map(p => ({ x: p.x + d.dx, y: p.y + d.dy })); e._bb = null; });
-    echo('🪟 Menuiserie : ' + fmtM(pgm.left + d.dx) + ' m du bord gauche du mur' + (shift ? ' · allège ' + fmtM(pgm.all * 1000 + d.dy) + ' m' : ' — Maj = monter / descendre'));
+    echo('🪟 ' + (pgm.lbl || 'Menuiserie') + ' : ' + fmtM(pgm.left + d.dx) + ' m du bord gauche du mur' + (shift ? ' · allège ' + fmtM(pgm.all * 1000 + d.dy) + ' m' : ' — Maj = monter / descendre') + ' (avant + après)');
     paint();
   }
   async function pgMenuEnd() {
     const d = pgMDrag; pgMDrag = null; if (!d) return;
-    if (!d.moved) {   // clic sec : toute la menuiserie (un bloc) est sélectionnée
-      d.ents.forEach(e => { if (selected.indexOf(e) < 0) selected.push(e); }); boxPending = null; selecting = false; selRect = null;
-      echo('🪟 Menuiserie sélectionnée (un bloc) — glisser = gauche / droite · Maj + glisser = haut / bas · Tab = volet.'); refreshProps(); paint(); return;
+    if (!d.moved) {   // clic sec : la menuiserie entière (un bloc) est sélectionnée
+      d.gr.ents.forEach(e => { if (selected.indexOf(e) < 0) selected.push(e); }); boxPending = null; selecting = false; selRect = null;
+      echo('🪟 ' + (d.gr.pgm.lbl || 'Menuiserie') + ' sélectionnée (un bloc) — glisser = gauche / droite · Maj + glisser = haut / bas · Tab = volet.'); refreshProps(); paint(); return;
     }
     d.ents.forEach((e, i) => { e.points = d.orig[i]; e._bb = null; });
-    const pgm = d.ent.menu.pgm, V = (pgData().vues || {})[pgm.v], m = V && V.menus[pgm.i]; if (!m) { paint(); return; }
+    const pgm = d.gr.pgm, V = (pgData().vues || {})[pgm.v], m = V && V.menus[pgm.i]; if (!m) { paint(); return; }
     // les menuiseries « auto » de cette vue sont figées où elles sont (sinon elles se répartiraient à nouveau)
-    scene.entities.forEach(e => { const q = e.pg && e.menu && e.menu.pgm; if (q && q.v === pgm.v && V.menus[q.i] && (V.menus[q.i].x === '' || V.menus[q.i].x == null)) V.menus[q.i].x = Math.round(q.left / 10) / 100; });
+    pgMenuGroups().forEach(gr => { const q = gr.pgm; if (q.v === pgm.v && V.menus[q.i] && (V.menus[q.i].x === '' || V.menus[q.i].x == null)) V.menus[q.i].x = Math.round(q.left / 10) / 100; });
     m.x = Math.round((pgm.left + d.dx) / 10) / 100;
-    if (d.dy) m.all = Math.max(0, Math.round((pgm.all * 1000 + d.dy) / 10) / 100);
+    if (d.dy) m.all = Math.round((pgm.all * 1000 + d.dy) / 10) / 100;
     dirtySinceSave = true; await pgGenerate(true);
     const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();
     if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
-    echo('🪟 Menuiserie déplacée : ' + fmtM(m.x * 1000) + ' m du bord gauche' + (d.dy ? ' · allège ' + fmtM(m.all * 1000) + ' m' : '') + ' (la page « Création de plans » est mise à jour).');
+    echo('🪟 ' + (pgm.lbl || 'Menuiserie') + ' déplacée : ' + fmtM(m.x * 1000) + ' m du bord gauche' + (d.dy ? ' · allège ' + fmtM(m.all * 1000) + ' m' : '') + ' — avant ET après (la page « Création de plans » est mise à jour).');
   }
   function pgSchedule() { clearTimeout(pgTimer); pgTimer = setTimeout(() => pgGenerate(false), 200); }
   function pgFocus() {
@@ -6853,11 +6907,12 @@
   const pgSeen = {};
   function pgOnMsg(m) {
     if (!m || m.from !== 'win') return; if (m.id) { if (pgSeen[m.id]) return; pgSeen[m.id] = 1; }
-    if (m.t === 'hello') { pgWinOpen = true; ensureLibData().then(() => pgSend({ t: 'state', data: pgData(), notes: pgNotes() })); }
+    if (m.t === 'hello') { pgWinOpen = true; pgModeSync(); ensureLibData().then(() => pgSend({ t: 'state', data: pgData(), notes: pgNotes() })); }
     else if (m.t === 'update' && m.data && m.data.maison) { scene.plansGen = m.data; dirtySinceSave = true; pgSchedule(); }
     else if (m.t === 'focus') pgFocus();
+    else if (m.t === 'import') pgImportReperage(false);
     else if (m.t === 'preview') ensureLibData().then(() => { const r = pgPreviewUrl(m.m || {}); pgSend({ t: 'previewImg', rid: m.rid, url: r && r.url, label: r && r.label }); });
-    else if (m.t === 'bye') pgWinOpen = false;
+    else if (m.t === 'bye') { pgWinOpen = false; pgModeSync(); }
   }
   if (pgChan) pgChan.onmessage = e => pgOnMsg(e.data);
   window.addEventListener('storage', e => { if (e.key === 'qlygocad.plansMsg' && e.newValue) { try { pgOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
@@ -6869,17 +6924,137 @@
     notes: tab => pgNotes()[tab] || [],
     preview: m => pgPreviewUrl(m),
     detach: () => pgDetach(),
-    close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); }
+    importRep: () => pgImportReperage(false),
+    close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); }
   };
   function pgRender() { const pan = $('plansPanel'); if (pan && PUI.render) PUI.render(pan, pgLocalBridge); }
   async function openPlansPanel() {
     await ensureLibData();
     let pan = $('plansPanel'); if (!pan) { pan = document.createElement('div'); pan.id = 'plansPanel'; document.body.appendChild(pan); }
-    pan.classList.add('open'); setActivePage('model'); pgRender();
-    if (!scene.entities.some(e => e.pg)) { await pgGenerate(true); echo('🏗 Création de plans : les 4 vues (avant + après) sont dessinées dans le tableau « DPC04 - PLANS FACADES » — modifie les réponses, tout suit en direct.'); }
+    pan.classList.add('open'); setActivePage('model'); pgRender(); pgModeSync();
+    // 1re ouverture sur un dossier QLYGO : on reprend AUTOMATIQUEMENT le repérage travaux (cotes, menuiseries, ITE)
+    const G1 = pgData();
+    let imported = false;
+    if (currentDossier && !G1.rep && !Object.keys(G1.vues || {}).some(k2 => ((G1.vues[k2] || {}).menus || []).length)) imported = await pgImportReperage(true);
+    if (!imported && !scene.entities.some(e => e.pg)) { await pgGenerate(true); echo('🏗 Création de plans : les 4 vues (avant + après) sont dessinées dans le tableau « DPC04 - PLANS FACADES » — modifie les réponses, tout suit en direct.'); }
     // panneau déplaçable par son en-tête
     const head = pan.querySelector('.pg-head'); if (head) head.onmousedown = ev => { if (ev.target.closest('button')) return; const sx = ev.clientX, sy = ev.clientY, r = pan.getBoundingClientRect(); const mv = e2 => { pan.style.left = Math.max(0, r.left + e2.clientX - sx) + 'px'; pan.style.top = Math.max(0, r.top + e2.clientY - sy) + 'px'; pan.style.right = 'auto'; }; const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); ev.preventDefault(); };
     pgFocus();
+  }
+  // ======================= REPÉRAGE TRAVAUX (QLYGO) -> CRÉATION DE PLANS =======================
+  // QlygoCAD s'ouvre depuis le repérage travaux du dossier : on lit, façade par façade, les cotes (« Cote maison »),
+  // les menuiseries (M1, M2… : nature, largeur, hauteur, allège, et leur contour sur la photo -> position), les zones
+  // d'ITE (+ rail de départ) et les débords de toit, et on PRÉ-REMPLIT la page. Tout reste modifiable ensuite.
+  const PG_REP_FAC = { avant: 'avant', arriere: 'arriere', pignon_gauche: 'pignon-g', pignon_droit: 'pignon-d' };
+  function pgFromReperage(pd) {
+    const cm = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+    const fmt = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+    const natType = n => { n = String(n || '').toLowerCase(); if (/toit/.test(n)) return null; if (/garage/.test(n)) return 'garage'; if (/entr/.test(n)) return 'porte'; if (/porte.?fen|baie/.test(n)) return 'pf'; return 'fenetre'; };
+    const dos = pd.dossier || {}, F = pd.facades || {}, notes = [], out = { maison: {}, vues: {} };
+    const allMenus = {}; Object.keys(F).forEach(fid => ((F[fid] || {}).menuiseries || []).forEach(m => { if (m && m.label) allMenus[fid + '|' + m.label] = m; }));
+    const isoFlag = { avant: dos.ite_facade_avant, arriere: dos.ite_facade_arriere, pignon_gauche: dos.ite_pignon_gauche, pignon_droit: dos.ite_pignon_droit };
+    const per = {};   // mesures par vue (cm)
+    let rail = null, Dmax = null;
+    Object.keys(PG_REP_FAC).forEach(fid => {
+      const f = F[fid]; if (!f) return;
+      const vk = PG_REP_FAC[fid], pign = vk.indexOf('pignon') === 0, ar = +f.photo_ratio > 0 ? +f.photo_ratio : 4 / 3, A = f.annotations || [], st = f.structure || {}, tt = f.toiture || {};
+      const arrows = A.filter(a => a && a.type === 'bleu' && cm(a.cote) && a.x1_pct != null && a.x2_pct != null).map(a => ({ c: cm(a.cote), x1: +a.x1_pct, y1: +a.y1_pct, x2: +a.x2_pct, y2: +a.y2_pct, lbl: a.label || '' }));
+      arrows.forEach(a => { a.horiz = Math.abs(a.x2 - a.x1) * ar >= Math.abs(a.y2 - a.y1); });
+      const Hs = arrows.filter(a => a.horiz).sort((a, b) => b.c - a.c), Vs = arrows.filter(a => !a.horiz).sort((a, b) => a.c - b.c);
+      const ref = Hs[0] ? { xa: Math.min(Hs[0].x1, Hs[0].x2), xb: Math.max(Hs[0].x1, Hs[0].x2), y: (Hs[0].y1 + Hs[0].y2) / 2, c: Hs[0].c, lbl: Hs[0].lbl } : null;
+      const wCm = (pign ? cm(st.largeur_pignon) || cm(st.largeur_facade) : cm(st.largeur_facade)) || (ref && ref.c) || null;
+      const P = per[vk] = { w: wCm, src: cm(pign ? st.largeur_pignon || st.largeur_facade : st.largeur_facade) ? 'fiche structure' : ref ? 'cote ' + ref.lbl : '', he: cm(st.hauteur_egout), hf: cm(st.hauteur_faitage), vmin: Vs[0] ? Vs[0].c : null, vmax: Vs.length ? Vs[Vs.length - 1].c : null, menus: [], ite: false, iteA: '', iteB: '' };
+      [tt.debord_gauche, tt.debord_droit, tt.debord_pignon].forEach(v => { const c = cm(v); if (c && (Dmax == null || c > Dmax)) Dmax = c; });
+      // échelle verticale de la photo : la cote verticale la plus proche (bas de la flèche = sol)
+      const vref = x => { let best = null, bd = Infinity; Vs.forEach(a => { const d = Math.abs((a.x1 + a.x2) / 2 - x); if (d < bd) { bd = d; best = a; } }); return best ? { g: Math.max(best.y1, best.y2), k: best.c / Math.max(0.01, Math.abs(best.y2 - best.y1)) } : null; };
+      // ---- menuiseries ----
+      let nPhoto = 0;
+      (f.menuiseries || []).forEach(m0 => {
+        let m = m0; if (m.identique_a && (!cm(m.largeur) || !cm(m.hauteur))) { const r = allMenus[fid + '|' + m.identique_a] || Object.keys(allMenus).map(k2 => allMenus[k2]).find(q => q.label === m.identique_a); if (r) m = Object.assign({}, r, { label: m0.label, allege: m0.allege || r.allege }); }
+        const w = cm(m.largeur), h = cm(m.hauteur), type = natType(m.nature || m.type_menuiserie);
+        if (!type) { notes.push(vk + ' : ' + m0.label + ' (fenêtre de toit) non posée sur la façade'); return; }
+        if (!w || !h) { notes.push(vk + ' : ' + m0.label + ' sans largeur / hauteur — ignorée'); return; }
+        const row = Object.assign(PUI.row ? PUI.row(type) : { type, vol: 'vierge', volA: 'vierge' }, { w: w / 100, h: h / 100, ref: m0.label, x: '' });
+        const ann = A.find(a => a && a.type === 'orange' && a.label === m0.label && Array.isArray(a.points_pct) && a.points_pct.length >= 3);
+        let allCm = cm(m.allege) != null ? cm(m.allege) : (String(m.allege) === '0' ? 0 : null);
+        if (ann) {
+          const xs = ann.points_pct.map(q => +q[0]), ys = ann.points_pct.map(q => +q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          if (ref && ref.xb - ref.xa > 1) { const cx = ((x0 + x1) / 2 - ref.xa) / (ref.xb - ref.xa) * ref.c; row.x = Math.max(0, Math.round(cx - w / 2)) / 100; nPhoto++; }
+          if (allCm == null) {
+            const v = vref((x0 + x1) / 2);
+            if (v) allCm = (v.g - y1) * v.k;
+            else if (ref && y1 - y0 > 0.5) allCm = (ref.y - y1) * (h / (y1 - y0));
+          }
+        }
+        if (allCm == null || !isFinite(allCm)) allCm = type === 'fenetre' ? Math.max(0, 215 - h) : 0;
+        if (type !== 'fenetre' && allCm < 35) allCm = 0;   // portes : au sol
+        row.all = Math.max(0, Math.round(allCm / 5) * 5) / 100;
+        P.menus.push(row);
+      });
+      if ((f.menuiseries || []).length) notes.push(vk + ' : ' + P.menus.length + ' menuiserie(s)' + (nPhoto ? ', ' + nPhoto + ' placée(s) d’après la photo (à vérifier)' : '') + (P.menus.length > nPhoto ? ', ' + (P.menus.length - nPhoto) + ' répartie(s) automatiquement (' + (ref ? 'pas de contour sur la photo' : 'pas de cote de largeur sur la photo') + ')' : ''));
+      // ---- ITE (zones dessinées sur la photo + cases de la fiche) ----
+      const iso = A.filter(a => a && (a.type === 'ite_pse' || a.type === 'ite_ldr') && Array.isArray(a.points_pct) && a.points_pct.length >= 3);
+      P.ite = !!(isoFlag[fid] || iso.length);
+      iso.forEach(a => { const c = cm(a.rail_depart); if (c != null && rail == null) rail = c; });
+      if (iso.length && ref && P.w && ref.xb - ref.xa > 1) {
+        const xs = iso.flatMap(a => a.points_pct.map(q => +q[0])), a0 = (Math.min(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c, b0 = (Math.max(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c;
+        if (a0 > 40) P.iteA = Math.round(a0) / 100; if (b0 < P.w - 40) P.iteB = Math.round(b0) / 100;
+        if (P.iteA !== '' || P.iteB !== '') notes.push(vk + ' : ITE partielle de ' + fmt((P.iteA || 0)) + ' à ' + fmt(P.iteB !== '' ? P.iteB : P.w / 100) + ' m (zone dessinée sur la photo)');
+      }
+    });
+    // ---- maison (commun) + largeurs propres aux vues irrégulières ----
+    const pick = (...ks) => { for (const k2 of ks) if (per[k2] && per[k2].w) return per[k2].w; return null; };
+    const L = pick('avant', 'arriere'), Pw = pick('pignon-g', 'pignon-d');
+    if (L) out.maison.L = L / 100; if (Pw) out.maison.P = Pw / 100;
+    const heC = ['avant', 'arriere'].map(k2 => per[k2] && (per[k2].he || per[k2].vmin)).filter(Boolean).concat(['pignon-g', 'pignon-d'].map(k2 => per[k2] && per[k2].he).filter(Boolean));
+    if (heC.length) out.maison.He = Math.min(...heC) / 100;
+    const hfC = Object.keys(per).map(k2 => per[k2].hf).filter(Boolean).concat(['pignon-g', 'pignon-d'].map(k2 => per[k2] && per[k2].vmax).filter(v => v && heC.length && v > Math.min(...heC) + 40));
+    if (hfC.length) out.maison.Hf = Math.max(...hfC) / 100;
+    else if (out.maison.He) { const P0 = (Pw || 800) / 100; out.maison.Hf = Math.round((out.maison.He + 0.2 + 0.3 * P0 / 2) * 100) / 100; notes.push('Hauteur au faîtage estimée (pente ~30 %) : ' + fmt(out.maison.Hf) + ' m — à corriger si besoin'); }
+    if (Dmax != null) out.maison.D = Dmax / 100;
+    if (rail != null) out.maison.rail = rail / 100;
+    const ep = parseInt(dos.ite_epaisseur, 10); if (ep > 0) out.maison.ite = ep / 1000;
+    Object.keys(per).forEach(vk => {
+      const P = per[vk], base = vk.indexOf('pignon') === 0 ? Pw : L;
+      out.vues[vk] = { menus: P.menus, ite: P.ite, iteA: P.iteA, iteB: P.iteB, W: P.w && base && Math.abs(P.w - base) > 5 ? P.w / 100 : '' };
+      if (P.w) notes.unshift(vk + ' : largeur ' + fmt(P.w / 100) + ' m (' + P.src + ')' + (out.vues[vk].W ? ' — différente de la vue opposée' : ''));
+    });
+    const ord = ['avant', 'arriere', 'pignon-g', 'pignon-d'], rk = t => { const i = ord.indexOf(t.split(' : ')[0]); return i < 0 ? 9 : i; };
+    return { patch: out, notes: notes.map((t, i) => [t, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(x => x[0]), nb: Object.keys(per).length };
+  }
+  async function pgFetchReperage(numero) {
+    const url = '/api/dossiers/' + encodeURIComponent(numero);
+    let res = await qlygoNative('GET', url + '?reperage=1'), pd = res && res.json && res.json.prepa_data;
+    if (typeof pd === 'string') { try { pd = JSON.parse(pd); } catch (e) { pd = null; } }
+    if (pd && pd.facades) return pd;
+    // serveur QLYGO pas encore à jour : dossier complet (photos comprises), une seule fois
+    echo('⏳ Lecture du repérage travaux complet (photos comprises, quelques secondes)…');
+    res = await qlygoNative('GET', url); pd = res && res.json && res.json.prepa_data;
+    if (typeof pd === 'string') { try { pd = JSON.parse(pd); } catch (e) { pd = null; } }
+    if (!pd || !pd.facades) return null;
+    const out = { dossier: pd.dossier || {}, facades: {} };
+    for (const fid of Object.keys(pd.facades)) {
+      const f = pd.facades[fid] || {}, f2 = Object.assign({}, f); delete f2.photo;
+      const u = f.photo && f.photo.url;
+      if (u) f2.photo_ratio = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im.naturalHeight ? im.naturalWidth / im.naturalHeight : null); im.onerror = () => ok(null); im.src = u; });
+      out.facades[fid] = f2;
+    }
+    return out;
+  }
+  async function pgImportReperage(auto) {
+    if (!currentDossier) { if (!auto) echo('⚠ Repérage travaux : aucun dossier QLYGO ouvert (ouvre QlygoCAD depuis le dossier).'); return false; }
+    let pd = null; try { pd = await pgFetchReperage(currentDossier); } catch (e) { echo('⚠ Repérage travaux illisible : ' + (e && e.message || e)); return false; }
+    if (!pd) { echo('⚠ Dossier ' + currentDossier + ' : pas de repérage travaux à reprendre.'); return false; }
+    const r = pgFromReperage(pd); if (!r.nb) { echo('ℹ Dossier ' + currentDossier + ' : repérage travaux vide (aucune façade renseignée).'); return false; }
+    const G0 = pgData(); Object.assign(G0.maison, r.patch.maison);
+    Object.keys(r.patch.vues).forEach(vk => { const V = G0.vues[vk] || (G0.vues[vk] = { ite: true, menus: [], ext: [] }); Object.assign(V, r.patch.vues[vk]); });
+    const nm = { avant: 'Face avant', arriere: 'Face arrière', 'pignon-g': 'Pignon gauche', 'pignon-d': 'Pignon droit' };
+    G0.rep = { numero: currentDossier, at: new Date().toISOString(), notes: r.notes.map(t => t.replace(/^(avant|arriere|pignon-g|pignon-d) :/, (a, k2) => nm[k2] + ' :')) };
+    dirtySinceSave = true; await pgGenerate(true);
+    const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();
+    if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo('📥 Repérage travaux du dossier ' + currentDossier + ' repris : ' + G0.rep.notes.length + ' information(s) — détail en haut de la page Création de plans.');
+    return true;
   }
   // Fenêtre séparée : une VRAIE fenêtre de l'application (Tauri) — sinon (navigateur) une fenêtre classique.
   async function pgDetach() {
@@ -6897,7 +7072,7 @@
         const w = window.open(url, 'qlygocadPlans', 'width=1080,height=980');
         if (!w) { echo('⚠ Fenêtre séparée bloquée — le panneau reste dans QlygoCAD.'); return; }
       }
-      const pan = $('plansPanel'); if (pan) pan.classList.remove('open');
+      const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync();
       echo('↗ Création de plans ouverte dans une fenêtre séparée : glisse-la sur ton 2e écran ; tout ce que tu y changes se dessine ici en direct.');
     } catch (e) { echo('⚠ Fenêtre séparée impossible (' + (e && e.message || e) + ') — le panneau reste dans QlygoCAD.'); }
   }
@@ -7250,7 +7425,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { openPlansPanel, pgGenerate, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

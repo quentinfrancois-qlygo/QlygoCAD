@@ -16,6 +16,22 @@
   const EXT_ROOFS = [['tuiles', 'Toit en tuiles (hachuré)'], ['pignon', '2 pans — pignon visible'], ['1pan', 'Appentis (pente)'], ['plat', 'Plat']];
   const NEI = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] };   // voisins [gauche, droite]
   const VOL = [['vierge', 'Aucun'], ['battant', 'Battant'], ['roulant', 'Roulant']];
+  const VT = [['', 'auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];   // nombre de vantaux (fenêtre, porte-fenêtre)
+  const ROOFS = [['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']];
+  const RIDGE = [['x', 'parallèle à la face avant'], ['y', 'vers l’arrière (pignon sur la face avant)']];
+  // Croquis VU DE DESSUS des volumes (face avant en bas) : pour vérifier la lecture du plan masse d'un coup d'œil.
+  function sketch(M, A) {
+    const B = [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, nom: 'Maison', ite: true }].concat(A.filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)), ite: a.ite !== false })));
+    const X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
+    const W = 300, H = 170, pad = 22, sc = Math.min((W - 2 * pad) / Math.max(1, X1 - X0), (H - 2 * pad) / Math.max(1, Y1 - Y0)), ox = (W - (X1 - X0) * sc) / 2, oy = (H - (Y1 - Y0) * sc) / 2;
+    const f = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+    const r = B.map((b, i) => { const x = ox + (b.x - X0) * sc, y = oy + (Y1 - b.y - b.d) * sc, w = b.w * sc, h = b.d * sc;
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (i ? 'rgba(237,160,32,.18)' : 'rgba(237,160,32,.35)') + '" stroke="' + (b.ite ? '#1b5cff' : '#EDA020') + '" stroke-width="1.5"/>' +
+        '<text x="' + (x + w / 2) + '" y="' + (y + h / 2) + '" text-anchor="middle" font-size="10" fill="currentColor">' + esc(b.nom) + '</text><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 12) + '" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">' + f(b.w) + ' × ' + f(b.d) + '</text>'; }).join('');
+    return '<svg class="pg-sk" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + r +
+      '<text x="' + W / 2 + '" y="' + (H - 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#EDA020">FACE AVANT ' + f(X1 - X0) + ' m</text><text x="4" y="' + H / 2 + '" font-size="9" fill="currentColor" opacity=".7" transform="rotate(-90 8 ' + H / 2 + ')">pignon G ' + f(Y1 - Y0) + '</text>' +
+      '<text x="' + (W - 6) + '" y="' + H / 2 + '" font-size="9" fill="currentColor" opacity=".7" text-anchor="end">pignon D</text><text x="' + W / 2 + '" y="11" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">face arrière</text></svg>';
+  }
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const row = (type, x) => Object.assign({ type, x: x == null ? '' : x, vol: 'vierge', volA: 'vierge' }, FAC_MDEF[type]);
   function defaults() {
@@ -46,7 +62,8 @@
   function render(host, bridge) {
     if (!host) return; hidePreview();
     const G0 = bridge.data(); if (!G0) { host.innerHTML = '<div class="pg-wait">Connexion à l’éditeur QlygoCAD…</div>'; return; }
-    const M = G0.maison; if (M.rail == null) M.rail = 0.2;
+    const M = G0.maison; if (M.rail == null) M.rail = 0.2; if (!M.faitage) M.faitage = 'x';
+    const A = (G0.vol || (G0.vol = { annexes: [] })).annexes || (G0.vol.annexes = []);
     PG_VIEWS.forEach(([k]) => { const V = G0.vues[k] || (G0.vues[k] = { ite: true, menus: [], ext: [] }); V.menus = V.menus || []; V.ext = V.ext || []; });
     const vk = curView, V = G0.vues[vk], op = OPP[vk], mir = !!V.mirror && !G0.vues[op].mirror;
     const opt = (list, v) => list.map(o => '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
@@ -59,8 +76,14 @@
         '<label>' + (aile ? 'H. faîtage' : 'H. haute') + ' (m)<input type="number" step="0.05" data-x="hh" value="' + x.hh + '"></label>' +
         (aile ? '' : '<label>Toit<select data-x="toit">' + opt(EXT_ROOFS, x.toit) + '</select></label>') + '</div></div>';
     };
+    const annCard = (a, i) => '<div class="pg-card" data-ni="' + i + '"><div class="pg-cr"><input data-n="nom" value="' + esc(a.nom || '') + '" placeholder="Nom (garage, aile…)"><label class="pg-ck" title="décoché = volume NON isolé (garage…) : trait bleu vertical à la jonction"><input type="checkbox" data-n="ite"' + (a.ite !== false ? ' checked' : '') + '> isolé (ITE)</label><button data-a="deln" title="Retirer">✕</button></div>' +
+      '<div class="pg-cg"><label title="depuis l’angle avant-gauche de la maison, vers la droite (négatif = à gauche)">X (m)<input type="number" step="0.05" data-n="x" value="' + a.x + '"></label><label title="depuis la face avant de la maison, vers l’arrière (négatif = PLUS EN AVANT)">Y (m)<input type="number" step="0.05" data-n="y" value="' + a.y + '"></label>' +
+      '<label>Largeur (m)<input type="number" step="0.05" data-n="w" value="' + a.w + '"></label><label>Profondeur (m)<input type="number" step="0.05" data-n="d" value="' + a.d + '"></label>' +
+      '<label>H. égout (m)<input type="number" step="0.05" data-n="he" value="' + a.he + '"></label><label>H. faîtage (m)<input type="number" step="0.05" data-n="hf" value="' + a.hf + '"></label>' +
+      '<label>Toit<select data-n="toit">' + opt(ROOFS, a.toit || '2pans') + '</select></label><label>Faîtage<select data-n="faitage">' + opt(RIDGE, a.faitage || 'x') + '</select></label></div></div>';
     const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td class="pg-ref">' + esc(m.ref || ('M' + (i + 1))) + '</td><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' +
-      '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td><input type="number" step="0.05" data-m="h" value="' + m.h + '"></td><td><input type="number" step="0.05" data-m="all" value="' + m.all + '"></td>' +
+      '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td><input type="number" step="0.05" data-m="h" value="' + m.h + '"></td>' +
+      '<td>' + (m.type === 'fenetre' || m.type === 'pf' ? '<select data-m="vt">' + opt(VT, m.vt == null ? '' : String(m.vt)) + '</select>' : '<span class="pg-mut">1</span>') + '</td><td><input type="number" step="0.05" data-m="all" value="' + m.all + '"></td>' +
       '<td><input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto"></td>' +
       '<td><select data-m="vol">' + opt(VOL, m.vol) + '</select></td><td><select data-m="volA">' + opt(VOL, m.volA || m.vol) + '</select></td>' +
       '<td class="pg-lib" data-mlib="' + vk + '|' + i + '"></td><td><button data-a="delm" title="Retirer">✕</button></td></tr>';
@@ -74,22 +97,26 @@
       '<div class="pg-scroll">' +
       (G0.rep && (G0.rep.notes || []).length ? '<details class="pg-rep"' + (G0.rep.open === false ? '' : ' open') + '><summary>📥 Repris du repérage travaux du dossier ' + esc(G0.rep.numero) + ' — à vérifier</summary><ul>' + G0.rep.notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>' : '') +
       '<section class="pg-s"><h3>🏠 Maison <small>commun aux 4 vues</small></h3><div class="pg-fields">' +
-      num('L', 'Longueur — Face avant / arrière') + num('P', 'Largeur — Pignons') + num('He', 'Hauteur à l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Hauteur au faîtage', 'du sol au sommet du toit') +
+      num('L', 'Longueur (le long de la face avant)') + num('P', 'Profondeur (pignons)') + num('He', 'Hauteur à l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Hauteur au faîtage', 'du sol au sommet du toit') +
       num('D', 'Débord de toit') + num('T', 'Hauteur de gouttière', 'bande plate sous le toit') + num('Hs', 'Soubassement (sous le niveau 0)', 'hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') +
-      '<label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt([['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']], M.toit) + '</select></div></label>' +
+      '<label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt(ROOFS, M.toit) + '</select></div></label>' +
+      '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>' +
       '</div></section>' +
-      '<section class="pg-s"><h3>📏 ' + vName(vk) + ' <small>largeur propre à cette vue si la maison est irrégulière (vide = celle de la maison)</small></h3><div class="pg-fields"><label class="pg-f"><span>Largeur de cette vue</span><div><input type="number" step="0.05" min="0" data-vw="1" value="' + (+V.W > 0 ? V.W : '') + '" placeholder="' + (vk.indexOf('pignon') === 0 ? M.P : M.L) + '"><em>m</em></div></label></div></section>' +
-      '<section class="pg-s"><h3>➕ Extensions — ' + vName(vk) + ' <small>accolée sur le côté (derrière le débord du toit) ou aile en L devant la vue (on voit son pignon ou sa façade)</small></h3>' +
+      '<section class="pg-s"><h3>🧱 Volumes — plan masse <small>une maison = des volumes RECTANGULAIRES : la Maison ci-dessus + les volumes accolés (garage, aile en L, véranda…). Les 4 vues sont dessinées à partir d’eux.</small></h3>' +
+      '<div class="pg-vol">' + sketch(M, A) + '<div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') +
+      '<div class="pg-note">Bord bleu = isolé, orange = non isolé. X / Y : depuis l’angle avant-gauche de la maison (Y négatif = plus en avant, ex. garage avancé).' + (G0.vol.src ? ' Lu sur le ' + esc(G0.vol.src) + ' — vérifie les hauteurs.' : '') + '</div></div></div>' +
+      '<div class="pg-cards">' + A.map(annCard).join('') + '<button data-a="addn" class="pg-add pg-addc">＋ Ajouter un volume (garage, aile…)</button></div></section>' +
+      '<section class="pg-s"><h3>➕ Extensions propres à cette vue — ' + vName(vk) + ' <small>véranda, auvent… vus seulement sur cette face (pour un garage ou une aile, mieux : un volume ci-dessus, il apparaît sur toutes les vues)</small></h3>' +
       (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
         : '<div class="pg-cards">' + V.ext.map(extCard).join('') + '<button data-a="adde" class="pg-add pg-addc">＋ Ajouter une extension</button></div>') + '</section>' +
-      '<section class="pg-s"><h3>🪟 Menuiseries — ' + vName(vk) + ' <small>survole une ligne pour voir la menuiserie de la bibliothèque · Position = du bord gauche du mur (vide = réparti) · sur le plan : glisser la menuiserie = gauche / droite, Maj = haut / bas</small></h3>' +
-      '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
+      '<section class="pg-s"><h3>🪟 Menuiseries — ' + vName(vk) + ' <small>survole une ligne pour voir la menuiserie de la bibliothèque · Position = depuis le bord GAUCHE de toute la façade (vide = réparti) · une porte de garage se pose sur le garage · sur le plan : glisser la menuiserie = gauche / droite, Maj = haut / bas</small></h3>' +
+      '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th title="nombre de vantaux (auto = le plus proche en taille dans la bibliothèque)">Vantaux</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
       V.menus.map(menuRow).join('') + '</tbody></table>' +
       '<div class="pg-addrow">' + Object.keys(FAC_TYPES).map(t => '<button data-a="addm" data-t="' + t + '" class="pg-add">＋ ' + FAC_TYPES[t] + '</button>').join('') + '</div></section>' +
       '<section class="pg-s"><h3>🟦 Isolation (ITE) — rangée APRÈS <small>pas d’ITE sur le toit : trait à la hauteur du rail de départ, trait à gauche / à droite seulement si la vue VOISINE de ce côté est isolée ; il s’arrête sous le toit</small></h3>' +
       '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant)') + '</div>' +
       '<label class="pg-chk"><input type="checkbox" data-ite="1"' + (V.ite ? ' checked' : '') + '> ITE sur ' + vName(vk) + (mir ? ' <small>(propre à cette vue, même en miroir)</small>' : '') + '</label>' +
-      (V.ite ? '<div class="pg-fields"><label class="pg-f" title="ITE partielle (ex. garage non isolé) : début de l’isolant depuis le bord gauche du mur ; vide = depuis le bord"><span>ITE de <i>ⓘ</i></span><div><input type="number" step="0.05" data-iv="iteA" value="' + (V.iteA == null ? '' : V.iteA) + '" placeholder="bord"><em>m</em></div></label><label class="pg-f" title="fin de l’isolant depuis le bord gauche du mur ; vide = jusqu’au bord droit"><span>à <i>ⓘ</i></span><div><input type="number" step="0.05" data-iv="iteB" value="' + (V.iteB == null ? '' : V.iteB) + '" placeholder="bord"><em>m</em></div></label></div>' : '') +
+      '<div class="pg-note">Le trait au rail s’arrête au bord des menuiseries qu’il croise (porte, baie…). Un volume NON isolé (garage…) : décoche « isolé » dans Volumes → trait bleu vertical à la jonction.</div>' +
       '<div class="pg-note">À gauche : ' + vName(nl) + ' (' + (isoOf(nl) ? 'isolée → trait' : 'non isolée → pas de trait') + ') · à droite : ' + vName(nr) + ' (' + (isoOf(nr) ? 'isolée → trait' : 'non isolée → pas de trait') + ')</div>' +
       '</section></div>';
     const q = sel => host.querySelectorAll(sel), on = (sel, fn) => q(sel).forEach(el => el.onclick = () => fn(el));
@@ -102,8 +129,10 @@
       bridge.importRep && bridge.importRep();
     });
     q('details.pg-rep').forEach(d => d.addEventListener('toggle', () => { if (G0.rep) G0.rep.open = d.open; }));
-    q('[data-vw]').forEach(el => { const upd = () => { V.W = el.value === '' ? '' : (val(el) || ''); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
-    q('[data-iv]').forEach(el => { const upd = () => { V[el.dataset.iv] = el.value === '' ? '' : val(el); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    on('[data-a="masse"]', () => bridge.masse && bridge.masse());
+    on('[data-a="addn"]', () => { const L = +M.L || 10; A.push({ nom: 'Garage', x: -3, y: -1, w: 3, d: 6, he: 2.5, hf: 3.5, toit: '2pans', faitage: 'y', ite: false }); if (A.length > 1) A[A.length - 1].x = L; chg(true); });
+    on('[data-a="deln"]', el => { A.splice(+el.closest('[data-ni]').dataset.ni, 1); chg(true); });
+    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; if (k === 'ite') { a.ite = el.checked; chg(true); return; } if (k === 'nom' || k === 'toit' || k === 'faitage') a[k] = el.value; else a[k] = isNaN(val(el)) ? 0 : val(el); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => { upd(); chg(true); }); });
     on('[data-a="detach"]', () => bridge.detach && bridge.detach());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
     on('[data-a="mir"]', () => { V.mirror = !mir; if (V.mirror) G0.vues[op].mirror = false; chg(true); });
@@ -112,9 +141,9 @@
     on('[data-a="adde"]', () => { V.ext.push({ kind: 'cote', type: 'garage', cote: 'd', x: 0, w: 3, he: 2.5, hh: 3.2, toit: 'tuiles', forme: 'pignon' }); chg(true); });
     on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); chg(true); });
     const val = el => parseFloat(String(el.value).replace(',', '.'));
-    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' ? el.value : (val(el) || 0); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); if (k === 'L' || k === 'P') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
-    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else m[k] = val(el) || 0; chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else m[k] = val(el) || 0; chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('[data-x]').forEach(el => { const i = +el.closest('[data-e]').dataset.e, k = el.dataset.x; const upd = () => { const x = V.ext[i]; if (k === 'kind') { const [kd, t] = el.value.split(':'); x.kind = kd; if (kd === 'aile') { x.forme = t; if (!(x.hh > x.he)) x.hh = x.he + 2; } else x.type = t; chg(true); return; } x[k] = (k === 'cote' || k === 'toit') ? el.value : (val(el) || 0); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX)); c.addEventListener('mouseleave', hidePreview); });
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));

@@ -42,3 +42,22 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-chk{display:flex;gap:8px;align-items:center;cursor:pointer;padding:4px 0}
 .pg-prev{position:fixed;z-index:99999;background:#fff;border:1px solid var(--primary);border-radius:8px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;text-align:center;color:#111;font:600 11.5px Inter,sans-serif}
 .pg-prev img{display:block}
+.pg-tabs{display:flex;gap:6px;align-items:center;padding:8px 16px;background:var(--surface2);border-bottom:1px solid var(--border);flex:0 0 auto;flex-wrap:wrap}
+.pg-tabs button{background:var(--surface);border:1px solid var(--border);border-radius:7px;color:var(--text);cursor:pointer;padding:8px 18px;font:600 13.5px Inter,sans-serif}
+.pg-tabs button:hover{border-color:var(--primary)}
+.pg-tabs button.on{background:var(--primary);border-color:var(--primary);color:#111}
+.pg-tabs button small{font-size:11px;opacity:.8}
+.pg-tabs .pg-mirb{font-weight:600}
+.pg-tabs .pg-mirb.on{background:rgba(237,160,32,.15);color:var(--primary);border-color:var(--primary)}
+.pg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;align-items:start}
+.pg-cards .pg-cg{grid-template-columns:repeat(3,1fr)}
+.pg-addc{min-height:44px}
+.pg-tab{width:100%;border-collapse:collapse}
+.pg-tab th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--border)}
+.pg-tab td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.04)}
+.pg-tab tr.pg-mc:hover td{background:rgba(237,160,32,.07)}
+.pg-tab input,.pg-tab select{width:100%;box-sizing:border-box;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:5px 6px;font:12.5px Inter,sans-serif}
+.pg-tab td.pg-lib{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.pg-tab button{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:4px 9px}
+.pg-addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pg-addrow .pg-add{width:auto;flex:1;min-width:160px}

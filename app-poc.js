@@ -1988,7 +1988,7 @@
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
       ['🏗 Création de plans · PLANS', 'Page entière (détachable sur un 2e écran, molette pour défiler). En haut : onglets Face avant / Face arrière / Pignon gauche / Pignon droit — une seule vue à la fois sur toute la page. Sections : Maison (commun aux 4 vues), Volumes (plan masse), Extensions propres à la vue, Menuiseries (tableau large : type, largeur, hauteur, vantaux, allège, position, volets), Isolation. Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » : rangée AVANT et rangée APRÈS (ITE en bleu). Traits noirs, tous en 0,01 mm. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
       ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; menuiseries et ITE restent propres à chaque vue (ex. ITE sur le pignon gauche mais pas sur le droit). Re-clic = annuler'],
-      ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » s’affiche en haut de la page. Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé »'],
+      ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » s’affiche en haut de la page. Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé » ; une zone D3 (verte) passe le volume qui la porte en enduit simple D3'],
       ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
       ['🧱 Volumes — plan masse (Création de plans)', 'La maison telle qu’elle est sur le plan masse : la Maison (longueur le long de la face avant × profondeur, faîtage parallèle ou perpendiculaire) + ce qui y est collé (garage, véranda, aile…) : « Collé au côté gauche / droit » (+ de combien il dépasse DEVANT la face avant), « devant » / « derrière » (+ distance depuis le bord gauche de la maison) ou position libre X / Y ; largeur, profondeur, hauteurs, toit, « isolé (ITE) », « toit de la maison prolongé au-dessus » (le toit continue au-dessus du garage jusqu’à son faîtage, son pignon reste devant). Les 4 vues sont dessinées à partir d’eux (un volume devant cache ce qui est derrière). Croquis vu de dessus pour vérifier'],
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
@@ -1996,7 +1996,8 @@
       ['Vantaux (tableau des menuiseries)', 'Fenêtre / porte-fenêtre : auto (le plus proche en taille) ou 1, 2, 3, 4 vantaux — la bibliothèque prend la menuiserie de ce nombre de vantaux la plus proche en taille. Porte de garage : à ajouter soi-même (« ＋ Porte de garage »), posée sur le garage à sa position'],
       ['Soubassement (Création de plans)', 'Hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) : égout et faîtage restent mesurés depuis le niveau 0 ; allège négative = menuiserie dans le soubassement (ex. porte de garage à −2 m)'],
       ['Extension accolée / aile en L', 'Accolée : sur le côté, derrière le débord de la maison (partie cachée supprimée) ; toit en tuiles hachuré, 2 pans pignon visible, appentis ou plat. Aile en L : devant la vue (on voit son pignon ou sa façade), elle cache la maison derrière elle'],
-      ['ITE (rangée APRÈS)', 'Jamais sur le toit : un trait à la hauteur du rail de départ le long de chaque volume isolé — il S’ARRÊTE au bord de chaque menuiserie qu’il croise (porte, baie…) et reprend de l’autre côté, même pendant qu’on la glisse ; trait vertical à un angle extérieur seulement si la vue voisine de ce côté est isolée ; contre un volume NON isolé (garage), trait vertical à la jonction ; il s’arrête sous la rive / la gouttière'],
+      ['ITE (rangée APRÈS)', 'Jamais sur le toit : un trait à la hauteur du rail de départ le long de chaque volume isolé — il S’ARRÊTE au bord de chaque menuiserie qu’il croise (porte, baie…) et reprend de l’autre côté, même pendant qu’on la glisse ; à un angle extérieur, trait vertical décalé de l’épaisseur de la finition de la face VOISINE (ITE → épaisseur d’ITE en bleu, enduit D3 → 1 cm en vert, rien → pas de trait) ; contre un volume de finition différente (garage), trait vertical à la jonction ; il s’arrête sous la rive / la gouttière'],
+      ['Enduit simple D3 (rangée APRÈS)', 'Calque X - D3 (vert), 1 cm par défaut (« Épaisseur enduit simple D3 » dans 🟦 Isolation et enduits). Dans cette section, « Finition de chaque volume » : ITE / Enduit simple D3 / Aucune, par vue et par volume (ex. pignon gauche du garage en D3). Pas de rail de départ. Les zones D3 du repérage travaux choisissent l’enduit simple toutes seules'],
       ['Cote de largeur (Création de plans)', 'Posée automatiquement sous le sol et mise à jour en direct : largeur TOTALE de la façade, volumes compris (AVANT) et jusqu’aux traits bleus d’ITE (APRÈS). Pas de cote en hauteur'],
       ['HACHURES · HACH', 'Survol + clic dans une zone fermée ; ★ Favori pour mémoriser ; 🗂 Gérer pour ranger / supprimer les favoris'] ] },
     { t: '📏 Cotes', rows: [
@@ -6583,6 +6584,13 @@
   // (derrière le débord du toit principal), 1 = maison, 2 = aile en L devant la vue. Les traits d'un
   // volume sont COUPÉS là où un volume plus en avant les cache (comme sur un vrai plan de façade).
   const PG_NEI = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] };   // voisins [gauche, droite]
+  // Finition d'un volume sur une vue (rangée APRÈS) : 'ite' | 'd3' (enduit simple, calque vert) | '' (rien).
+  // Choix explicite V.fin[m | a<n°>] (panneau Isolation, ou zone D3 du repérage), sinon ITE si la vue ET le volume sont isolés.
+  function pgFin(V, b) {
+    const o = V && V.fin && V.fin[b.main ? 'm' : 'a' + b.ai];
+    if (o === 'ite' || o === 'd3') return o; if (o === 'non') return '';
+    return V && V.ite && b.ite ? 'ite' : '';
+  }
   const PG_OPP = { avant: 'arriere', arriere: 'avant', 'pignon-g': 'pignon-d', 'pignon-d': 'pignon-g' };   // vue opposée
   // Réglages EFFECTIFS d'une vue : une vue « miroir » reprend les extensions de sa vue OPPOSÉE (symétrisées) ; garde ses menuiseries et son ITE.
   function pgEff(vk) {
@@ -6700,25 +6708,28 @@
       hl += Hs; hr += Hs;
       items.slice().forEach(it => { if (it.z === 1.5) return; const ws = it.lines.filter(ln => ln.lay === 'murs' && ln.closed); ws.forEach(ln => { const xs = ln.pts.filter(q => Math.abs(q[1] - Hs) < 1).map(q => q[0]); if (xs.length < 2) return; const a = Math.min(...xs), b = Math.max(...xs); L(it, [[a, 0], [b, 0], [b, Hs], [a, Hs]], 'murs', true, true); }); });
     }
-    // ---- ITE (après) : PAS sur le toit. Pour chaque volume isolé : trait à la hauteur du rail de départ le long de sa
-    //      façade (coupé aux menuiseries, voir pgGenerate) ; aux angles extérieurs, trait vertical seulement si la vue
-    //      VOISINE de ce côté est isolée ; contre un volume NON isolé (garage…), trait vertical à la jonction. ----
+    // ---- FINITIONS (après) : ITE (calque X - ISOLANT, bleu, épaisseur du dossier) ou ENDUIT SIMPLE D3 (calque X - D3,
+    //      vert, 1 cm par défaut) — choisies par vue ET par volume (pgFin). PAS sur le toit. ITE : trait au rail de départ
+    //      le long de la façade (coupé aux menuiseries, voir pgGenerate). Aux angles extérieurs : trait vertical décalé de
+    //      l'épaisseur de la finition de la face VOISINE qui tourne l'angle (ITE -> e, D3 -> 1 cm, rien -> pas de trait) ;
+    //      contre un volume de finition différente (garage…), trait vertical à la jonction. ----
     let dimL = Math.min(...faces.map(f => f.u0)), dimR = Math.max(...faces.map(f => f.u1));
-    if (apres && +M.ite > 0) {
-      const e = k(M.ite), rail = Math.max(0, k(M.rail)), [nl, nr] = PG_NEI[vk], sideL = !!pgEff(nl).ite, sideR = !!pgEff(nr).ite;
+    if (apres) {
+      const e = Math.max(0, k(M.ite)), e3 = Math.max(0, k(M.d3 == null ? 0.01 : M.d3)), rail = Math.max(0, k(M.rail)), [nl, nr] = PG_NEI[vk];
+      const FIN = (v, b) => pgFin(v === vk ? V : pgEff(v), b), TH = F => F === 'ite' ? e : F === 'd3' ? e3 : 0, BOT = F => F === 'ite' ? rail : 0;
       const under = (it, x, dflt) => { let best = Infinity; it.lines.forEach(ln => { if (ln.lay !== 'toit') return; const P = ln.closed ? ln.pts.concat([ln.pts[0]]) : ln.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if ((a[0] - x) * (b[0] - x) > 0 || Math.abs(b[0] - a[0]) < 1e-6) continue; const y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (y > rail + 1 && y < best) best = y; } }); return best < Infinity ? best : dflt; };
       faces.forEach(f => {
-        const it = mk(f.it.z + 1e-7), iso = !!(V.ite && f.b.ite);
+        const it = mk(f.it.z + 1e-7), F = FIN(vk, f.b);
         // que touche chaque bout de cette façade ? (volume voisin collé, à la même profondeur ou plus en avant)
-        const end = (x, left) => { const c = faces.find(g => g !== f && Math.abs((left ? g.u1 : g.u0) - x) < 5 && g.dep <= f.dep + 5); if (!c) return { corner: true }; return { c, flush: Math.abs(c.dep - f.dep) < 5, ciso: !!(V.ite && c.b.ite) }; };
+        const end = (x, left) => { const c = faces.find(g => g !== f && Math.abs((left ? g.u1 : g.u0) - x) < 5 && g.dep <= f.dep + 5); if (!c) return { corner: true }; return { c, flush: Math.abs(c.dep - f.dep) < 5, cF: FIN(vk, c.b) }; };
         const eL = end(f.u0, true), eR = end(f.u1, false);
-        const sL = eL.corner && sideL && f.b.ite, sR = eR.corner && sideR && f.b.ite;
+        const nFL = eL.corner ? FIN(nl, f.b) : '', nFR = eR.corner ? FIN(nr, f.b) : '';
         let xa = f.u0, xb = f.u1;
-        if (sL) { xa = f.u0 - e; L(it, [[xa, rail], [xa, under(f.it, xa, hl)]], 'ite'); dimL = Math.min(dimL, xa); }
-        else if (iso && !eL.corner && !(eL.flush && eL.ciso)) { if (!eL.flush && eL.c.b.ite) xa = f.u0 + e; L(it, [[xa, rail], [xa, under(f.it, xa, hl)]], 'ite'); }
-        if (sR) { xb = f.u1 + e; L(it, [[xb, rail], [xb, under(f.it, xb, hr)]], 'ite'); dimR = Math.max(dimR, xb); }
-        else if (iso && !eR.corner && !(eR.flush && eR.ciso)) { if (!eR.flush && eR.c.b.ite) xb = f.u1 - e; L(it, [[xb, rail], [xb, under(f.it, xb, hr)]], 'ite'); }
-        if (iso) { it.lines.push({ pts: [[xa, rail], [xb, rail]], lay: 'ite', closed: false, rail: true }); }
+        if (nFL && TH(nFL) > 0) { xa = f.u0 - TH(nFL); L(it, [[xa, BOT(nFL)], [xa, under(f.it, xa, hl)]], nFL); dimL = Math.min(dimL, xa); }
+        else if (F && !eL.corner && !(eL.flush && eL.cF === F)) { if (!eL.flush) xa = f.u0 + TH(FIN(nr, eL.c.b)); L(it, [[xa, BOT(F)], [xa, under(f.it, xa, hl)]], F); }
+        if (nFR && TH(nFR) > 0) { xb = f.u1 + TH(nFR); L(it, [[xb, BOT(nFR)], [xb, under(f.it, xb, hr)]], nFR); dimR = Math.max(dimR, xb); }
+        else if (F && !eR.corner && !(eR.flush && eR.cF === F)) { if (!eR.flush) xb = f.u1 - TH(FIN(nl, eR.c.b)); L(it, [[xb, BOT(F)], [xb, under(f.it, xb, hr)]], F); }
+        if (F === 'ite') { it.lines.push({ pts: [[xa, rail], [xb, rail]], lay: 'ite', closed: false, rail: true }); }
       });
       xmin = Math.min(xmin, dimL); xmax = Math.max(xmax, dimR);
     }
@@ -6814,7 +6825,7 @@
     await ensureLibData();
     const G0 = pgData(), M = G0.maison;
     const black = (name) => { const id = ensureLayer(name, '#000000'), l = layerById(id); if (l && /^#e8ebf2$/i.test(l.color)) l.color = '#000000'; return id; };   // traits NOIRS
-    const lay = { sol: black('FAÇADE - sol'), murs: black('FAÇADE - murs'), toit: black('FAÇADE - toit'), ite: ensureLayer('X - ISOLANT', '#1b5cff') };
+    const lay = { sol: black('FAÇADE - sol'), murs: black('FAÇADE - murs'), toit: black('FAÇADE - toit'), ite: ensureLayer('X - ISOLANT', '#1b5cff'), d3: ensureLayer('X - D3', '#00ff3f') };
     const dimLay = (scene.layers.find(l => /^(cotation|c[oô]tes?)$/i.test(l.name)) || {}).id || ensureLayer('Cotation', '#ff0000');
     const libLay = ensureLayer('MENUISERIE-BIB', '#cfd6e4');
     try { let g = layerGroups().find(x => x.name === 'FAÇADES'); if (!g) { g = { id: 'grp-fac', name: 'FAÇADES' }; layerGroups().push(g); } [lay.sol, lay.murs, lay.toit].forEach(id => { const l = layerById(id); if (l) l.group = g.id; }); } catch (e) { }
@@ -7240,6 +7251,12 @@
         const xs = iso.flatMap(a => a.points_pct.map(q => +q[0]));
         P.isoA = Math.round((Math.min(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c); P.isoB = Math.round((Math.max(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c);
       }
+      // ---- zones D3 (enduit simple, calque vert) : quel volume les porte sur cette vue (voir pgRepMap) ----
+      const d3 = A.filter(a => a && a.type === 'd3' && Array.isArray(a.points_pct) && a.points_pct.length >= 3);
+      if (d3.length) {
+        P.d3n = d3.length;
+        if (ref && ref.xb - ref.xa > 1) P.d3 = d3.map(a => { const xs = a.points_pct.map(q => +q[0]); return [Math.round((Math.min(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c), Math.round((Math.max(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c)]; });
+      }
     });
     // ---- maison (commun) + largeurs propres aux vues irrégulières ----
     const pick = (...ks) => { for (const k2 of ks) if (per[k2] && per[k2].w) return per[k2].w; return null; };
@@ -7259,7 +7276,7 @@
     Object.keys(per).forEach(vk => {
       const P = per[vk];
       out.vues[vk] = { menus: P.menus, ite: P.ite };
-      map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0 };
+      map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0, d3: P.d3 || null, d3n: P.d3n || 0 };
       if (P.w) notes.unshift(vk + ' : largeur ' + fmt(P.w / 100) + ' m (' + P.src + ')');
     });
     const ord = ['avant', 'arriere', 'pignon-g', 'pignon-d'], rk = t => { const i = ord.indexOf(t.split(' : ')[0]); return i < 0 ? 9 : i; };
@@ -7341,9 +7358,24 @@
         fs.forEach(f => { if (f.b.main) return; const a = A[f.b.ai], cov = Math.max(0, Math.min(zb, f.u1) - Math.max(za, f.u0)) / Math.max(1, f.u1 - f.u0);
           if (!a || cov > 0.3 && cov < 0.7) return; const iso = cov >= 0.7; if (a.ite !== iso) { a.ite = iso; add.push((a.nom || 'Volume') + ' : ' + (iso ? 'isolé' : 'NON isolé') + ' (zone ITE dessinée sur la photo ' + PG_VNAME[vk] + ')'); } });
       }
+      if (V.fin) (V.finRep || []).forEach(k2 => { if (V.fin[k2] === 'd3') delete V.fin[k2]; });   // rejoué (plan masse, nouvel import) : on refait l'attribution
+      V.finRep = [];
+      if (P.d3n) {   // zones D3 -> enduit simple sur le volume qui porte chaque zone (le plus en avant s'il couvre la zone)
+        const fin = V.fin || (V.fin = {}), hit = new Set(), key = f => f.b.main ? 'm' : 'a' + f.b.ai;
+        if (ok && P.d3) P.d3.forEach(([za0, zb0]) => {
+          const za = off + za0 * 10, zb = off + zb0 * 10, ov = f => Math.max(0, Math.min(zb, f.u1) - Math.max(za, f.u0));
+          const c = fs.filter(f => ov(f) > 0); if (!c.length) return;
+          const full = c.filter(f => ov(f) >= 0.5 * Math.max(1, zb - za)).sort((p2, q2) => p2.dep - q2.dep);
+          hit.add(full.length ? full[0] : c.sort((p2, q2) => ov(q2) - ov(p2))[0]);
+        });
+        else if (fs.length === 1) hit.add(fs[0]);
+        V.finRep = [...hit].map(key);
+        hit.forEach(f => { fin[key(f)] = 'd3'; add.push(PG_VNAME[vk] + ' : ' + (f.b.main ? 'maison' : ((A[f.b.ai] || {}).nom || 'volume')) + ' en enduit simple D3 (zone D3 du repérage) — trait vert'); });
+        if (!hit.size) add.push(PG_VNAME[vk] + ' : ' + P.d3n + ' zone(s) D3 sur la photo, volume non trouvé — choisis « Enduit simple (D3) » dans 🟦 Isolation');
+      }
     });
     const nm = t => t.replace(/^(avant|arriere|pignon-g|pignon-d) :/, (a, k2) => PG_VNAME[k2] + ' :');
-    G0.rep.notes = (G0.rep.notes || []).map(nm).filter(t => !/^.+ : la cote de largeur du repérage/.test(t) && !(A.length && /^Largeurs différentes/.test(t))).concat(add);
+    G0.rep.notes = (G0.rep.notes || []).map(nm).filter(t => !/^.+ : la cote de largeur du repérage|en enduit simple D3 \(zone D3|zone\(s\) D3 sur la photo/.test(t) && !(A.length && /^Largeurs différentes/.test(t))).concat(add);
   }
   // Fenêtre séparée : une VRAIE fenêtre de l'application (Tauri) — sinon (navigateur) une fenêtre classique.
   async function pgDetach() {

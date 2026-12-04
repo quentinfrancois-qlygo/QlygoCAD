@@ -17,6 +17,11 @@
   const NEI = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] };   // voisins [gauche, droite]
   const VOL = [['vierge', 'Aucun'], ['battant', 'Battant'], ['roulant', 'Roulant']];
   const VT = [['', 'auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];   // nombre de vantaux (fenêtre, porte-fenêtre)
+  const FINS = [['ite', 'ITE (bleu)'], ['d3', 'Enduit simple D3 (vert)'], ['non', 'Aucune']];
+  function finOf(V, b) {   // même règle que pgFin (app-poc.js) : choix explicite, sinon ITE si la vue ET le volume sont isolés
+    const o = V && V.fin && V.fin[b.key]; if (o === 'ite' || o === 'd3') return o; if (o === 'non') return '';
+    return V && V.ite && b.ite ? 'ite' : '';
+  }
   const ROOFS = [['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']];
   const RIDGE = [['x', 'parallèle à la face avant'], ['y', 'vers l’arrière (pignon sur la face avant)']];
   // ---- géométrie commune (m) : volumes vus de chaque façade + correspondance avec une cote du repérage ----
@@ -61,7 +66,7 @@
   const row = (type, x) => Object.assign({ type, x: x == null ? '' : x, vol: 'vierge', volA: 'vierge' }, FAC_MDEF[type]);
   function defaults() {
     const v = () => ({ ite: true, menus: [], ext: [] });
-    return { maison: { L: 10, P: 8, He: 2.7, Hf: 6, D: 0.4, T: 0.2, Hs: 0, toit: '2pans', ite: 0.14, rail: 0.2 }, vues: { avant: v(), arriere: v(), 'pignon-g': v(), 'pignon-d': v() } };
+    return { maison: { L: 10, P: 8, He: 2.7, Hf: 6, D: 0.4, T: 0.2, Hs: 0, toit: '2pans', ite: 0.14, d3: 0.01, rail: 0.2 }, vues: { avant: v(), arriere: v(), 'pignon-g': v(), 'pignon-d': v() } };
   }
   let prevBox = null, prevTok = 0;
   function hidePreview() { prevTok++; if (prevBox) { prevBox.remove(); prevBox = null; } }
@@ -87,7 +92,7 @@
   function render(host, bridge) {
     if (!host) return; hidePreview();
     const G0 = bridge.data(); if (!G0) { host.innerHTML = '<div class="pg-wait">Connexion à l’éditeur QlygoCAD…</div>'; return; }
-    const M = G0.maison; if (M.rail == null) M.rail = 0.2; if (!M.faitage) M.faitage = 'x';
+    const M = G0.maison; if (M.rail == null) M.rail = 0.2; if (!M.faitage) M.faitage = 'x'; if (M.d3 == null) M.d3 = 0.01;
     const A = (G0.vol || (G0.vol = { annexes: [] })).annexes || (G0.vol.annexes = []);
     A.forEach(a => {   // anciens volumes : « collé à » retrouvé d'après la position ; toit prolongé par défaut pour un garage bas sur le côté
       const L = +M.L || 0, P = +M.P || 0, e = 0.03;
@@ -128,7 +133,10 @@
       '<td><input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto"></td>' +
       '<td><select data-m="vol">' + opt(VOL, m.vol) + '</select></td><td><select data-m="volA">' + opt(VOL, m.volA || m.vol) + '</select></td>' +
       '<td class="pg-lib" data-mlib="' + vk + '|' + i + '"></td><td><button data-a="delm" title="Retirer">✕</button></td></tr>';
-    const [nl, nr] = NEI[vk], isoOf = k => !!G0.vues[k].ite;
+    const [nl, nr] = NEI[vk];
+    const vols = [{ key: 'm', nom: 'Maison (corps principal)', ite: true }].concat(A.map((a, i) => ({ key: 'a' + i, nom: a.nom || ('Volume ' + (i + 2)), ite: a.ite !== false })));
+    const cmTxt = v => String(Math.round((+v || 0) * 1000) / 10).replace('.', ',') + ' cm';
+    const finTxt = F => F === 'ite' ? 'ITE → trait bleu à ' + cmTxt(M.ite) : F === 'd3' ? 'enduit D3 → trait vert à ' + cmTxt(M.d3) : 'sans finition → pas de trait';
     host.innerHTML =
       '<div class="pg-head"><b>🏗 Création de plans</b><span class="pg-sub">tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » (rangée AVANT + rangée APRÈS)</span><span style="flex:1"></span>' +
       (bridge.importRep ? '<button data-a="rep" title="Reprendre les cotes, menuiseries et l’ITE du repérage travaux du dossier QLYGO (remplace les largeurs, menuiseries et ITE ; garde les extensions)">📥 Repérage travaux</button>' : '') +
@@ -155,11 +163,13 @@
       '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th title="nombre de vantaux (auto = le plus proche en taille dans la bibliothèque)">Vantaux</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
       V.menus.map(menuRow).join('') + '</tbody></table>' +
       '<div class="pg-addrow">' + Object.keys(FAC_TYPES).map(t => '<button data-a="addm" data-t="' + t + '" class="pg-add">＋ ' + FAC_TYPES[t] + '</button>').join('') + '</div></section>' +
-      '<section class="pg-s"><h3>🟦 Isolation (ITE) — rangée APRÈS <small>pas d’ITE sur le toit : trait à la hauteur du rail de départ, trait à gauche / à droite seulement si la vue VOISINE de ce côté est isolée ; il s’arrête sous le toit</small></h3>' +
-      '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant)') + '</div>' +
+      '<section class="pg-s"><h3>🟦 Isolation et enduits — rangée APRÈS <small>ITE = calque X - ISOLANT (bleu) · enduit simple = calque X - D3 (vert) · rien sur le toit · aux angles, trait décalé de l’épaisseur de la finition de la face VOISINE ; il s’arrête sous le toit</small></h3>' +
+      '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant)') +
+      '<label class="pg-f" title="enduit simple (calque D3, vert) : 1 cm par défaut"><span>Épaisseur enduit simple D3 <i>ⓘ</i></span><div><input type="number" step="0.005" min="0" data-mk="d3" value="' + M.d3 + '"><em>m</em></div></label></div>' +
       '<label class="pg-chk"><input type="checkbox" data-ite="1"' + (V.ite ? ' checked' : '') + '> ITE sur ' + vName(vk) + (mir ? ' <small>(propre à cette vue, même en miroir)</small>' : '') + '</label>' +
-      '<div class="pg-note">Le trait au rail s’arrête au bord des menuiseries qu’il croise (porte, baie…). Un volume NON isolé (garage…) : décoche « isolé » dans Volumes → trait bleu vertical à la jonction.</div>' +
-      '<div class="pg-note">À gauche : ' + vName(nl) + ' (' + (isoOf(nl) ? 'isolée → trait' : 'non isolée → pas de trait') + ') · à droite : ' + vName(nr) + ' (' + (isoOf(nr) ? 'isolée → trait' : 'non isolée → pas de trait') + ')</div>' +
+      '<div class="pg-fins"><b>Finition de chaque volume sur ' + vName(vk) + '</b>' + vols.map(b => '<label class="pg-f"><span>' + esc(b.nom) + '</span><div><select data-fin="' + b.key + '">' + opt(FINS, finOf(V, b) || 'non') + '</select></div></label>').join('') + '</div>' +
+      '<div class="pg-note">Le trait au rail (ITE seulement) s’arrête au bord des menuiseries qu’il croise (porte, baie…). Contre un volume de finition différente (garage non isolé, enduit…) : trait vertical à la jonction. Les zones D3 du repérage travaux choisissent « Enduit simple » toutes seules.</div>' +
+      '<div class="pg-note">Angles de la maison — à gauche : ' + vName(nl) + ' (' + finTxt(finOf(G0.vues[nl], vols[0])) + ') · à droite : ' + vName(nr) + ' (' + finTxt(finOf(G0.vues[nr], vols[0])) + ')</div>' +
       '</section></div>';
     const q = sel => host.querySelectorAll(sel), on = (sel, fn) => q(sel).forEach(el => el.onclick = () => fn(el));
     const chg = re => { if (re) { const sc = host.querySelector('.pg-scroll'), top = sc ? sc.scrollTop : 0; render(host, bridge); const sc2 = host.querySelector('.pg-scroll'); if (sc2) sc2.scrollTop = top; } bridge.change(); };
@@ -188,8 +198,9 @@
     on('[data-a="adde"]', () => { V.ext.push({ kind: 'cote', type: 'garage', cote: 'd', x: 0, w: 3, he: 2.5, hh: 3.2, toit: 'tuiles', forme: 'pignon' }); chg(true); });
     on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); chg(true); });
     const val = el => parseFloat(String(el.value).replace(',', '.'));
-    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); if (k === 'L' || k === 'P') chg(true); }); });
+    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
+    q('[data-fin]').forEach(el => el.addEventListener('change', () => { const key = el.dataset.fin; V.fin = V.fin || {}; V.fin[key] = el.value; V.finRep = (V.finRep || []).filter(k2 => k2 !== key); chg(true); }));
     q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else m[k] = val(el) || 0; chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('[data-x]').forEach(el => { const i = +el.closest('[data-e]').dataset.e, k = el.dataset.x; const upd = () => { const x = V.ext[i]; if (k === 'kind') { const [kd, t] = el.value.split(':'); x.kind = kd; if (kd === 'aile') { x.forme = t; if (!(x.hh > x.he)) x.hh = x.he + 2; } else x.type = t; chg(true); return; } x[k] = (k === 'cote' || k === 'toit') ? el.value : (val(el) || 0); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX)); c.addEventListener('mouseleave', hidePreview); });

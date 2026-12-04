@@ -78,3 +78,6 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-vcard .pg-span{grid-column:1/-1}
 .pg-vcard .pg-cg label.pg-ck{flex-direction:row;align-items:center;gap:6px;font-size:11.5px;color:var(--text)}
 .pg-vcard .pg-cg label.pg-ck input{width:auto;margin:0}
+.pg-fins{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0;padding:8px 10px;border:1px solid var(--border,#2A3348);border-radius:8px}
+.pg-fins>b{flex-basis:100%;font-size:12px}
+.pg-fins select{min-width:190px}

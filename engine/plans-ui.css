@@ -81,3 +81,8 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-fins{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0;padding:8px 10px;border:1px solid var(--border,#2A3348);border-radius:8px}
 .pg-fins>b{flex-basis:100%;font-size:12px}
 .pg-fins select{min-width:190px}
+.pg-al{display:inline-flex;align-items:center;gap:3px}
+.pg-al.on input{border-color:#cfd6e4}
+.pg-al button{padding:2px 6px}
+.pg-hm{grid-template-columns:minmax(340px,auto) 1fr;align-items:center}
+.pg-tab tr.pg-hot td{background:rgba(237,160,32,.18)}

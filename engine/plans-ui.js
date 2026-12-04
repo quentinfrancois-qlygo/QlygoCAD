@@ -129,7 +129,7 @@
     };
     const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td class="pg-ref">' + esc(m.ref || ('M' + (i + 1))) + '</td><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' +
       '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td><input type="number" step="0.05" data-m="h" value="' + m.h + '"></td>' +
-      '<td>' + (m.type === 'fenetre' || m.type === 'pf' ? '<select data-m="vt">' + opt(VT, m.vt == null ? '' : String(m.vt)) + '</select>' : '<span class="pg-mut">1</span>') + '</td><td><input type="number" step="0.05" data-m="all" value="' + m.all + '"></td>' +
+      '<td>' + (m.type === 'fenetre' || m.type === 'pf' ? '<select data-m="vt">' + opt(VT, m.vt == null ? '' : String(m.vt)) + '</select>' : '<span class="pg-mut">1</span>') + '</td><td>' + (m.type === 'fenetre' && +M.hm > 0 ? (m.allLibre ? '<span class="pg-al"><input type="number" step="0.05" data-m="all" value="' + m.all + '" title="allège réglée à la main"><button data-a="realign" title="Reposer sous la ligne des menuiseries">⤒</button></span>' : '<span class="pg-al on" title="alignée sous la ligne des menuiseries (' + M.hm + ' m) — taper une allège la libère"><input type="number" step="0.05" data-m="all" value="' + m.all + '">📏</span>') : '<input type="number" step="0.05" data-m="all" value="' + m.all + '">') + '</td>' +
       '<td><input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto"></td>' +
       '<td><select data-m="vol">' + opt(VOL, m.vol) + '</select></td><td><select data-m="volA">' + opt(VOL, m.volA || m.vol) + '</select></td>' +
       '<td class="pg-lib" data-mlib="' + vk + '|' + i + '"></td><td><button data-a="delm" title="Retirer">✕</button></td></tr>';
@@ -160,6 +160,7 @@
       (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
         : '<div class="pg-cards">' + V.ext.map(extCard).join('') + '<button data-a="adde" class="pg-add pg-addc">＋ Ajouter une extension</button></div>') + '</section>' +
       '<section class="pg-s"><h3>🪟 Menuiseries — ' + vName(vk) + ' <small>survole une ligne pour voir la menuiserie de la bibliothèque · Position = depuis le bord GAUCHE de toute la façade (vide = réparti) · une porte de garage se pose sur le garage · sur le plan : glisser la menuiserie = gauche / droite, Maj = haut / bas</small></h3>' +
+      '<div class="pg-fields pg-hm"><label class="pg-f" title="grand trait blanc (non imprimé) à cette hauteur depuis le niveau 0 : toutes les fenêtres viennent se poser dessous (même hauteur de linteau). Par défaut = hauteur de la porte d’entrée. Commun aux 4 vues."><span>📏 Ligne des menuiseries (haut des fenêtres) <i>ⓘ</i></span><div><input type="number" step="0.05" min="0" data-mk="hm" value="' + (M.hm == null ? '' : M.hm) + '"><em>m</em></div></label><span class="pg-mut">📏 = fenêtre alignée sur la ligne · ⤒ = la reposer dessus · 0 = pas de ligne</span></div>' +
       '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th title="nombre de vantaux (auto = le plus proche en taille dans la bibliothèque)">Vantaux</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
       V.menus.map(menuRow).join('') + '</tbody></table>' +
       '<div class="pg-addrow">' + Object.keys(FAC_TYPES).map(t => '<button data-a="addm" data-t="' + t + '" class="pg-add">＋ ' + FAC_TYPES[t] + '</button>').join('') + '</div></section>' +
@@ -195,17 +196,22 @@
     on('[data-a="mir"]', () => { V.mirror = !mir; if (V.mirror) G0.vues[op].mirror = false; chg(true); });
     on('[data-a="addm"]', el => { V.menus.push(row(el.dataset.t || 'fenetre')); chg(true); });
     on('[data-a="delm"]', el => { V.menus.splice(+el.closest('[data-i]').dataset.i, 1); chg(true); });
+    on('[data-a="realign"]', el => { const m = V.menus[+el.closest('[data-i]').dataset.i]; if (m) delete m.allLibre; chg(true); });
     on('[data-a="adde"]', () => { V.ext.push({ kind: 'cote', type: 'garage', cote: 'd', x: 0, w: 3, he: 2.5, hh: 3.2, toit: 'tuiles', forme: 'pignon' }); chg(true); });
     on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); chg(true); });
     const val = el => parseFloat(String(el.value).replace(',', '.'));
-    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite') chg(true); }); });
+    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
     q('[data-fin]').forEach(el => el.addEventListener('change', () => { const key = el.dataset.fin; V.fin = V.fin || {}; V.fin[key] = el.value; V.finRep = (V.finRep || []).filter(k2 => k2 !== key); chg(true); }));
-    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else m[k] = val(el) || 0; chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else { m[k] = val(el) || 0; if (k === 'all' && m.type === 'fenetre' && !m.allLibre && el.matches(':focus')) { m.allLibre = true; chg(false); return; } } chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('[data-x]').forEach(el => { const i = +el.closest('[data-e]').dataset.e, k = el.dataset.x; const upd = () => { const x = V.ext[i]; if (k === 'kind') { const [kd, t] = el.value.split(':'); x.kind = kd; if (kd === 'aile') { x.forme = t; if (!(x.hh > x.he)) x.hh = x.he + 2; } else x.type = t; chg(true); return; } x[k] = (k === 'cote' || k === 'toit') ? el.value : (val(el) || 0); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
-    q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX)); c.addEventListener('mouseleave', hidePreview); });
+    q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => { showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX); bridge.hl && bridge.hl(vk, +c.dataset.i); }); c.addEventListener('mouseleave', () => { hidePreview(); bridge.hl && bridge.hl(null); }); });
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
   }
-  root.QCAD_PLANS_UI = { render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep };
+  function hot(host, v, i) {   // menuiserie survolée sur le plan -> sa ligne du tableau en surbrillance
+    if (!host) return; host.querySelectorAll('.pg-mc.pg-hot').forEach(r => r.classList.remove('pg-hot'));
+    if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
+  }
+  root.QCAD_PLANS_UI = { hot, render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,6 +23,7 @@
     if (m.t === 'state') { data = m.data; notes = m.notes || {}; got = true; QCAD_PLANS_UI.render(host, bridge); }
     else if (m.t === 'notes') { notes = m.notes || {}; QCAD_PLANS_UI.refreshNotes(host, bridge); }
     else if (m.t === 'previewImg' && pend[m.rid]) { pend[m.rid](m); delete pend[m.rid]; }
+    else if (m.t === 'hot') QCAD_PLANS_UI.hot && QCAD_PLANS_UI.hot(host, m.v, m.i);
     else if (m.t === 'close') window.close();
   }
   if (ch) ch.onmessage = e => recv(e.data);
@@ -35,6 +36,7 @@
     focus: () => send({ t: 'focus' }),
     importRep: () => send({ t: 'import' }),
     masse: () => send({ t: 'masse' }),
+    hl: (v, i) => send({ t: 'hl', v, i }),
     notes: tab => notes[tab] || [],
     preview: m => new Promise(res => { const rid = 'p' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'preview', rid, m }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 2000); }),
     close: () => { send({ t: 'bye' }); window.close(); }

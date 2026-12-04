@@ -53,14 +53,21 @@
   function sketch(M, A) {
     const B = [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, nom: 'Maison', ite: true }].concat(A.filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)), ite: a.ite !== false })));
     const X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
-    const W = 300, H = 170, pad = 22, sc = Math.min((W - 2 * pad) / Math.max(1, X1 - X0), (H - 2 * pad) / Math.max(1, Y1 - Y0)), ox = (W - (X1 - X0) * sc) / 2, oy = (H - (Y1 - Y0) * sc) / 2;
-    const f = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
-    const r = B.map((b, i) => { const x = ox + (b.x - X0) * sc, y = oy + (Y1 - b.y - b.d) * sc, w = b.w * sc, h = b.d * sc;
-      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (i ? 'rgba(237,160,32,.18)' : 'rgba(237,160,32,.35)') + '" stroke="' + (b.ite ? '#1b5cff' : '#EDA020') + '" stroke-width="1.5"/>' +
-        '<text x="' + (x + w / 2) + '" y="' + (y + h / 2) + '" text-anchor="middle" font-size="10" fill="currentColor">' + esc(b.nom) + '</text><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 12) + '" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">' + f(b.w) + ' × ' + f(b.d) + '</text>'; }).join('');
-    return '<svg class="pg-sk" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + r +
-      '<text x="' + W / 2 + '" y="' + (H - 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#EDA020">FACE AVANT ' + f(X1 - X0) + ' m</text><text x="4" y="' + H / 2 + '" font-size="9" fill="currentColor" opacity=".7" transform="rotate(-90 8 ' + H / 2 + ')">pignon G ' + f(Y1 - Y0) + '</text>' +
-      '<text x="' + (W - 6) + '" y="' + H / 2 + '" font-size="9" fill="currentColor" opacity=".7" text-anchor="end">pignon D</text><text x="' + W / 2 + '" y="11" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">face arrière</text></svg>';
+    const W = 380, H = 240, pl = 30, pr = 52, pt = 26, pb = 44, sc = Math.min((W - pl - pr) / Math.max(1, X1 - X0), (H - pt - pb) / Math.max(1, Y1 - Y0)), ox = pl + (W - pl - pr - (X1 - X0) * sc) / 2, oy = pt + (H - pt - pb - (Y1 - Y0) * sc) / 2;
+    const f = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ','), Y = '#E8C547';
+    const X = x => ox + (x - X0) * sc, Yp = y => oy + (Y1 - y) * sc;   // y = 0 : face avant de la maison (en bas)
+    const r = B.map((b, i) => { const x = X(b.x), y = Yp(b.y + b.d), w = b.w * sc, h = b.d * sc;
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (i ? 'rgba(232,197,71,.12)' : 'rgba(232,197,71,.26)') + '" stroke="' + (b.ite ? '#2F80ED' : '#EDA020') + '" stroke-width="1.6"/>' +
+        (w < 70 && h > w ? '<g transform="rotate(-90 ' + (x + w / 2) + ' ' + (y + h / 2) + ')"><text x="' + (x + w / 2) + '" y="' + (y + h / 2 - 1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">' + esc(b.nom) + '</text><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 10) + '" text-anchor="middle" font-size="9.5" fill="' + Y + '">' + f(b.w) + ' × ' + f(b.d) + '</text></g>'
+          : '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 - (i ? 0 : 2)) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="currentColor">' + esc(b.nom) + '</text>' +
+          (i ? '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 12) + '" text-anchor="middle" font-size="9.5" fill="' + Y + '">' + f(b.w) + ' × ' + f(b.d) + '</text>' : '')); }).join('');
+    const m = B[0], mx0 = X(m.x), mx1 = X(m.x + m.w), my0 = Yp(m.y), my1 = Yp(m.y + m.d);
+    const dimH = (x0, x1, y, t) => '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="' + Y + '"/><line x1="' + x0 + '" y1="' + (y - 4) + '" x2="' + x0 + '" y2="' + (y + 4) + '" stroke="' + Y + '"/><line x1="' + x1 + '" y1="' + (y - 4) + '" x2="' + x1 + '" y2="' + (y + 4) + '" stroke="' + Y + '"/><text x="' + (x0 + x1) / 2 + '" y="' + (y + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + Y + '">' + t + '</text>';
+    const dimV = (x, y0, y1, t) => '<line x1="' + x + '" y1="' + y0 + '" x2="' + x + '" y2="' + y1 + '" stroke="' + Y + '"/><line x1="' + (x - 4) + '" y1="' + y0 + '" x2="' + (x + 4) + '" y2="' + y0 + '" stroke="' + Y + '"/><line x1="' + (x - 4) + '" y1="' + y1 + '" x2="' + (x + 4) + '" y2="' + y1 + '" stroke="' + Y + '"/><text x="' + (x + 6) + '" y="' + ((y0 + y1) / 2 + 4) + '" font-size="11" font-weight="700" fill="' + Y + '">' + t + '</text>';
+    const by = Yp(Y0) + 12, rx = X(X1) + 8;
+    const tot = X1 - X0 > m.w + 0.01 ? '<text x="' + W / 2 + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".75">face avant totale ' + f(X1 - X0) + ' m · pignons ' + f(Y1 - Y0) + ' m</text>' : '<text x="' + W / 2 + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".75">FACE AVANT</text>';
+    return '<svg class="pg-sk" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + r + dimH(mx0, mx1, by, f(m.w) + ' m') + dimV(rx, my1, my0, f(m.d) + ' m') + tot +
+      '<text x="' + W / 2 + '" y="12" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">face arrière</text><text x="10" y="' + H / 2 + '" font-size="9" fill="currentColor" opacity=".6" transform="rotate(-90 10 ' + H / 2 + ')" text-anchor="middle">pignon G</text><text x="' + (W - 4) + '" y="' + (pt - 8) + '" font-size="9" fill="currentColor" opacity=".6" text-anchor="end">pignon D →</text></svg>';
   }
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const row = (type, x) => Object.assign({ type, x: x == null ? '' : x, vol: 'vierge', volA: 'vierge' }, FAC_MDEF[type]);
@@ -68,7 +75,7 @@
     const v = () => ({ ite: true, menus: [], ext: [] });
     return { maison: { L: 10, P: 8, He: 2.7, Hf: 6, D: 0.4, T: 0.2, Hs: 0, toit: '2pans', ite: 0.14, d3: 0.01, rail: 0.2 }, vues: { avant: v(), arriere: v(), 'pignon-g': v(), 'pignon-d': v() } };
   }
-  let prevBox = null, prevTok = 0;
+  let prevBox = null, prevTok = 0; const thumbCache = {};
   function hidePreview() { prevTok++; if (prevBox) { prevBox.remove(); prevBox = null; } }
   function showPreview(bridge, el, m, mx) {
     hidePreview(); if (!m) return; const tok = prevTok;
@@ -85,7 +92,14 @@
   }
   function refreshNotes(host, bridge) {
     if (!host || !bridge.data()) return;
-    host.querySelectorAll('[data-mlib]').forEach(el => { const [vk, i] = el.dataset.mlib.split('|'), t = (bridge.notes(vk) || [])[+i]; el.textContent = t ? '→ ' + t : ''; });
+    const G0 = bridge.data();
+    host.querySelectorAll('[data-mlib]').forEach(el => { const [vk, i] = el.dataset.mlib.split('|'), t = (bridge.notes(vk) || [])[+i], m = ((G0.vues[vk] || {}).menus || [])[+i];
+      el.innerHTML = '<span class="pg-thw"></span><span class="pg-tht">' + esc(t ? t : '') + '</span>';
+      if (!m || !bridge.preview) return; const key = [m.type, m.w, m.h, m.vt || '', m.vol || ''].join('|'), wrap = el.querySelector('.pg-thw');
+      const put = u => { if (u && wrap.isConnected) wrap.innerHTML = '<img class="pg-th" src="' + u + '" alt="">'; };
+      if (thumbCache[key]) return put(thumbCache[key]);
+      Promise.resolve(bridge.preview(m)).then(r => { if (r && r.url) { thumbCache[key] = r.url; put(r.url); } });
+    });
   }
   let curView = 'avant'; try { const v = localStorage.getItem('qlygocad.plansView'); if (v && OPP[v]) curView = v; } catch (e) { }
   const vName = vk => (PG_VIEWS.find(x => x[0] === vk) || [vk, vk])[1];
@@ -128,7 +142,7 @@
         '<label class="pg-ck pg-span" title="le toit de la maison continue au-dessus du volume (jusqu’à son faîtage) ; son pignon reste devant"><input type="checkbox" data-n="sousToit"' + (a.sousToit ? ' checked' : '') + '> toit de la maison prolongé au-dessus</label></div></div>';
     };
     const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td class="pg-ref">' + esc(m.ref || ('M' + (i + 1))) + '</td><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' +
-      '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td><input type="number" step="0.05" data-m="h" value="' + m.h + '"></td>' +
+      '<td><input type="number" step="0.05" data-m="w" value="' + m.w + '"></td><td>' + ((m.type === 'pf' || m.type === 'porte') && +M.hm > 0 ? (m.allLibre ? '<span class="pg-al"><input type="number" step="0.05" data-m="h" value="' + m.h + '" title="hauteur réglée à la main"><button data-a="realign" title="Monter jusqu’à la ligne des menuiseries">⤒</button></span>' : '<span class="pg-al on" title="monte jusqu’à la ligne des menuiseries (' + M.hm + ' m) — taper une hauteur la libère"><input type="number" step="0.05" data-m="h" value="' + m.h + '">📏</span>') : '<input type="number" step="0.05" data-m="h" value="' + m.h + '">') + '</td>' +
       '<td>' + (m.type === 'fenetre' || m.type === 'pf' ? '<select data-m="vt">' + opt(VT, m.vt == null ? '' : String(m.vt)) + '</select>' : '<span class="pg-mut">1</span>') + '</td><td>' + (m.type === 'fenetre' && +M.hm > 0 ? (m.allLibre ? '<span class="pg-al"><input type="number" step="0.05" data-m="all" value="' + m.all + '" title="allège réglée à la main"><button data-a="realign" title="Reposer sous la ligne des menuiseries">⤒</button></span>' : '<span class="pg-al on" title="alignée sous la ligne des menuiseries (' + M.hm + ' m) — taper une allège la libère"><input type="number" step="0.05" data-m="all" value="' + m.all + '">📏</span>') : '<input type="number" step="0.05" data-m="all" value="' + m.all + '">') + '</td>' +
       '<td><input type="number" step="0.05" data-m="x" value="' + (m.x === '' || m.x == null ? '' : m.x) + '" placeholder="auto"></td>' +
       '<td><select data-m="vol">' + opt(VOL, m.vol) + '</select></td><td><select data-m="volA">' + opt(VOL, m.volA || m.vol) + '</select></td>' +
@@ -145,32 +159,35 @@
       '<span style="flex:1"></span><button data-a="mir" class="pg-mirb' + (mir ? ' on' : '') + '" title="Cette vue reprend en MIROIR les extensions de ' + esc(vName(op)) + ' (menuiseries et ITE restent propres à chaque vue). Re-clic = annuler.">⇄ Miroir de ' + vName(op) + (mir ? ' ✓' : '') + '</button></div>' +
       '<div class="pg-scroll">' +
       (G0.rep && (G0.rep.notes || []).length ? '<details class="pg-rep"' + (G0.rep.open === false ? '' : ' open') + '><summary>📥 Repris du repérage travaux du dossier ' + esc(G0.rep.numero) + ' — à vérifier</summary><ul>' + G0.rep.notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>' : '') +
-      '<section class="pg-s"><h3>🏠 Maison <small>commun aux 4 vues</small></h3><div class="pg-fields">' +
-      num('L', 'Longueur (le long de la face avant)') + num('P', 'Profondeur (pignons)') + num('He', 'Hauteur à l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Hauteur au faîtage', 'du sol au sommet du toit') +
-      num('D', 'Débord de toit') + num('T', 'Hauteur de gouttière', 'bande plate sous le toit') + num('Hs', 'Soubassement (sous le niveau 0)', 'hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') +
-      '<label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt(ROOFS, M.toit) + '</select></div></label>' +
-      '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>' +
+      '<div class="pg-top">' +
+      '<section class="pg-s pg-c-maison"><h3>🏠 Maison <small>corps principal · commun aux 4 vues</small></h3><div class="pg-cols">' +
+      '<div class="pg-col"><h4>Dimensions</h4>' + num('L', 'Longueur (face avant)') + num('P', 'Profondeur (pignons)') + '</div>' +
+      '<div class="pg-col"><h4>Hauteurs</h4>' + num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit') + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + '</div>' +
+      '<div class="pg-col"><h4>Toiture</h4><label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt(ROOFS, M.toit) + '</select></div></label>' +
+      '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>' + num('D', 'Débord de toit', 'le même tout autour : gouttières ET rives des pignons') + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
       '</div></section>' +
-      '<section class="pg-s"><h3>🧱 Volumes — plan masse <small>la maison telle qu’elle est sur le plan masse : le corps principal + tout ce qui y est accolé (garage, véranda, aile…). Si les cotes des façades ne collent pas entre elles (ex. avant 5 m, arrière 10 m), c’est qu’il manque un de ces volumes. Les 4 vues sont dessinées à partir d’eux.</small></h3>' +
-      '<div class="pg-vol">' + sketch(M, A) + '<div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') +
-      '<div class="pg-note">Bord bleu = isolé, orange = non isolé. X / Y : depuis l’angle avant-gauche de la maison (Y négatif = plus en avant, ex. garage avancé).' + (G0.vol.src ? ' Lu sur le ' + esc(G0.vol.src) + ' — vérifie les hauteurs.' : '') + '</div></div></div>' +
+      '<section class="pg-s pg-c-masse"><h3>📐 Plan masse <small>vu de dessus · face avant en bas · les cotes suivent ce que tu tapes</small></h3>' +
+      '<div class="pg-skw">' + sketch(M, A) + '</div><div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') + '<button data-a="addn" class="pg-add">＋ Volume accolé (garage, véranda…)</button></div>' +
+      '<div class="pg-note">' + (G0.vol.src ? 'Lu sur le ' + esc(G0.vol.src) + ' — vérifie les hauteurs. ' : '') + 'Bord bleu = isolé, orange = non isolé.</div>' +
       (G0.rep && G0.rep.map ? '<div class="pg-ctl"><b>📏 Contrôle des cotes du repérage</b>' + checkRep(G0).map(c => '<div class="' + (c.ok ? 'ok' : 'ko') + '">' + (c.ok ? '✓ ' : '⚠ ') + esc(c.t) + '</div>').join('') + '</div>' : '') +
-      '<div class="pg-cards">' + A.map(annCard).join('') + '<button data-a="addn" class="pg-add pg-addc">＋ Ajouter un volume (garage, aile…)</button></div></section>' +
-      '<section class="pg-s"><h3>➕ Extensions propres à cette vue — ' + vName(vk) + ' <small>véranda, auvent… vus seulement sur cette face (pour un garage ou une aile, mieux : un volume ci-dessus, il apparaît sur toutes les vues)</small></h3>' +
-      (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
-        : '<div class="pg-cards">' + V.ext.map(extCard).join('') + '<button data-a="adde" class="pg-add pg-addc">＋ Ajouter une extension</button></div>') + '</section>' +
-      '<section class="pg-s"><h3>🪟 Menuiseries — ' + vName(vk) + ' <small>survole une ligne pour voir la menuiserie de la bibliothèque · Position = depuis le bord GAUCHE de toute la façade (vide = réparti) · une porte de garage se pose sur le garage · sur le plan : glisser la menuiserie = gauche / droite, Maj = haut / bas</small></h3>' +
+      '</section></div>' +
+      (A.length ? '<section class="pg-s pg-c-masse"><h3>🧱 Volumes accolés <small>garage, véranda, aile… — il n’y en a pas toujours ; chacun apparaît sur toutes les vues</small></h3><div class="pg-cards">' + A.map(annCard).join('') + '</div></section>' : '') +
+      '<section class="pg-s pg-c-menu"><h3>🪟 Menuiseries — ' + vName(vk) + ' <small>survole une ligne pour voir la menuiserie de la bibliothèque · Position = depuis le bord GAUCHE de toute la façade (vide = réparti) · une porte de garage se pose sur le garage · sur le plan : glisser la menuiserie = gauche / droite, Maj = haut / bas</small></h3>' +
       '<div class="pg-fields pg-hm"><label class="pg-f" title="grand trait blanc (non imprimé) à cette hauteur depuis le niveau 0 : toutes les fenêtres viennent se poser dessous (même hauteur de linteau). Par défaut = hauteur de la porte d’entrée. Commun aux 4 vues."><span>📏 Ligne des menuiseries (haut des fenêtres) <i>ⓘ</i></span><div><input type="number" step="0.05" min="0" data-mk="hm" value="' + (M.hm == null ? '' : M.hm) + '"><em>m</em></div></label><span class="pg-mut">📏 = fenêtre alignée sur la ligne · ⤒ = la reposer dessus · 0 = pas de ligne</span></div>' +
       '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th><th>Largeur (m)</th><th>Hauteur (m)</th><th title="nombre de vantaux (auto = le plus proche en taille dans la bibliothèque)">Vantaux</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
       V.menus.map(menuRow).join('') + '</tbody></table>' +
       '<div class="pg-addrow">' + Object.keys(FAC_TYPES).map(t => '<button data-a="addm" data-t="' + t + '" class="pg-add">＋ ' + FAC_TYPES[t] + '</button>').join('') + '</div></section>' +
-      '<section class="pg-s"><h3>🟦 Isolation et enduits — rangée APRÈS <small>ITE = calque X - ISOLANT (bleu) · enduit simple = calque X - D3 (vert) · rien sur le toit · aux angles, trait décalé de l’épaisseur de la finition de la face VOISINE ; il s’arrête sous le toit</small></h3>' +
-      '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant)') +
-      '<label class="pg-f" title="enduit simple (calque D3, vert) : 1 cm par défaut"><span>Épaisseur enduit simple D3 <i>ⓘ</i></span><div><input type="number" step="0.005" min="0" data-mk="d3" value="' + M.d3 + '"><em>m</em></div></label></div>' +
+      '<section class="pg-s pg-c-ext"><h3>➕ Extensions propres à cette vue — ' + vName(vk) + ' <small>véranda, auvent… vus seulement sur cette face (pour un garage ou une aile, mieux : un volume ci-dessus, il apparaît sur toutes les vues)</small></h3>' +
+      (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
+        : '<div class="pg-cards">' + V.ext.map(extCard).join('') + '<button data-a="adde" class="pg-add pg-addc">＋ Ajouter une extension</button></div>') + '</section>' +
+      '<section class="pg-s pg-c-ite"><h3>🟦 Isolation (ITE) — rangée APRÈS <small>calque X - ISOLANT · trait du bas au rail de départ (coupé aux menuiseries) · aux angles, trait décalé de l’épaisseur de la face VOISINE · rien sur le toit</small></h3>' +
+      '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant et de l’enduit)') + '</div>' +
       '<label class="pg-chk"><input type="checkbox" data-ite="1"' + (V.ite ? ' checked' : '') + '> ITE sur ' + vName(vk) + (mir ? ' <small>(propre à cette vue, même en miroir)</small>' : '') + '</label>' +
-      '<div class="pg-fins"><b>Finition de chaque volume sur ' + vName(vk) + '</b>' + vols.map(b => '<label class="pg-f"><span>' + esc(b.nom) + '</span><div><select data-fin="' + b.key + '">' + opt(FINS, finOf(V, b) || 'non') + '</select></div></label>').join('') + '</div>' +
-      '<div class="pg-note">Le trait au rail (ITE seulement) s’arrête au bord des menuiseries qu’il croise (porte, baie…). Contre un volume de finition différente (garage non isolé, enduit…) : trait vertical à la jonction. Les zones D3 du repérage travaux choisissent « Enduit simple » toutes seules.</div>' +
-      '<div class="pg-note">Angles de la maison — à gauche : ' + vName(nl) + ' (' + finTxt(finOf(G0.vues[nl], vols[0])) + ') · à droite : ' + vName(nr) + ' (' + finTxt(finOf(G0.vues[nr], vols[0])) + ')</div>' +
+      '<div class="pg-note">Angles de la maison — à gauche : ' + vName(nl) + ' (' + finTxt(finOf(G0.vues[nl], vols[0])) + ') · à droite : ' + vName(nr) + ' (' + finTxt(finOf(G0.vues[nr], vols[0])) + ')</div></section>' +
+      '<section class="pg-s pg-c-d3"><h3>🟩 Enduit simple (D3) — rangée APRÈS <small>calque X - D3 · même mécanique que l’ITE (trait du bas au rail, traits d’angle), seule l’épaisseur change · là où un trait vert et un trait bleu se superposent, le vert l’emporte</small></h3>' +
+      '<div class="pg-fields"><label class="pg-f" title="enduit simple (calque D3, vert) : 1 cm par défaut"><span>Épaisseur enduit simple D3 <i>ⓘ</i></span><div><input type="number" step="0.005" min="0" data-mk="d3" value="' + M.d3 + '"><em>m</em></div></label></div>' +
+      '<div class="pg-fins"><b>Finition de chaque volume sur ' + vName(vk) + ' (ITE bleu / enduit vert)</b>' + vols.map(b => '<label class="pg-f"><span>' + esc(b.nom) + '</span><div><select data-fin="' + b.key + '">' + opt(FINS, finOf(V, b) || 'non') + '</select></div></label>').join('') + '</div>' +
+      '<div class="pg-note">Les zones D3 du repérage travaux choisissent « Enduit simple » toutes seules.</div>' +
       '</section></div>';
     const q = sel => host.querySelectorAll(sel), on = (sel, fn) => q(sel).forEach(el => el.onclick = () => fn(el));
     const chg = re => { if (re) { const sc = host.querySelector('.pg-scroll'), top = sc ? sc.scrollTop : 0; render(host, bridge); const sc2 = host.querySelector('.pg-scroll'); if (sc2) sc2.scrollTop = top; } bridge.change(); };
@@ -190,6 +207,7 @@
         const v = isNaN(val(el)) ? 0 : val(el);
         if (k === 'nom' || k === 'toit' || k === 'faitage') a[k] = el.value; else if (k === 'av') a.y = -v; else a[k] = v;
         if (k === 'w' && a.attach === 'g') a.x = -v; if (k === 'd' && a.attach === 'av') a.y = -v;
+        if (k !== 'nom' && host.querySelector('.pg-skw')) host.querySelector('.pg-skw').innerHTML = sketch(M, A);
         chg(k === 'toit' || k === 'faitage'); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => { upd(); chg(true); }); });
     on('[data-a="detach"]', () => bridge.detach && bridge.detach());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
@@ -200,10 +218,11 @@
     on('[data-a="adde"]', () => { V.ext.push({ kind: 'cote', type: 'garage', cote: 'd', x: 0, w: 3, he: 2.5, hh: 3.2, toit: 'tuiles', forme: 'pignon' }); chg(true); });
     on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); chg(true); });
     const val = el => parseFloat(String(el.value).replace(',', '.'));
-    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
+    const skUpd = () => { const w = host.querySelector('.pg-skw'); if (w) w.innerHTML = sketch(M, A); };
+    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); if (k === 'L' || k === 'P') { A.forEach(a => { if (a.attach === 'd') a.x = Math.round((+M.L || 0) * 100) / 100; else if (a.attach === 'ar') a.y = Math.round((+M.P || 0) * 100) / 100; }); skUpd(); } chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
     q('[data-fin]').forEach(el => el.addEventListener('change', () => { const key = el.dataset.fin; V.fin = V.fin || {}; V.fin[key] = el.value; V.finRep = (V.finRep || []).filter(k2 => k2 !== key); chg(true); }));
-    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else { m[k] = val(el) || 0; if (k === 'all' && m.type === 'fenetre' && !m.allLibre && el.matches(':focus')) { m.allLibre = true; chg(false); return; } } chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
+    q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else { m[k] = val(el) || 0; if (((k === 'all' && m.type === 'fenetre') || (k === 'h' && (m.type === 'pf' || m.type === 'porte'))) && !m.allLibre && el.matches(':focus')) { m.allLibre = true; chg(false); return; } } chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('[data-x]').forEach(el => { const i = +el.closest('[data-e]').dataset.e, k = el.dataset.x; const upd = () => { const x = V.ext[i]; if (k === 'kind') { const [kd, t] = el.value.split(':'); x.kind = kd; if (kd === 'aile') { x.forme = t; if (!(x.hh > x.he)) x.hh = x.he + 2; } else x.type = t; chg(true); return; } x[k] = (k === 'cote' || k === 'toit') ? el.value : (val(el) || 0); chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
     q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => { showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX); bridge.hl && bridge.hl(vk, +c.dataset.i); }); c.addEventListener('mouseleave', () => { hidePreview(); bridge.hl && bridge.hl(null); }); });
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));

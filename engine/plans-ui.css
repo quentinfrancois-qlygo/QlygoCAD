@@ -117,3 +117,6 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-etl{color:#fff;font-weight:600;font-size:12px}
 .pg-ets>.pg-add{align-self:flex-start;width:auto;padding:6px 16px}
 .pg-tab select.pg-niv.up{border-color:#cfd6e4;font-weight:600}
+.pg-sk .pg-ske{stroke:transparent;stroke-width:12;cursor:pointer}
+.pg-sk .pg-ske.av{stroke:rgba(47,128,237,.55);stroke-width:4}
+.pg-sk .pg-ske:hover{stroke:rgba(47,128,237,.9);stroke-width:6}

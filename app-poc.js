@@ -281,6 +281,7 @@
     }
     if (pasteOp) { cursor = pasteOp.pgMenu ? pgPastePt(R.screenToWorld(view, lastScreen.x, lastScreen.y)) : compute(lastScreen.x, lastScreen.y); $('coords').textContent = fmtM3(cursor.x) + ' , ' + fmtM3(cursor.y) + ' m'; updatePasteGhost(); paintOverlay(); return; }
     if (pgMDrag) { pgMenuMove(e.shiftKey); return; }
+    if (pgSDrag) { pgSepMove(); return; }
     if (tool === 'select' && pgHoverMove()) return;
     if (tool === 'select') return handleSelectMove();
     if (op) return opMove();
@@ -1501,7 +1502,7 @@
       // Édition par poignée façon AutoCAD : 1er clic = attrape le point (il suit le
       // curseur SANS maintenir le bouton), 2e clic = le dépose. Échap = annule.
       if (gripDrag) { applyGrip(); gripDrag = null; hotGrip = null; opGhost = null; dimPreview = null; dimHover = null; echo('Objet modifié.'); paint(); return; }
-      if (e.button === 0 && !e.altKey && pgMenuStart(sx, sy)) return;   // MODE CRÉATION DE PLANS : la menuiserie (un bloc) se glisse
+      if (e.button === 0 && !e.altKey && (pgSepStart(sx, sy) || pgMenuStart(sx, sy))) return;   // MODE CRÉATION DE PLANS : la menuiserie (un bloc) se glisse
       if (selected.length) {
         const g = hitGrip(sx, sy);
         if (g) {
@@ -1750,6 +1751,7 @@
     panning = false;
     if (trimDrag && e.button === 0) { trimDragEnd(); return; }
     if (pgMDrag && e.button === 0) { pgMenuEnd(); return; }
+    if (pgSDrag && e.button === 0) { pgSepEnd(); return; }
     // (Le texte se crée désormais en deux clics via le mousedown — rien à faire au relâchement.)
     // Clic droit « sec » (sans glisser) sur le plan = menu contextuel au style de l'appli.
     if (e.button === 2 && rightDown) { const moved = Math.hypot(e.clientX - rightDown.sx, e.clientY - rightDown.sy); rightDown = null; if (moved < 5 && activePage === 'model') { cv.focus(); showCtxMenu(e.clientX, e.clientY); return; } }
@@ -1994,6 +1996,10 @@
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
       ['📏 Ligne des menuiseries (Création de plans)', 'Grand trait BLANC (calque « AIDE - LIGNE DES MENUISERIES », non imprimé) à la hauteur des linteaux, mesurée depuis le niveau 0 — par défaut la hauteur de la porte d’entrée. Toutes les fenêtres viennent se poser DESSOUS (même haut) ; portes et portes-fenêtres montent jusqu’à elle. Taper une allège (fenêtre) ou une hauteur (porte), ou Maj + glisser, la libère (⤒ dans le tableau = la reposer sur la ligne). Cotes des menuiseries arrondies au dixième (1,35 → 1,40 ; 1,34 → 1,30), comme les blocs de la bibliothèque. Champ en tête du tableau des menuiseries ; 0 = pas de ligne'],
+      ['🗺 Plan masse du cadastre (Volumes)', 'Bouton dans Volumes : reprend automatiquement le bâtiment JAUNE du cadastre (parcelle du projet) et cherche, avec les cotes du repérage, quel mur est la face avant, l’arrière et les pignons. Le croquis montre alors le VRAI contour (jaune) avec la longueur de chaque mur. Lire le plan masse présélectionne aussi ce bâtiment.'],
+      ['Clic sur un mur du croquis (Volumes)', 'Si l’orientation trouvée n’est pas la bonne : clique le mur qui est la FACE AVANT (bleu = face avant actuelle) → les volumes et toutes les vues sont recalculés.'],
+      ['2 hauteurs d’égout sur une façade (repérage)', 'Si le repérage porte 2 cotes verticales différentes (ex. 2,50 m à gauche, 3,50 m à droite), la façade est coupée en 2 parties : « Partie à 3,50 m d’égout » est créée dans Volumes, la limite est prise sur le décroché de la zone ITE (sinon au milieu).'],
+      ['┆ Trait séparateur (glisser)', 'Trait blanc pointillé (non imprimé) entre deux parties au même nu (maison / partie à autre hauteur, garage…). Le curseur devient ⟷ : GLISSER à gauche / droite = la partie d’un côté rétrécit, l’autre s’élargit ; au relâché toutes les vues sont redessinées.'],
       ['＋ Ajouter un étage (ligne des menuiseries)', 'Ajoute un 2e trait blanc = ligne du dessous + 2,80 m (modifiable, ✕ = retirer). Le tableau gagne une colonne « Niveau » (RDC / Étage 1…) : chaque fenêtre se cale sous la ligne de SON niveau ; une porte-fenêtre d’étage part du plancher de l’étage (ligne − hauteur de porte). Une porte de garage reste au RDC'],
       ['Ctrl+C / Ctrl+V sur une menuiserie (mode création de plans)', 'Clic sur une menuiserie du plan, Ctrl+C, Ctrl+V : elle suit la souris, clic sur une façade (avant ou après, n’importe quelle vue) = une NOUVELLE ligne (M5, M6…) dans le tableau des menuiseries, même type, taille, vantaux et volets, posée à cet endroit. La HAUTEUR est bloquée (même hauteur que l’original) : seul le côté gauche / droite suit la souris. Échap = annuler'],
       ['Suppr (ou Ctrl+X) sur une menuiserie (mode création de plans)', 'Supprime la menuiserie du plan ET sa ligne dans le tableau des menuiseries (rangée avant et après)'],
@@ -2894,7 +2900,7 @@
     pushHistory();
     const dx = pt.x - pasteOp.base.x, dy = pt.y - pasteOp.base.y;
     const fresh = refClone(pasteOp.ents);
-    fresh.forEach(e => { delete e.pg; delete e.pgRail; delete e.pgHm; if (e.menu && e.menu.pgm) { e.menu = Object.assign({}, e.menu); delete e.menu.pgm; } });   // copie d'un plan généré = traits ordinaires
+    fresh.forEach(e => { delete e.pg; delete e.pgRail; delete e.pgHm; delete e.pgSep; if (e.menu && e.menu.pgm) { e.menu = Object.assign({}, e.menu); delete e.menu.pgm; } });   // copie d'un plan généré = traits ordinaires
     const gmap = {};   // menuiseries : un groupe NEUF par pose (deux poses = deux menuiseries indépendantes)
     fresh.forEach(e => { if (e.menu) { const g = gmap[e.menu.gid] || (gmap[e.menu.gid] = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)); e.menu = Object.assign({}, e.menu, { gid: g }); } });
     const lmap = pasteOp.layers || {};
@@ -6914,6 +6920,15 @@
           it.hatches.forEach(h => { const holes = front.map(fp => pgClipConvex(fp, h.pts)).filter(q => q.length >= 3).map(q => q.map(T2)); out.push({ type: 'hatch', points: h.pts.map(T2), holes, pattern: 'tuiles', spacingMm: 250, angleDeg: 45, layer: lay.toit, color: null, pg: tag }); });
         });
         if (!an || !an.ground) out.push({ type: 'polyline', points: [{ x: xmin - 1500 + ox, y: oy }, { x: xmax + 1500 + ox, y: oy }], layer: lay.sol, penMm: 0.01, color: null, pg: tag });
+        // TRAIT SÉPARATEUR (pointillé blanc, non imprimé) entre la maison et un volume collé AU MÊME NU sur cette vue
+        // (ex. partie à 2,50 m / partie à 3,50 m d'égout) : le glisser = élargir l'un, rétrécir l'autre
+        faces.forEach(f => faces.forEach(g => {
+          if (f === g || Math.abs(f.u1 - g.u0) > 2 || Math.abs(f.dep - g.dep) > 50) return;
+          const ab = f.b.main ? g.b : g.b.main ? f.b : null, a = ab && ab.ai != null ? ((G0.vol || {}).annexes || [])[ab.ai] : null; if (!a) return;
+          if (!((vk === 'avant' || vk === 'arriere') ? (a.attach === 'g' || a.attach === 'd') : (a.attach === 'av' || a.attach === 'ar'))) return;
+          const u = (f.u1 + g.u0) / 2, top = Hs + Math.max(f.b.he, g.b.he) + 900;
+          out.push({ type: 'polyline', points: [{ x: ox + u, y: oy - 500 }, { x: ox + u, y: oy + top }], layer: lay.aide, penMm: 0.01, color: null, dash: 'dashed', pg: tag, pgSep: { v: vk, ai: ab.ai } });
+        }));
         HL.forEach((h, n) => {   // LIGNES DES MENUISERIES : grand trait blanc à la hauteur des linteaux (RDC depuis le niveau 0, puis une par étage)
           const yh = oy + Hs + h * 1000;
           out.push({ type: 'polyline', points: [{ x: ox + xmin - 1000, y: yh }, { x: ox + xmax + 1000, y: yh }], layer: lay.aide, penMm: 0.01, color: null, pg: tag, pgHm: n + 1 });
@@ -6936,9 +6951,24 @@
     const pan = $('plansPanel'); pm = { step: 'zones', picks: [], hover: null, edge: null, sug: null, reopen: !!(pan && pan.classList.contains('open')) };
     if (pan) pan.classList.remove('open');
     setActivePage('model'); setTool('pgmasse'); cv.focus();
-    const ea = pmEmprisePolys();   // emprise AVANT travaux déjà mesurée (EMP) : zones pré-choisies
+    let ea = pmEmprisePolys(), cad = false;   // emprise AVANT travaux déjà mesurée (EMP), sinon le bâtiment jaune du cadastre : zones pré-choisies
+    if (!ea.length) { const c = pmCadastrePolys(); if (c.length) { const G1 = pgData(); ea = [pmPickHouse(c, G1.rep && G1.rep.map)]; cad = true; } }
     if (ea.length) { pm.picks = ea.map(poly => ({ cands: [{ polys: [poly], A: Math.abs(G.polyArea(poly)) }], i: 0 })); pmFocus(); }
-    echo('📐 PLAN MASSE — 1) ' + (ea.length ? 'l’emprise AVANT travaux mesurée est déjà choisie (orange) : Entrée si c’est bien toute la maison (garage, véranda… compris), sinon clique pour ajouter / retirer une zone' : 'clique la ou les zones de la maison sur le plan masse (garage, véranda… compris)') + ' · → élargir · ← resserrer · Entrée = suite · Échap = annuler.');
+    echo('📐 PLAN MASSE — 1) ' + (ea.length ? (cad ? 'le bâtiment JAUNE du cadastre (parcelle du projet) est déjà choisi (orange)' : 'l’emprise AVANT travaux mesurée est déjà choisie (orange)') + ' : Entrée si c’est bien toute la maison (garage, véranda… compris), sinon clique pour ajouter / retirer une zone' : 'clique la ou les zones de la maison sur le plan masse (garage, véranda… compris)') + ' · → élargir · ← resserrer · Entrée = suite · Échap = annuler.');
+  }
+  // Bâtiment(s) JAUNE(S) du cadastre posé(s) sur la parcelle du projet (calque « CADASTRE PROJET - aplats ») :
+  // le vrai plan masse, à l'échelle réelle (mm). Copies identiques ignorées ; < 15 m² ignoré (abri…). Le plus grand d'abord.
+  function pmCadastrePolys() {
+    const ids = scene.layers.filter(l => /^CADASTRE PROJET - aplats$/i.test(l.name)).map(l => l.id), seen = {}, out = [];
+    scene.entities.forEach(e => { if (e.type !== 'hatch' || ids.indexOf(e.layer) < 0 || !e.points || e.points.length < 3) return;
+      const pl = e.points.map(q => ({ x: q.x, y: q.y })), A = Math.abs(G.polyArea(pl)); if (A < 15e6) return;
+      let per = 0; pl.forEach((a, i) => { const b = pl[(i + 1) % pl.length]; per += Math.hypot(b.x - a.x, b.y - a.y); });
+      const sig = Math.round(A / 2e5) + '|' + Math.round(per / 200); if (seen[sig]) return; seen[sig] = 1; out.push({ pl, A }); });
+    return out.sort((a, b) => b.A - a.A).map(o => o.pl);
+  }
+  function pmPickHouse(cands, map) {   // plusieurs bâtiments sur la parcelle : celui qui colle le mieux aux cotes du repérage, sinon le plus grand
+    if (cands.length < 2 || !map) return cands[0];
+    let best = cands[0], be = Infinity; cands.forEach(pl => { const b = pmBest([pl], map); if (b && b.err / b.n < be) { be = b.err / b.n; best = pl; } }); return best;
   }
   function pmEmprisePolys() { const em = scene.emprise || {}; return (em.polysAvant || []).filter(pl => pl && pl.length >= 3).map(pl => pl.map(q => ({ x: q.x, y: q.y }))); }
   function pmFocus() {   // cadre la vue sur les zones choisies
@@ -7022,7 +7052,10 @@
     if (!rects.length) return null;
     rects.sort((a, b) => b.w * b.d - a.w * a.d);   // la maison = le plus grand volume
     const m = rects[0], r2 = v => Math.round(v / 10) / 100;
-    return rects.map((r, i) => ({ x: r2(r.x - m.x), y: r2(r.y - m.y), w: r2(r.w), d: r2(r.d), main: i === 0 }));
+    const out = rects.map((r, i) => ({ x: r2(r.x - m.x), y: r2(r.y - m.y), w: r2(r.w), d: r2(r.d), main: i === 0 }));
+    // contour RÉEL (non redressé) dans le même repère (m, origine = angle avant-gauche de la maison) : pour le croquis
+    out.polys = polys.map(pl => pl.map(q => [Math.round(((q.x - ed.a.x) * ex.x + (q.y - ed.a.y) * ex.y - m.x) / 10) / 100, Math.round(((q.x - ed.a.x) * ey.x + (q.y - ed.a.y) * ey.y - m.y) / 10) / 100]));
+    return out;
   }
   // Plan masse « pas parfaitement d'équerre » : points en trop retirés (cadastre), murs presque droits (< 10°) redressés.
   function pmRectify(pl) {
@@ -7076,20 +7109,38 @@
   }
   function pmAnalyse(ed) {
     const G0 = pgData(), pk = pmPick(pmPolys(), ed, G0.rep && G0.rep.map), R0 = pk && pk.R0; if (!R0) { echo('⚠ PLAN MASSE — impossible de découper ce contour en rectangles.'); return; }
-    pushHistory(); const msg = pmApply(R0, 'plan masse');
+    pushHistory(); const msg = pmApply(R0, 'plan masse', { polys: pmPolys(), manual: true });
     echo(msg); dirtySinceSave = true; pmEnd(true); pgGenerate(false).then(() => { pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); });
   }
-  function pmApply(R0, src) {   // rectangles (m, le 1er = la maison) -> Maison + volumes accolés ; renvoie le résumé
+  // Croquis du plan masse : clic sur un mur = c'est la FACE AVANT -> on refait les volumes avec cette orientation
+  async function pmFront(pi, i) {
+    const G0 = pgData(), W = G0.vol && G0.vol.polyW, pl = W && W[pi]; if (!pl || !pl[i]) return;
+    const P = W.map(q => q.map(a => ({ x: a[0], y: a[1] }))), a = P[pi][i], b = P[pi][(i + 1) % P[pi].length];
+    const pk = pmPick(P, { a, b }, G0.rep && G0.rep.map); if (!pk || !pk.R0) { echo('⚠ Impossible de découper le plan masse avec cette face avant.'); return; }
+    pushHistory(); const msg = pmApply(pk.R0, G0.vol.src || 'plan masse', { polys: P, manual: true });
+    dirtySinceSave = true; await pgGenerate(false); pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo('📐 Face avant choisie sur le croquis — ' + msg);
+  }
+  async function pmFromCadastre() {   // bouton « 🗺 Plan masse du cadastre »
+    const G0 = pgData(), c = pmCadastrePolys(); if (!c.length) { echo('⚠ Pas de bâtiment jaune du cadastre sur la parcelle du projet — tape CADASTRE pour le charger, ou « 📐 Lire le plan masse ».'); return; }
+    const map = G0.rep && G0.rep.map, pl = pmPickHouse(c, map), b = map ? pmBest([pl], map) : null;
+    if (!b || !b.R0) { pmStart(); return; }   // pas de cotes : on choisit la face avant à la main
+    pushHistory(); const msg = pmApply(b.R0, 'plan masse (cadastre)', { polys: [pl] });
+    dirtySinceSave = true; await pgGenerate(false); pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo('🗺 ' + msg + (b.sure ? '' : ' — face avant PAS CERTAINE d’après les cotes : clique le bon mur sur le croquis'));
+  }
+  function pmApply(R0, src, info) {   // rectangles (m, le 1er = la maison) -> Maison + volumes accolés ; renvoie le résumé
     const G0 = pgData(), M = G0.maison, m = R0[0];
     M.L = m.w; M.P = m.d; M.faitage = m.w >= m.d ? 'x' : 'y';
     const old = (G0.vol && G0.vol.annexes) || [];
     G0.vol = { annexes: R0.slice(1).map((r, i) => { const small = r.w * r.d < 0.45 * m.w * m.d, o0 = old[i] || {}, o = /^Volume/.test(o0.nom || '') && !o0.nature ? {} : o0;
       const att = Math.abs(r.x + r.w) < 0.03 ? 'g' : Math.abs(r.x - m.w) < 0.03 ? 'd' : Math.abs(r.y + r.d) < 0.03 ? 'av' : Math.abs(r.y - m.d) < 0.03 ? 'ar' : 'libre', side = M.faitage === 'y' ? (att === 'av' || att === 'ar') : (att === 'g' || att === 'd');
       return { nom: o.nom || 'Volume à préciser (garage, véranda, perron…)', nature: o.nature || '', attach: att, sousToit: o.sousToit != null ? o.sousToit : small && side, x: r.x, y: r.y, w: r.w, d: r.d, he: o.he || (small ? Math.min(+M.He || 2.5, 2.5) : M.He), hf: o.hf || (small ? Math.min(+M.Hf || 3.5, 3.6) : M.Hf), toit: o.toit || '2pans', faitage: r.w >= r.d ? 'x' : 'y', ite: o.ite != null ? o.ite : !small }; }), src, at: Date.now() };
+    if (info && R0.polys) { G0.vol.poly = R0.polys; G0.vol.polyW = info.polys.map(pl => pl.map(q => [Math.round(q.x), Math.round(q.y)])); if (info.manual) G0.vol.manual = true; }
     const X0 = Math.min(...R0.map(r => r.x)), X1 = Math.max(...R0.map(r => r.x + r.w)), Y0 = Math.min(...R0.map(r => r.y)), Y1 = Math.max(...R0.map(r => r.y + r.d));
     const fm = v => fmtM(v * 1000);
     const msg = ('📐 Plan masse lu : maison ' + fm(m.w) + ' × ' + fm(m.d) + ' m' + (R0.length > 1 ? ' + ' + (R0.length - 1) + ' volume(s) accolé(s) : ' + R0.slice(1).map(r => fm(r.w) + ' × ' + fm(r.d)).join(', ') : '') + ' · face avant totale ' + fm(X1 - X0) + ' m · pignons ' + fm(Y1 - Y0) + ' m — vérifie les hauteurs dans « Volumes ».');
-    if (G0.rep && G0.rep.map) pgRepMap(G0);
+    if (G0.rep && G0.rep.map) { pgRepMap(G0); pgSplitHeights(G0); }
     return msg;
   }
   // ---- TRAIT D'ITE au rail de départ : il S'ARRÊTE au bord de chaque menuiserie qu'il croise (porte, baie…) et
@@ -7136,6 +7187,9 @@
   }
   function pgHoverMove() {   // survol en mode création de plans : cadre orange sur tout le bloc
     if (!pgModeOn() || tool !== 'select' || selecting || boxPending || gripDrag || pasteOp) { if (pgHover) { pgHover = null; cv.style.cursor = 'none'; pgMarkRow(null); } return false; }
+    const sp = pgSepAt(R.screenToWorld(view, lastScreen.x, lastScreen.y));
+    if (sp) { if (pgHover) { pgHover = null; pgMarkRow(null); } pgSepHover = sp; cv.style.cursor = 'ew-resize'; hoverEnt = null; paintOverlay(); return true; }
+    if (pgSepHover) { pgSepHover = null; cv.style.cursor = 'none'; paintOverlay(); }
     const g = pgMenuAt(R.screenToWorld(view, lastScreen.x, lastScreen.y));
     if (g !== pgHover) { pgHover = g; cv.style.cursor = g ? 'move' : 'none'; pgMarkRow(g ? g.pgm : null); }
     if (g) { hoverEnt = null; paintOverlay(); return true; }
@@ -7211,6 +7265,50 @@
     const pan = $('plansPanel'); if (pan && pan.classList.contains('open') && PUI.hot) PUI.hot(pan, pgm ? pgm.v : null, pgm ? pgm.i : null);
     if (pgWinOpen) pgSend({ t: 'hot', v: pgm ? pgm.v : null, i: pgm ? pgm.i : null });
   }
+  // ---- TRAIT SÉPARATEUR entre 2 volumes au même nu : glisser = déplacer la limite (l'un s'élargit, l'autre rétrécit) ----
+  var pgSDrag = null, pgSepHover = null;
+  function pgSepAt(raw) {
+    if (!pgModeOn()) return null; const t = 7 / view.pxPerMm;
+    return scene.entities.find(e => e.pgSep && Math.abs(raw.x - e.points[0].x) < t && raw.y >= Math.min(e.points[0].y, e.points[1].y) - t && raw.y <= Math.max(e.points[0].y, e.points[1].y) + t) || null;
+  }
+  // déplace la limite de du (m, dans le sens de la vue) ; dry = on calcule seulement les nouvelles largeurs
+  function pgSepApply(v, ai, du, dry) {
+    const G0 = pgData(), M = G0.maison, A = (G0.vol || {}).annexes || [], a = A[ai]; if (!a) return null;
+    const r2 = x => Math.round(x * 100) / 100, alongX = a.attach === 'g' || a.attach === 'd';
+    const dx = v === 'avant' ? du : v === 'arriere' ? -du : 0, dy = v === 'pignon-d' ? du : v === 'pignon-g' ? -du : 0;
+    let Lm, Wa;
+    if (a.attach === 'd') { Lm = +M.L + dx; Wa = +a.w - dx; } else if (a.attach === 'g') { Lm = +M.L - dx; Wa = +a.w + dx; }
+    else if (a.attach === 'ar') { Lm = +M.P + dy; Wa = +a.d - dy; } else if (a.attach === 'av') { Lm = +M.P - dy; Wa = +a.d + dy; } else return null;
+    if (Lm < 0.3 || Wa < 0.3) return null;
+    const res = { main: r2(Lm), ann: r2(Wa), nom: a.nom || 'volume', dim: alongX ? 'largeur' : 'profondeur' }; if (dry) return res;
+    const sh = (k, d) => { A.forEach(o => { if (o !== a && (o.attach === 'av' || o.attach === 'ar' || o.attach === 'libre' || (k === 'y' && (o.attach === 'g' || o.attach === 'd')))) o[k] = r2(+o[k] - d); }); const pl = G0.vol.poly; if (pl) G0.vol.poly = pl.map(q => q.map(p => k === 'x' ? [r2(p[0] - d), p[1]] : [p[0], r2(p[1] - d)])); };
+    if (a.attach === 'd') { M.L = res.main; a.w = res.ann; a.x = res.main; }
+    else if (a.attach === 'g') { M.L = res.main; a.w = res.ann; a.x = -res.ann; sh('x', dx); }
+    else if (a.attach === 'ar') { M.P = res.main; a.d = res.ann; a.y = res.main; }
+    else { M.P = res.main; a.d = res.ann; a.y = -res.ann; sh('y', dy); }
+    G0.vol.manual = true; return res;
+  }
+  function pgSepStart(sx, sy) {
+    const e0 = pgSepAt(R.screenToWorld(view, sx, sy)); if (!e0) return false;
+    const ents = scene.entities.filter(e => e.pgSep && e.pgSep.v === e0.pgSep.v && e.pgSep.ai === e0.pgSep.ai);
+    pgSDrag = { s: e0.pgSep, ents, orig: ents.map(e => e.points.map(p => ({ x: p.x, y: p.y }))), start: R.screenToWorld(view, sx, sy), sx, sy, du: 0, moved: false };
+    return true;
+  }
+  function pgSepMove() {
+    const d = pgSDrag; if (!d.moved && Math.hypot(lastScreen.x - d.sx, lastScreen.y - d.sy) < 4) return; d.moved = true;
+    const raw = R.screenToWorld(view, lastScreen.x, lastScreen.y), du = Math.round((raw.x - d.start.x) / 10) * 10, r = pgSepApply(d.s.v, d.s.ai, du / 1000, true); if (!r) return;
+    d.du = du; d.ents.forEach((e, i) => { e.points = d.orig[i].map(p => ({ x: p.x + du, y: p.y })); e._bb = null; });
+    echo('┆ Trait séparateur : maison ' + r.dim + ' ' + fmtM(r.main * 1000) + ' m · ' + r.nom + ' ' + fmtM(r.ann * 1000) + ' m — relâche pour redessiner'); paint();
+  }
+  async function pgSepEnd() {
+    const d = pgSDrag; pgSDrag = null; if (!d) return; d.ents.forEach((e, i) => { e.points = d.orig[i]; e._bb = null; });
+    if (!d.moved || !d.du) { echo('┆ Trait séparateur : glisse-le à gauche / droite pour déplacer la limite entre les 2 parties.'); paint(); return; }
+    const r = pgSepApply(d.s.v, d.s.ai, d.du / 1000, false); if (!r) { paint(); return; }
+    dirtySinceSave = true; await pgGenerate(true);
+    const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();
+    if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo('┆ Limite déplacée : maison ' + r.dim + ' ' + fmtM(r.main * 1000) + ' m · ' + r.nom + ' ' + fmtM(r.ann * 1000) + ' m (toutes les vues sont redessinées).');
+  }
   function pgMenuStart(sx, sy) {
     const g = pgMenuAt(R.screenToWorld(view, sx, sy)); if (!g) return false;
     // la MÊME menuiserie dans la rangée AVANT et la rangée APRÈS bouge ensemble
@@ -7272,6 +7370,8 @@
     else if (m.t === 'focus') pgFocus();
     else if (m.t === 'import') pgImportReperage(false);
     else if (m.t === 'masse') pmStart();
+    else if (m.t === 'masseFront') pmFront(m.pi, m.i);
+    else if (m.t === 'masseCad') pmFromCadastre();
     else if (m.t === 'hl') pgRowHL(m.v, m.i);
     else if (m.t === 'preview') ensureLibData().then(() => { const r = pgPreviewUrl(m.m || {}); pgSend({ t: 'previewImg', rid: m.rid, url: r && r.url, label: r && r.label }); });
     else if (m.t === 'bye') { pgWinOpen = false; pgModeSync(); }
@@ -7288,6 +7388,9 @@
     detach: () => pgDetach(),
     importRep: () => pgImportReperage(false),
     masse: () => pmStart(),
+    masseFront: (pi, i) => pmFront(pi, i),
+    masseCad: () => pmFromCadastre(),
+    hasCad: () => pmCadastrePolys().length > 0,
     hl: (v, i) => pgRowHL(v, i),
     close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); }
   };
@@ -7389,6 +7492,22 @@
         P.d3n = d3.length;
         if (ref && ref.xb - ref.xa > 1) P.d3 = d3.map(a => { const xs = a.points_pct.map(q => +q[0]); return [Math.round((Math.min(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c), Math.round((Math.max(...xs) - ref.xa) / (ref.xb - ref.xa) * ref.c)]; });
       }
+      // ---- DEUX HAUTEURS D'ÉGOUT sur la même façade (ex. 2,50 m à gauche, 3,50 m à droite) : cotes verticales écartées
+      //      et différentes -> la façade est en 2 parties ; le trait séparateur = la marche du haut de la zone ITE / D3
+      //      dessinée sur la photo (sinon le milieu entre les 2 cotes) — à régler ensuite en glissant le trait sur le plan.
+      if (!pign && Vs.length >= 2 && ref && ref.xb - ref.xa > 1) {
+        const toU = x => Math.max(0, Math.min(ref.c, Math.round((x - ref.xa) / (ref.xb - ref.xa) * ref.c)));
+        const hz = Vs.map(a => ({ c: a.c, u: toU((a.x1 + a.x2) / 2), lbl: a.lbl })).sort((a, b) => a.u - b.u);
+        const lo = hz.reduce((a, b) => b.c < a.c ? b : a), hi = hz.reduce((a, b) => b.c > a.c ? b : a);
+        if (hi.c - lo.c >= 40 && Math.abs(hi.u - lo.u) >= ref.c * 0.25) {
+          const mid = (lo.u + hi.u) / 2; let sp = null, sd = Infinity;
+          iso.concat(d3).forEach(z => { const pts = z.points_pct.map(q => [+q[0], +q[1]]), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), xa = Math.min(...xs), xb = Math.max(...xs), ym = (Math.min(...ys) + Math.max(...ys)) / 2;
+            pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]) / ar;
+              if (dx < 2.5 && dy > 4 && Math.min(a[1], b[1]) < ym && a[0] > xa + 4 && a[0] < xb - 4) { const u = toU((a[0] + b[0]) / 2), d = Math.abs(u - mid); if (d < sd) { sd = d; sp = u; } } }); });
+          P.hz = hz.map(h => ({ c: h.c, u: h.u })); P.sp = { u: sp != null ? sp : Math.round(mid), src: sp != null ? 'photo' : 'milieu' };
+          notes.push(vk + ' : DEUX hauteurs d’égout (' + hz.map(h => (h.lbl ? h.lbl + ' ' : '') + fmt(h.c / 100) + ' m').join(', ') + ') — façade en 2 parties, séparées ' + (sp != null ? 'à la marche de la zone dessinée sur la photo' : 'au milieu (à régler)') + ' : glisse le trait séparateur sur le plan pour l’ajuster');
+        }
+      }
     });
     // ---- maison (commun) + largeurs propres aux vues irrégulières ----
     const pick = (...ks) => { for (const k2 of ks) if (per[k2] && per[k2].w) return per[k2].w; return null; };
@@ -7416,7 +7535,7 @@
     Object.keys(per).forEach(vk => {
       const P = per[vk];
       out.vues[vk] = { menus: P.menus, ite: P.ite };
-      map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0, d3: P.d3 || null, d3n: P.d3n || 0 };
+      map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0, d3: P.d3 || null, d3n: P.d3n || 0, hz: P.hz || null, sp: P.sp || null };
       if (P.w) notes.unshift(vk + ' : largeur ' + fmt(P.w / 100) + ' m (' + P.src + ')');
     });
     const ord = ['avant', 'arriere', 'pignon-g', 'pignon-d'], rk = t => { const i = ord.indexOf(t.split(' : ')[0]); return i < 0 ? 9 : i; };
@@ -7446,14 +7565,14 @@
     let pd = null; try { pd = await pgFetchReperage(currentDossier); } catch (e) { echo('⚠ Repérage travaux illisible : ' + (e && e.message || e)); return false; }
     if (!pd) { echo('⚠ Dossier ' + currentDossier + ' : pas de repérage travaux à reprendre.'); return false; }
     const r = pgFromReperage(pd); if (!r.nb) { echo('ℹ Dossier ' + currentDossier + ' : repérage travaux vide (aucune façade renseignée).'); return false; }
-    const G0 = pgData(), vol = !!(G0.vol && (G0.vol.annexes || []).length);
+    const G0 = pgData(), vol = !!(G0.vol && G0.vol.manual);   // volumes réglés à la main (plan masse lu / face avant cliquée) : gardés
     if (vol) { delete r.patch.maison.L; delete r.patch.maison.P; r.notes.unshift('Longueur / profondeur gardées du plan masse (volumes)'); }   // le plan masse fait foi
     Object.assign(G0.maison, r.patch.maison);
     Object.keys(r.patch.vues).forEach(vk => { const V = G0.vues[vk] || (G0.vues[vk] = { ite: true, menus: [], ext: [] }); delete V.W; delete V.iteA; delete V.iteB; Object.assign(V, r.patch.vues[vk]); });
     G0.rep = { numero: currentDossier, at: new Date().toISOString(), notes: r.notes, map: r.map };
     if (r.patch.maison.hm == null) G0.maison.hm = pgHmDefault(G0);   // pas de porte : le haut le plus courant des fenêtres
-    if (!vol) pgAutoVolumes(G0);
-    pgRepMap(G0);
+    if (!vol) { if (G0.vol && !G0.vol.manual) G0.vol = { annexes: [] }; pgAutoVolumes(G0); }
+    pgRepMap(G0); pgSplitHeights(G0);
     dirtySinceSave = true; await pgGenerate(true);
     const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();
     if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
@@ -7465,9 +7584,15 @@
   // DÉDUIT des 4 cotes (largeur = écart avant / arrière, côté = le pignon le plus large, avancé de l'écart des pignons).
   function pgAutoVolumes(G0) {
     const mp = G0.rep.map, notes = G0.rep.notes, fm = v => fmtM(v * 1000), M = G0.maison;
-    const ea = pmEmprisePolys(), b = ea.length ? pmBest(ea, mp) : null;
-    if (b && b.ok && !b.sure) notes.push('Emprise du plan masse : l’orientation de la face avant n’est pas certaine d’après les cotes — clique « 📐 Lire le plan masse » (2 Entrée) pour la confirmer');
-    if (b && b.sure) { const R0 = b.R0; if (R0) { pmApply(R0, 'plan masse (emprise avant travaux)'); notes.push('Volumes lus sur l’emprise AVANT travaux du plan masse : maison ' + fm(M.L) + ' × ' + fm(M.P) + ' m' + (R0.length > 1 ? ' + ' + (R0.length - 1) + ' volume(s) accolé(s)' : '') + ' — face avant choisie d’après les cotes du repérage'); return true; } }
+    let ea = pmEmprisePolys(), srcN = 'plan masse (emprise avant travaux)';
+    if (!ea.length) { const cad = pmCadastrePolys(); if (cad.length) { ea = [pmPickHouse(cad, mp)]; srcN = 'plan masse (cadastre)'; } }
+    const b = ea.length ? pmBest(ea, mp) : null;
+    if (b && b.ok && !b.sure && srcN !== 'plan masse (cadastre)') notes.push('Emprise du plan masse : l’orientation de la face avant n’est pas certaine d’après les cotes — clique « 📐 Lire le plan masse » (2 Entrée) pour la confirmer');
+    if (b && b.R0 && (b.sure || srcN === 'plan masse (cadastre)')) {   // le CADASTRE fait foi pour la forme : on prend la meilleure orientation, même incertaine
+      const R0 = b.R0; pmApply(R0, srcN, { polys: ea });
+      notes.push('Volumes lus sur le ' + (srcN === 'plan masse (cadastre)' ? 'bâtiment JAUNE du cadastre (parcelle du projet)' : 'l’emprise AVANT travaux du plan masse') + ' : maison ' + fm(M.L) + ' × ' + fm(M.P) + ' m' + (R0.length > 1 ? ' + ' + (R0.length - 1) + ' volume(s) accolé(s)' : '') + ' — face avant choisie d’après les cotes du repérage' + (b.sure ? '' : ' (PAS CERTAINE : écart ' + fm(b.err) + ' m sur ' + b.n + ' cote(s) — clique le bon mur sur le croquis du plan masse pour choisir la face avant)'));
+      return true;
+    }
     const w = k => mp[k] && mp[k].w ? mp[k].w / 100 : null, Wa = w('avant'), Wr = w('arriere'), Pg = w('pignon-g'), Pd = w('pignon-d');
     if (!Wa || !Wr || !Pg || !Pd) return false;
     const dW = Math.abs(Wa - Wr), dP = Math.abs(Pg - Pd); if (dW < 0.1 || dP < 0.1) return false;
@@ -7478,6 +7603,30 @@
     notes.push('Cotes différentes (face avant ' + fm(Wa) + ' / arrière ' + fm(Wr) + ' m, pignons ' + fm(Pg) + ' / ' + fm(Pd) + ' m) : volume accolé DÉDUIT de ' + fm(dW) + ' m à ' + (left ? 'gauche' : 'droite') + ', ' + (front ? 'avancé' : 'en retrait') + ' de ' + fm(dP) + ' m — profondeur et hauteurs supposées : vérifie avec « 📐 Lire le plan masse »');
     return true;
   }
+  // DEUX HAUTEURS D'ÉGOUT sur la face avant (ou arrière) : chaque cote verticale donne la hauteur du volume qu'elle
+  // touche ; si elles tombent sur le MÊME volume, il est coupé en 2 au trait séparateur (glissable sur le plan).
+  function pgSplitHeights(G0) {
+    const mp = G0.rep && G0.rep.map; if (!mp) return; const M = G0.maison, fm = v => fmtM(v * 1000), add = [];
+    const A = (G0.vol || (G0.vol = { annexes: [] })).annexes || (G0.vol.annexes = []);
+    ['avant', 'arriere'].forEach(vk => {
+      const P = mp[vk]; if (!P || !P.sp || !P.hz || A.some(a => a.split)) return;
+      const fs = pgView(vk, M, pgEff(vk), false).faces, off = (P.off || 0) * 1000, at = u => fs.filter(f => u >= f.u0 - 1 && u <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0];
+      const hits = P.hz.map(h => ({ c: h.c / 100, u: off + h.u * 10, f: at(off + h.u * 10) })).filter(x => x.f); if (hits.length < 2) return;
+      const setHe = (b, he) => { const d = (+M.Hf || 0) - (+M.He || 0); if (b.main) { M.He = he; if (!(+M.Hf > he + 0.3)) M.Hf = Math.round((he + Math.max(1, d)) * 100) / 100; } else { const a = A[b.ai]; if (!a) return; const d2 = (+a.hf || 0) - (+a.he || 0); a.he = he; if (!(+a.hf > he + 0.3)) a.hf = Math.round((he + Math.max(1, d2, d)) * 100) / 100; } };
+      if (new Set(hits.map(x => x.f)).size > 1) {   // déjà 2 volumes : chacun prend sa hauteur
+        hits.forEach(x => setHe(x.f.b, x.c)); add.push(PG_VNAME[vk] + ' : hauteurs d’égout ' + hits.map(x => fm(x.c) + ' m (' + (x.f.b.main ? 'maison' : (A[x.f.b.ai] || {}).nom || 'volume') + ')').join(' · ')); return;
+      }
+      const f = hits[0].f; if (!f.b.main) return;   // (on ne coupe que le corps principal)
+      const spU = off + P.sp.u * 10, Lm = (+M.L || 0) * 1000, xs = Math.round(Math.max(500, Math.min(Lm - 500, vk === 'avant' ? spU - f.u0 : f.u1 - spU)) / 10) / 100;
+      const left = hits.filter(x => (vk === 'avant' ? x.u < spU : x.u > spU)), right = hits.filter(x => (vk === 'avant' ? x.u >= spU : x.u <= spU)); if (!left.length || !right.length) return;
+      const hL = left[0].c, hR = right[0].c, d = Math.max(1, (+M.Hf || 0) - (+M.He || 0)), L0 = +M.L || 0;
+      A.forEach(a => { if (a.attach === 'd') a.attach = 'libre'; });   // les volumes collés à droite restent où ils sont
+      M.L = xs; M.He = hL; if (!(+M.Hf > hL + 0.3)) M.Hf = Math.round((hL + d) * 100) / 100;
+      A.push({ nom: 'Partie à ' + fm(hR) + ' m d’égout', nature: '', split: true, attach: 'd', x: xs, y: 0, w: Math.round((L0 - xs) * 100) / 100, d: +M.P || 0, he: hR, hf: Math.round((hR + d) * 100) / 100, toit: M.toit || '2pans', faitage: M.faitage || 'x', ite: true, sousToit: false });
+      add.push(PG_VNAME[vk] + ' : maison coupée en 2 au trait séparateur (' + fm(xs) + ' m du bord gauche de la maison) — ' + fm(hL) + ' m d’égout à gauche, ' + fm(hR) + ' m à droite · glisse le trait séparateur (pointillé blanc) sur le plan pour le régler');
+    });
+    if (add.length) G0.rep.notes = (G0.rep.notes || []).filter(t => !/hauteurs d’égout .* · |maison coupée en 2/.test(t)).concat(add);
+  }
   // Recale le repérage sur les VOLUMES : la cote de largeur de la photo (ex. C1 = 15,20 m) = la face (ou suite de faces)
   // de même largeur dans la vue -> les menuiseries sont décalées d'autant ; un volume hors de la zone ITE dessinée
   // sur la photo (garage…) devient « non isolé ». Rejoué après « Lire le plan masse ».
@@ -7487,7 +7636,7 @@
     const M = G0.maison, A = (G0.vol && G0.vol.annexes) || [], add = [], fm = v => fmtM(v);
     Object.keys(rp).forEach(vk => {
       const P = rp[vk], V = G0.vues[vk]; if (!V || !P.w) return;
-      const fs = pgView(vk, M, pgEff(vk), false).faces.slice().sort((a, b) => a.u0 - b.u0), want = P.w * 10;
+      const fs = PUI.visible(pgView(vk, M, pgEff(vk), false).faces, 20), want = P.w * 10;
       let best = null, bd = Infinity;
       for (let i = 0; i < fs.length; i++) { let u1 = fs[i].u1; for (let j = i; j < fs.length; j++) { if (j > i) { if (fs[j].u0 > u1 + 30) break; u1 = Math.max(u1, fs[j].u1); } const d = Math.abs(u1 - fs[i].u0 - want); if (d < bd) { bd = d; best = { u0: fs[i].u0, u1 }; } } }
       const mainF = fs.find(f => f.b.main), ok = best && bd <= Math.max(300, want * 0.08), off = ok ? best.u0 : (mainF ? mainF.u0 : 0), delta = off / 1000 - (P.off || 0);

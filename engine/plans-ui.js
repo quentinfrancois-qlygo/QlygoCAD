@@ -32,7 +32,19 @@
     const X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
     const F = B.map(b => vk === 'avant' ? { u0: b.x, w: b.w, dep: b.y - Y0, b } : vk === 'arriere' ? { u0: X1 - b.x - b.w, w: b.w, dep: Y1 - b.y - b.d, b } : vk === 'pignon-g' ? { u0: Y1 - b.y - b.d, w: b.d, dep: b.x - X0, b } : { u0: b.y - Y0, w: b.d, dep: X1 - b.x - b.w, b });
     const sh = Math.min(...F.map(f => f.u0)); F.forEach(f => { f.u0 -= sh; f.u1 = f.u0 + f.w; });
-    return F.sort((a, b) => a.u0 - b.u0);
+    return visible(F, 0.02);
+  }
+  // ne garde que la partie VUE de chaque face : une face cachée derrière une face plus proche est retirée (ou raccourcie)
+  // (tol = tolérance dans l'unité des faces : 0,02 m ou 20 mm)
+  function visible(F, tol) {
+    const out = [];
+    F.forEach(f => {
+      let segs = [[f.u0, f.u1]];
+      F.forEach(g => { if (g === f || g.dep >= f.dep - tol) return; segs = [].concat(...segs.map(([a, b]) => { if (g.u1 <= a + tol || g.u0 >= b - tol) return [[a, b]]; const r = []; if (g.u0 > a + tol) r.push([a, g.u0]); if (g.u1 < b - tol) r.push([g.u1, b]); return r; })); });
+      if (!segs.length) return; const [a, b] = segs.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+      out.push(a === f.u0 && b === f.u1 ? f : Object.assign({}, f, { u0: a, u1: b, w: b - a }));
+    });
+    return out.sort((a, b) => a.u0 - b.u0);
   }
   function runMatch(F, want, flush) {   // face (ou suite de faces collées ; flush = au même nu, un vrai mur continu) dont la largeur est la plus proche de want
     let best = null, bd = Infinity;
@@ -66,17 +78,29 @@
     Object.keys(E).forEach(k => { const L = E[k].sort((p, q) => p.a0 - q.a0 || p.at - q.at), M2 = []; L.forEach(e => { const l = M2[M2.length - 1]; if (l && Math.abs(l.at - e.at) < 1e-6 && Math.abs(l.a1 - e.a0) < 1e-6) l.a1 = e.a1; else M2.push(Object.assign({}, e)); }); E[k] = M2; });
     return E;
   }
-  function sketch(M, A, sides) {
+  function sketch(M, A, sides, PL) {   // PL = contour RÉEL du plan masse (cadastre / emprise), m, même repère que les volumes
     const B = [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, nom: 'Maison', ite: true }].concat(A.filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nature || !/^Volume/.test(a.nom || '') ? natName(a) : 'Volume ?', ite: a.ite !== false })));
     const S = sides || { avant: 1, arriere: 1, 'pignon-g': 1, 'pignon-d': 1 };
-    const X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
-    const E = outlineEdges(B), many = k => S[k] && E[k].length > 1;
-    const W = 460, H = 320, pad = k => S[k] ? (many(k) ? 58 : 36) : 16, pl = pad('pignon-g') + 6, pr = pad('pignon-d') + 6, pt = pad('arriere') + 8, pb = pad('avant') + 8;
+    const PP = (PL || []).filter(pl => pl && pl.length >= 3), xs0 = B.flatMap(b => [b.x, b.x + b.w]).concat(PP.flatMap(pl => pl.map(q => q[0]))), ys0 = B.flatMap(b => [b.y, b.y + b.d]).concat(PP.flatMap(pl => pl.map(q => q[1])));
+    const X0 = Math.min(...xs0), X1 = Math.max(...xs0), Y0 = Math.min(...ys0), Y1 = Math.max(...ys0);
+    const E = outlineEdges(B), many = k => !PP.length && S[k] && E[k].length > 1;
+    const W = 460, H = 320, pad = k => PP.length ? 26 : S[k] ? (many(k) ? 58 : 36) : 16, pl = pad('pignon-g') + 6, pr = pad('pignon-d') + 6, pt = pad('arriere') + 8, pb = pad('avant') + 8;
     const sc = Math.min((W - pl - pr) / Math.max(1, X1 - X0), (H - pt - pb) / Math.max(1, Y1 - Y0)), ox = pl + (W - pl - pr - (X1 - X0) * sc) / 2, oy = pt + (H - pt - pb - (Y1 - Y0) * sc) / 2;
     const f = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ','), Y = '#E8C547';
     const X = x => ox + (x - X0) * sc, Yp = y => oy + (Y1 - y) * sc;   // y = 0 : face avant de la maison (en bas)
-    const r = B.map((b, i) => { const x = X(b.x), y = Yp(b.y + b.d), w = b.w * sc, h = b.d * sc;
-      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (i ? 'rgba(232,197,71,.12)' : 'rgba(232,197,71,.26)') + '" stroke="' + (b.ite ? '#2F80ED' : '#EDA020') + '" stroke-width="1.6"/>' +
+    // contour réel du plan masse (jaune) + cote de CHAQUE mur (côtés concernés) ; clic sur un mur = c'est la FACE AVANT
+    let pgon = '', pe = '', pc = '';
+    PP.forEach((pl, pi) => {
+      const n = pl.length; let ar = 0; pl.forEach((a, i) => { const b = pl[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; }); const sg = ar > 0 ? 1 : -1;   // sens du contour (plan, y vers le fond)
+      pgon += '<polygon points="' + pl.map(q => X(q[0]) + ',' + Yp(q[1])).join(' ') + '" fill="rgba(232,197,71,.30)" stroke="#E8C547" stroke-width="1.4"/>';
+      pl.forEach((a, i) => { const b = pl[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 0.3) return;
+        const nx = sg * dy / l, ny = -sg * dx / l, side = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 'pignon-d' : 'pignon-g') : (ny > 0 ? 'arriere' : 'avant');   // normale extérieure -> côté
+        const x1 = X(a[0]), y1 = Yp(a[1]), x2 = X(b[0]), y2 = Yp(b[1]), mx = (x1 + x2) / 2 + nx * 13, my = (y1 + y2) / 2 - ny * 13 + 4;
+        pe += '<line class="pg-ske' + (side === 'avant' ? ' av' : '') + '" data-pe="' + pi + '|' + i + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"><title>' + f(l) + ' m — clic = c’est la FACE AVANT</title></line>';
+        if (S[side]) pc += '<text x="' + mx + '" y="' + my + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + Y + '">' + f(l) + '</text>'; });
+    });
+    const r = pgon + B.map((b, i) => { const x = X(b.x), y = Yp(b.y + b.d), w = b.w * sc, h = b.d * sc;
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (PP.length ? 'none' : i ? 'rgba(232,197,71,.12)' : 'rgba(232,197,71,.26)') + '" stroke="' + (b.ite ? '#2F80ED' : '#EDA020') + '" stroke-width="' + (PP.length ? 1 : 1.6) + '"' + (PP.length ? ' stroke-dasharray="4 3"' : '') + '/>' +
         (w < 60 && h > w ? '<text transform="rotate(-90 ' + (x + w / 2) + ' ' + (y + h / 2) + ')" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 4) + '" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">' + esc(b.nom) + '</text>'
           : '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 4) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="currentColor">' + esc(b.nom) + '</text>'); }).join('');
     // une chaîne de cotes : axe horizontal (y écran fixe) ou vertical (x écran fixe), points de rupture en coordonnées écran
@@ -86,13 +110,13 @@
     const chainV = (pts, x, out, vals, big) => '<line x1="' + x + '" y1="' + pts[0] + '" x2="' + x + '" y2="' + pts[pts.length - 1] + '" stroke="' + Y + '"/>' + pts.map(y => tick(x, y, 1)).join('') +
       vals.map((t, i) => { const cy = (pts[i] + pts[i + 1]) / 2, tx = x + (out > 0 ? 11 : -5); return '<text transform="rotate(-90 ' + tx + ' ' + cy + ')" x="' + tx + '" y="' + cy + '" text-anchor="middle" font-size="' + (big ? 11 : 9.5) + '" font-weight="' + (big ? 700 : 600) + '" fill="' + Y + '">' + t + '</text>'; }).join('');
     const brk = L => { const p = [...new Set(L.flatMap(e => [e.a0, e.a1]).map(v => Math.round(v * 1000) / 1000))].sort((a, b) => a - b); return p; };
-    let dims = '';
-    if (S.avant) { const p = brk(E.avant), y0 = Yp(Y0) + 14; dims += chainH(p.map(X), y0, 1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainH([X(p[0]), X(p[p.length - 1])], y0 + 20, 1, [f(p[p.length - 1] - p[0])], 1); }
-    if (S.arriere) { const p = brk(E.arriere), y0 = Yp(Y1) - 14; dims += chainH(p.map(X), y0, -1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainH([X(p[0]), X(p[p.length - 1])], y0 - 20, -1, [f(p[p.length - 1] - p[0])], 1); }
-    if (S['pignon-g']) { const p = brk(E['pignon-g']), x0 = X(X0) - 14; dims += chainV(p.map(Yp), x0, -1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainV([Yp(p[0]), Yp(p[p.length - 1])], x0 - 20, -1, [f(p[p.length - 1] - p[0])], 1); }
-    if (S['pignon-d']) { const p = brk(E['pignon-d']), x0 = X(X1) + 14; dims += chainV(p.map(Yp), x0, 1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainV([Yp(p[0]), Yp(p[p.length - 1])], x0 + 20, 1, [f(p[p.length - 1] - p[0])], 1); }
+    let dims = pc;
+    if (!PP.length && S.avant) { const p = brk(E.avant), y0 = Yp(Y0) + 14; dims += chainH(p.map(X), y0, 1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainH([X(p[0]), X(p[p.length - 1])], y0 + 20, 1, [f(p[p.length - 1] - p[0])], 1); }
+    if (!PP.length && S.arriere) { const p = brk(E.arriere), y0 = Yp(Y1) - 14; dims += chainH(p.map(X), y0, -1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainH([X(p[0]), X(p[p.length - 1])], y0 - 20, -1, [f(p[p.length - 1] - p[0])], 1); }
+    if (!PP.length && S['pignon-g']) { const p = brk(E['pignon-g']), x0 = X(X0) - 14; dims += chainV(p.map(Yp), x0, -1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainV([Yp(p[0]), Yp(p[p.length - 1])], x0 - 20, -1, [f(p[p.length - 1] - p[0])], 1); }
+    if (!PP.length && S['pignon-d']) { const p = brk(E['pignon-d']), x0 = X(X1) + 14; dims += chainV(p.map(Yp), x0, 1, p.slice(1).map((v, i) => f(v - p[i])), p.length === 2); if (p.length > 2) dims += chainV([Yp(p[0]), Yp(p[p.length - 1])], x0 + 20, 1, [f(p[p.length - 1] - p[0])], 1); }
     const lab = (t, x, y, rot) => '<text' + (rot ? ' transform="rotate(-90 ' + x + ' ' + y + ')"' : '') + ' x="' + x + '" y="' + y + '" text-anchor="middle" font-size="9" fill="currentColor" opacity=".55">' + t + '</text>';
-    return '<svg class="pg-sk" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + r + dims +
+    return '<svg class="pg-sk" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + r + dims + pe +
       lab('FACE AVANT', W / 2, H - 3) + lab('face arrière', W / 2, 9) + lab('pignon G', 8, H / 2, 1) + lab('pignon D', W - 3, H / 2, 1) + '</svg>';
   }
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -198,8 +222,8 @@
       '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>' + num('D', 'Débord de toit', 'le même tout autour : gouttières ET rives des pignons') + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
       '</div></section>' +
       '<section class="pg-s pg-c-masse"><h3>📐 Plan masse <small>vu de dessus · face avant en bas · les cotes suivent ce que tu tapes</small></h3>' +
-      '<div class="pg-skw">' + sketch(M, A, SIDES) + '</div><div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') + '<button data-a="addn" class="pg-add">＋ Volume accolé (garage, véranda…)</button></div>' +
-      '<div class="pg-note">' + (G0.vol.src ? 'Lu sur le ' + esc(G0.vol.src) + ' — vérifie les hauteurs. ' : '') + 'Bord bleu = isolé, orange = non isolé. ' + (SIDES && PG_VIEWS.some(([k]) => !SIDES[k]) ? 'Cotes : seulement les faces avec travaux (' + PG_VIEWS.filter(([k]) => SIDES[k]).map(x => x[1]).join(', ') + ').' : 'Cotes de tous les côtés.') + '</div>' +
+      '<div class="pg-skw">' + sketch(M, A, SIDES, G0.vol.poly) + '</div><div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') + (bridge.masseCad ? '<button data-a="masseCad" class="pg-add" title="Reprend le bâtiment JAUNE du cadastre (parcelle du projet) et choisit la face avant d’après les cotes du repérage">🗺 Plan masse du cadastre</button>' : '') + '<button data-a="addn" class="pg-add">＋ Volume accolé (garage, véranda…)</button></div>' +
+      '<div class="pg-note">' + (G0.vol.src ? 'Lu sur le ' + esc(G0.vol.src) + ' — vérifie les hauteurs. ' : '') + (G0.vol.poly ? 'Jaune = vrai contour du plan masse, pointillés = volumes dessinés · <b>clic sur un mur du croquis = c’est la FACE AVANT</b>. ' : '') + 'Bord bleu = isolé, orange = non isolé. ' + (SIDES && PG_VIEWS.some(([k]) => !SIDES[k]) ? 'Cotes : seulement les faces avec travaux (' + PG_VIEWS.filter(([k]) => SIDES[k]).map(x => x[1]).join(', ') + ').' : 'Cotes de tous les côtés.') + '</div>' +
       (G0.rep && G0.rep.map ? '<div class="pg-ctl"><b>📏 Contrôle des cotes du repérage</b>' + checkRep(G0).map(c => '<div class="' + (c.ok ? 'ok' : 'ko') + '">' + (c.ok ? '✓ ' : '⚠ ') + esc(c.t) + '</div>').join('') + '</div>' : '') +
       '</section></div>' +
       (A.length ? '<section class="pg-s pg-c-masse"><h3>🧱 Volumes accolés <small>garage, véranda, aile… — il n’y en a pas toujours ; chacun apparaît sur toutes les vues</small></h3><div class="pg-cards">' + A.map(annCard).join('') + '</div></section>' : '') +
@@ -233,9 +257,12 @@
     });
     q('details.pg-rep').forEach(d => d.addEventListener('toggle', () => { if (G0.rep) G0.rep.open = d.open; }));
     on('[data-a="masse"]', () => bridge.masse && bridge.masse());
-    on('[data-a="addn"]', () => { const L = +M.L || 10, right = A.some(a => a.attach === 'g'); A.push({ nom: 'Garage', attach: right ? 'd' : 'g', x: right ? L : -3, y: 0, w: 3, d: Math.min(6, +M.P || 6), he: 2.5, hf: 3.5, toit: '2pans', faitage: 'y', ite: false, sousToit: M.faitage !== 'y' }); chg(true); });
-    on('[data-a="deln"]', el => { A.splice(+el.closest('[data-ni]').dataset.ni, 1); chg(true); });
-    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; if (k === 'ite' || k === 'sousToit') { a[k] = el.checked; chg(true); return; }
+    on('[data-a="masseCad"]', () => bridge.masseCad && bridge.masseCad());
+    const bindSk = () => q('.pg-ske').forEach(el => el.onclick = () => { const [pi, i] = el.dataset.pe.split('|').map(Number); bridge.masseFront && bridge.masseFront(pi, i); });
+    bindSk();
+    on('[data-a="addn"]', () => { G0.vol.manual = true; const L = +M.L || 10, right = A.some(a => a.attach === 'g'); A.push({ nom: 'Garage', attach: right ? 'd' : 'g', x: right ? L : -3, y: 0, w: 3, d: Math.min(6, +M.P || 6), he: 2.5, hf: 3.5, toit: '2pans', faitage: 'y', ite: false, sousToit: M.faitage !== 'y' }); chg(true); });
+    on('[data-a="deln"]', el => { G0.vol.manual = true; A.splice(+el.closest('[data-ni]').dataset.ni, 1); chg(true); });
+    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; G0.vol.manual = true; if (k === 'ite' || k === 'sousToit') { a[k] = el.checked; chg(true); return; }
         if (k === 'nature') { const was = a.nature, lbl = n => (NATS.find(x => x[0] === n) || [, ''])[1]; a.nature = el.value;
           if (!a.nom || /^Volume|^Garage \/ annexe|^Aile \d/.test(a.nom) || (was && a.nom === lbl(was))) a.nom = a.nature ? lbl(a.nature) : a.nom;
           if (a.nature === 'perron') Object.assign(a, { he: 0.6, hf: 0.6, toit: 'plat', ite: false, sousToit: false }); else if (['garage', 'veranda', 'abri', 'appentis'].includes(a.nature)) a.ite = false;
@@ -244,7 +271,7 @@
         const v = isNaN(val(el)) ? 0 : val(el);
         if (k === 'nom' || k === 'toit' || k === 'faitage') a[k] = el.value; else if (k === 'av') a.y = -v; else a[k] = v;
         if (k === 'w' && a.attach === 'g') a.x = -v; if (k === 'd' && a.attach === 'av') a.y = -v;
-        if (k !== 'nom' && host.querySelector('.pg-skw')) host.querySelector('.pg-skw').innerHTML = sketch(M, A, SIDES);
+        if (k !== 'nom' && host.querySelector('.pg-skw')) { host.querySelector('.pg-skw').innerHTML = sketch(M, A, SIDES, G0.vol.poly); bindSk(); }
         chg(k === 'toit' || k === 'faitage'); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => { upd(); chg(true); }); });
     on('[data-a="detach"]', () => bridge.detach && bridge.detach());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
@@ -258,7 +285,7 @@
     on('[data-a="adde"]', () => { V.ext.push({ kind: 'cote', type: 'garage', cote: 'd', x: 0, w: 3, he: 2.5, hh: 3.2, toit: 'tuiles', forme: 'pignon' }); chg(true); });
     on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); chg(true); });
     const val = el => parseFloat(String(el.value).replace(',', '.'));
-    const skUpd = () => { const w = host.querySelector('.pg-skw'); if (w) w.innerHTML = sketch(M, A, SIDES); };
+    const skUpd = () => { const w = host.querySelector('.pg-skw'); if (w) { w.innerHTML = sketch(M, A, SIDES, G0.vol.poly); bindSk(); } };
     q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); if (k === 'L' || k === 'P') { A.forEach(a => { if (a.attach === 'd') a.x = Math.round((+M.L || 0) * 100) / 100; else if (a.attach === 'ar') a.y = Math.round((+M.P || 0) * 100) / 100; }); skUpd(); } chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
     q('[data-fin]').forEach(el => el.addEventListener('change', () => { const key = el.dataset.fin; V.fin = V.fin || {}; V.fin[key] = el.value; V.finRep = (V.finRep || []).filter(k2 => k2 !== key); chg(true); }));
@@ -272,5 +299,5 @@
     if (!host) return; host.querySelectorAll('.pg-mc.pg-hot').forEach(r => r.classList.remove('pg-hot'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { hot, render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep };
+  root.QCAD_PLANS_UI = { hot, render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -36,6 +36,8 @@
     focus: () => send({ t: 'focus' }),
     importRep: () => send({ t: 'import' }),
     masse: () => send({ t: 'masse' }),
+    masseFront: (pi, i) => send({ t: 'masseFront', pi, i }),
+    masseCad: () => send({ t: 'masseCad' }),
     hl: (v, i) => send({ t: 'hl', v, i }),
     notes: tab => notes[tab] || [],
     preview: m => new Promise(res => { const rid = 'p' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'preview', rid, m }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 2000); }),

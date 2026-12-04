@@ -120,3 +120,13 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-sk .pg-ske{stroke:transparent;stroke-width:12;cursor:pointer}
 .pg-sk .pg-ske.av{stroke:rgba(47,128,237,.55);stroke-width:4}
 .pg-sk .pg-ske:hover{stroke:rgba(47,128,237,.9);stroke-width:6}
+
+.pg-algn{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pg-algn>span{color:var(--muted,#8892B0);font-size:12px;margin-right:4px}
+.pg-algn button{background:var(--surface2,#1E2535);border:1px solid var(--border,#2A3348);color:inherit;border-radius:7px;padding:4px 9px;cursor:pointer;font:inherit;font-size:12px}
+.pg-algn button.on{background:#EDA020;color:#1a1205;border-color:#EDA020;font-weight:600}
+.pg-extb{display:flex;flex-wrap:wrap;gap:6px}
+.pg-extb .pg-add{flex:1 1 240px}
+.pg-x2v{background:#2f80ed!important;color:#fff!important;border-radius:7px;padding:3px 8px;white-space:nowrap}
+.pg-pente{display:block;padding:7px 0;font-size:12px}
+.pg-warn{border-left:3px solid #EDA020;padding-left:8px}

@@ -171,7 +171,7 @@
     const num = (k, lbl, hint) => '<label class="pg-f"' + (hint ? ' title="' + esc(hint) + '"' : '') + '><span>' + lbl + (hint ? ' <i>ⓘ</i>' : '') + '</span><div><input type="number" step="0.05" min="0" data-mk="' + k + '" value="' + M[k] + '"><em>m</em></div></label>';
     const extCard = (x, i) => {
       const kind = (x.kind || 'cote') + ':' + ((x.kind || 'cote') === 'aile' ? (x.forme || 'pignon') : (x.type || 'extension')), aile = (x.kind || 'cote') === 'aile';
-      return '<div class="pg-card" data-e="' + i + '"><div class="pg-cr"><select data-x="kind">' + opt(EXT_KINDS, kind) + '</select><button data-a="dele" title="Retirer">✕</button></div>' +
+      return '<div class="pg-card" data-e="' + i + '"><div class="pg-cr"><select data-x="kind">' + opt(EXT_KINDS, kind) + '</select><button data-a="ext2vol" class="pg-x2v" title="La transformer en volume de la maison : visible sur toutes les vues">→ en faire un volume</button><button data-a="dele" title="Retirer">✕</button></div>' +
         '<div class="pg-cg">' + (aile ? '<label>Position (m)<input type="number" step="0.05" data-x="x" value="' + (x.x || 0) + '" title="du bord gauche du mur à l’aile (m)"></label>' : '<label>Côté<select data-x="cote">' + opt([['d', 'Droite'], ['g', 'Gauche']], x.cote) + '</select></label>') +
         '<label>Largeur (m)<input type="number" step="0.05" data-x="w" value="' + x.w + '"></label><label>H. égout (m)<input type="number" step="0.05" data-x="he" value="' + x.he + '"></label>' +
         '<label>' + (aile ? 'H. faîtage' : 'H. haute') + ' (m)<input type="number" step="0.05" data-x="hh" value="' + x.hh + '"></label>' +
@@ -187,8 +187,9 @@
         (side ? fld('av', 'Dépasse DEVANT la face avant de (m)', -(+a.y || 0), '0 = au même nu que la face avant ; 1 = 1 m plus en avant ; négatif = en retrait') :
           at === 'av' || at === 'ar' ? fld('x', 'Depuis le bord gauche de la maison (m)', a.x, 'distance entre le bord gauche de la maison et le bord gauche du volume') :
           fld('x', 'X (m)', a.x, 'depuis l’angle avant-gauche de la maison, vers la droite (négatif = à gauche)') + fld('y', 'Y (m)', a.y, 'depuis la face avant de la maison, vers l’arrière (négatif = plus en avant)')) +
-        fld('he', 'H. égout (m)', a.he) + fld('hf', 'H. faîtage (m)', a.hf) +
-        '<label>Toit<select data-n="toit">' + opt(ROOFS, a.toit || '2pans') + '</select></label><label>Faîtage<select data-n="faitage">' + opt(RIDGE, a.faitage || 'x') + '</select></label>' +
+        (side || at === 'av' || at === 'ar' ? '<div class="pg-span pg-algn"><span>Placer</span>' + (side ? [['debut', '⇤ côté face avant'], ['centre', '⇔ centré'], ['fin', 'côté face arrière ⇥']] : [['debut', '⇤ côté pignon G'], ['centre', '⇔ centré'], ['fin', 'côté pignon D ⇥']]).map(o => '<button data-al="' + o[0] + '"' + (a.align === o[0] ? ' class="on"' : '') + ' title="' + (a.align === o[0] ? 'placement gardé si la maison change de taille — taper une distance à la main le libère' : 'place le volume puis ajuste en mètres si besoin') + '">' + o[1] + '</button>').join('') + '</div>' : '') +
+        fld('he', 'H. égout (m)', a.he) + fld('hf', (a.toit === '1pan' ? 'H. haute (contre la maison, m)' : 'H. faîtage (m)'), a.hf) + fld('D', 'Débord de toit (m)', a.D != null && a.D !== '' ? a.D : M.D, 'débord du toit de CE volume (indépendant de la maison)') +
+        '<label>Toit<select data-n="toit">' + opt(ROOFS, a.toit || '2pans') + '</select></label>' + (a.toit === '1pan' && at !== 'libre' ? '<label>Pente<span class="pg-mut pg-pente">descend en s’éloignant de la maison</span></label>' : '<label>Faîtage<select data-n="faitage">' + opt(RIDGE, a.faitage || 'x') + '</select></label>') +
         '<label class="pg-ck pg-span" title="le toit de la maison continue au-dessus du volume (jusqu’à son faîtage) ; son pignon reste devant"><input type="checkbox" data-n="sousToit"' + (a.sousToit ? ' checked' : '') + '> toit de la maison prolongé au-dessus</label></div></div>';
     };
     const menuRow = (m, i) => '<tr class="pg-mc" data-i="' + i + '"><td class="pg-ref">' + esc(m.ref || ('M' + (i + 1))) + '</td><td><select data-m="type">' + opt(Object.keys(FAC_TYPES).map(t => [t, FAC_TYPES[t]]), m.type) + '</select></td>' + (ET.length && +M.hm > 0 ? '<td>' + (m.type === 'garage' ? '<span class="pg-mut">RDC</span>' : '<select data-m="niv" class="pg-niv' + (+m.niv > 0 ? ' up' : '') + '">' + opt(NIVS, String(Math.min(+m.niv || 0, ET.length))) + '</select>') + '</td>' : '') +
@@ -234,9 +235,10 @@
       '<table class="pg-tab"><thead><tr><th>Réf.</th><th>Type</th>' + (ET.length && +M.hm > 0 ? '<th title="sur quelle ligne blanche se cale la menuiserie">Niveau</th>' : '') + '<th>Largeur (m)</th><th>Hauteur (m)</th><th title="nombre de vantaux (auto = le plus proche en taille dans la bibliothèque)">Vantaux</th><th title="depuis le niveau 0 (négatif = dans le soubassement)">Allège (m)</th><th>Position (m)</th><th>Volet avant</th><th>Volet après</th><th>Bibliothèque</th><th></th></tr></thead><tbody>' +
       V.menus.map(menuRow).join('') + '</tbody></table>' +
       '<div class="pg-addrow">' + Object.keys(FAC_TYPES).map(t => '<button data-a="addm" data-t="' + t + '" class="pg-add">＋ ' + FAC_TYPES[t] + '</button>').join('') + '</div></section>' +
-      '<section class="pg-s pg-c-ext"><h3>➕ Extensions propres à cette vue — ' + vName(vk) + ' <small>véranda, auvent… vus seulement sur cette face (pour un garage ou une aile, mieux : un volume ci-dessus, il apparaît sur toutes les vues)</small></h3>' +
-      (mir ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : mêmes extensions, inversées gauche / droite (' + G0.vues[op].ext.length + '). Décoche « Miroir » pour les régler ici.</div>'
-        : '<div class="pg-cards">' + V.ext.map(extCard).join('') + '<button data-a="adde" class="pg-add pg-addc">＋ Ajouter une extension</button></div>') + '</section>' +
+      '<section class="pg-s pg-c-ext"><h3>➕ Extension (garage, véranda…) — ' + vName(vk) + ' <small>elle devient un VOLUME de la maison : elle apparaît sur TOUTES les vues (de face sur le pignon où elle est collée), en miroir derrière, en 3D et sur le plan masse</small></h3>' +
+      '<div class="pg-vbtn pg-extb"><button data-a="addx" data-s="g" class="pg-add">＋ Extension collée à GAUCHE (vue de cette face)</button><button data-a="addx" data-s="d" class="pg-add">＋ Extension collée à DROITE (vue de cette face)</button></div>' +
+      (mir ? (G0.vues[op].ext.length ? '<div class="pg-note">⇄ Miroir de ' + vName(op) + ' : ' + G0.vues[op].ext.length + ' ancienne(s) extension(s) dessinée(s) seulement sur les faces — passe sur ' + vName(op) + ' pour les convertir en volume.</div>' : '')
+        : (V.ext.length ? '<div class="pg-note pg-warn">Ancienne(s) extension(s) dessinée(s) SEULEMENT sur cette face : « → en faire un volume » pour qu’elle(s) apparaisse(nt) aussi sur les autres vues.</div><div class="pg-cards">' + V.ext.map(extCard).join('') + '</div>' : '')) + '</section>' +
       '<section class="pg-s pg-c-ite"><h3>🟦 Isolation (ITE) — rangée APRÈS <small>calque X - ISOLANT · trait du bas au rail de départ (coupé aux menuiseries) · aux angles, trait décalé de l’épaisseur de la face VOISINE · rien sur le toit</small></h3>' +
       '<div class="pg-fields">' + num('ite', 'Épaisseur d’ITE (toutes les vues)') + num('rail', 'Hauteur du rail de départ', 'du sol au rail (bas de l’isolant et de l’enduit)') + '</div>' +
       '<label class="pg-chk"><input type="checkbox" data-ite="1"' + (V.ite ? ' checked' : '') + '> ITE sur ' + vName(vk) + (mir ? ' <small>(propre à cette vue, même en miroir)</small>' : '') + '</label>' +
@@ -261,8 +263,30 @@
     const bindSk = () => q('.pg-ske').forEach(el => el.onclick = () => { const [pi, i] = el.dataset.pe.split('|').map(Number); bridge.masseFront && bridge.masseFront(pi, i); });
     bindSk();
     on('[data-a="addn"]', () => { G0.vol.manual = true; const L = +M.L || 10, right = A.some(a => a.attach === 'g'); A.push({ nom: 'Garage', attach: right ? 'd' : 'g', x: right ? L : -3, y: 0, w: 3, d: Math.min(6, +M.P || 6), he: 2.5, hf: 3.5, toit: '2pans', faitage: 'y', ite: false, sousToit: M.faitage !== 'y' }); chg(true); });
+    // nouvelle extension = VOLUME collé du côté choisi (gauche / droite de la vue regardée)
+    const S2A = { avant: { g: 'g', d: 'd' }, arriere: { g: 'd', d: 'g' }, 'pignon-g': { g: 'ar', d: 'av' }, 'pignon-d': { g: 'av', d: 'ar' } }, FRONT = { avant: 'av', arriere: 'ar', 'pignon-g': 'g', 'pignon-d': 'd' };
+    const place = a => { const r = v => Math.round(v * 100) / 100, f = a.align === 'debut' ? 0 : a.align === 'centre' ? 0.5 : a.align === 'fin' ? 1 : null; if (a.attach === 'g') a.x = r(-a.w); else if (a.attach === 'd') a.x = r(+M.L); else if (a.attach === 'av') a.y = r(-a.d); else if (a.attach === 'ar') a.y = r(+M.P);
+      if (f != null && (a.attach === 'g' || a.attach === 'd')) a.y = r(((+M.P || 0) - a.d) * f); else if (f != null && (a.attach === 'av' || a.attach === 'ar')) a.x = r(((+M.L || 0) - a.w) * f); return a; };
+    const newVol = (at, o) => { const side = at === 'g' || at === 'd'; A.push(place(Object.assign({ nom: 'Garage', nature: 'garage', attach: at, x: 0, y: 0, w: 3, d: side ? Math.min(6, +M.P || 6) : 3, he: 2.5, hf: 3.2, toit: '1pan', faitage: side ? 'y' : 'x', ite: false, sousToit: false, D: 0.3, align: 'debut' }, o || {}))); G0.vol.manual = true; };
+    on('[data-a="addx"]', el => { newVol(S2A[vk][el.dataset.s]); chg(true); const c = host.querySelectorAll('.pg-vcard'); if (c.length) c[c.length - 1].scrollIntoView({ block: 'center' }); });
+    on('[data-a="ext2vol"]', el => {   // ancienne extension dessinée sur une seule face -> volume (toutes les vues)
+      const x = V.ext[+el.closest('[data-e]').dataset.e]; if (!x) return; const pgn = vk.indexOf('pignon') === 0, w = Math.max(0.3, +x.w || 3), he = +x.he || 2.5, hf = Math.max(he, +x.hh || he + 0.7);
+      const along = r => (pgn ? (r ? 'x' : 'y') : (r ? 'y' : 'x'));   // faîtage parallèle (r=0) ou perpendiculaire (r=1) à cette face
+      if ((x.kind || 'cote') === 'aile') {
+        const at = FRONT[vk], o = { nom: 'Aile', nature: 'aile', toit: '2pans', faitage: along(x.forme === 'facade' ? 0 : 1), he, hf, ite: true, D: +M.D || 0.3, align: '' }, p0 = +x.x || 0;
+        if (vk === 'avant') Object.assign(o, { x: p0, w, d: 3 }); else if (vk === 'arriere') Object.assign(o, { x: (+M.L || 0) - p0 - w, w, d: 3 }); else if (vk === 'pignon-g') Object.assign(o, { y: (+M.P || 0) - p0 - w, d: w, w: 3 }); else Object.assign(o, { y: p0, d: w, w: 3 });
+        newVol(at, o);
+      } else {
+        const at = S2A[vk][x.cote === 'g' ? 'g' : 'd'], side = at === 'g' || at === 'd', nat = x.type || 'extension', NM = { garage: 'Garage', veranda: 'Véranda', extension: 'Extension' };
+        const o = { nom: NM[nat] || 'Extension', nature: nat, he, hf, toit: x.toit === '1pan' ? '1pan' : x.toit === 'plat' ? 'plat' : '2pans', faitage: along(x.toit === 'pignon' ? 1 : 0), ite: nat !== 'garage' && nat !== 'veranda', D: x.toit === 'plat' ? 0.1 : 0.3 };
+        if (side) Object.assign(o, { w, d: Math.min(6, +M.P || 6) }); else Object.assign(o, { d: w, w: 3 });   // la largeur vue sur cette face
+        newVol(at, o);
+      }
+      V.ext.splice(V.ext.indexOf(x), 1); chg(true);
+    });
+    q('[data-al]').forEach(el => el.onclick = () => { const a = A[+el.closest('[data-ni]').dataset.ni]; if (!a) return; a.align = el.dataset.al; place(a); G0.vol.manual = true; chg(true); });
     on('[data-a="deln"]', el => { G0.vol.manual = true; A.splice(+el.closest('[data-ni]').dataset.ni, 1); chg(true); });
-    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; G0.vol.manual = true; if (k === 'ite' || k === 'sousToit') { a[k] = el.checked; chg(true); return; }
+    q('[data-n]').forEach(el => { const i = +el.closest('[data-ni]').dataset.ni, k = el.dataset.n; const upd = () => { const a = A[i]; G0.vol.manual = true; if (k === 'x' || k === 'y' || k === 'av') delete a.align; if (k === 'ite' || k === 'sousToit') { a[k] = el.checked; chg(true); return; }
         if (k === 'nature') { const was = a.nature, lbl = n => (NATS.find(x => x[0] === n) || [, ''])[1]; a.nature = el.value;
           if (!a.nom || /^Volume|^Garage \/ annexe|^Aile \d/.test(a.nom) || (was && a.nom === lbl(was))) a.nom = a.nature ? lbl(a.nature) : a.nom;
           if (a.nature === 'perron') Object.assign(a, { he: 0.6, hf: 0.6, toit: 'plat', ite: false, sousToit: false }); else if (['garage', 'veranda', 'abri', 'appentis'].includes(a.nature)) a.ite = false;

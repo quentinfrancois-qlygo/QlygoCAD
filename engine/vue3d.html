@@ -18,6 +18,8 @@
   .ttl small { color: var(--muted); font-weight: 400; margin-left: 6px; }
   #info { position: fixed; left: 10px; bottom: 10px; max-width: min(560px, calc(100% - 20px)); background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; color: var(--muted); }
   #info b { color: var(--text); }
+  .tnt { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; cursor: pointer; color: var(--muted); }
+  .tnt input { width: 30px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
   #wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 15px; padding: 20px; }
   #wait b { color: var(--primary); }
   #err { position: fixed; right: 10px; bottom: 10px; max-width: 420px; background: #3a1d1d; border: 1px solid #a33; color: #fbb; border-radius: 10px; padding: 8px 12px; display: none; }
@@ -30,6 +32,7 @@
   <div class="grp"><span class="ttl">🧊 Vue 3D<small id="nom"></small></span></div>
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
+  <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label></div>
   <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
 <div id="info">Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan</div>
@@ -47,7 +50,7 @@ function send(m) { m.from = 'v3d'; m.mid = 'v' + Date.now().toString(36) + Math.
 let data = null, got = false;
 function onMsg(m) {
   if (!m || m.from !== 'main') return; if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
-  if (m.t === 'state' && m.data) { const first = !data; data = m.data; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
+  if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
 }
 if (ch) ch.onmessage = e => onMsg(e.data);
 window.addEventListener('storage', e => { if (e.key === 'qlygocad.3dMain' && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (_) { } } });
@@ -113,6 +116,8 @@ function sideOf(b, s) {
   if (s === 'pignon-g') return { O: [x, y + d], e: [0, -1], n: [-1, 0], L: d };
   return { O: [x + w, y], e: [0, 1], n: [1, 0], L: d };
 }
+const OPP = { avant: 'arriere', arriere: 'avant', 'pignon-g': 'pignon-d', 'pignon-d': 'pignon-g' };
+const lowSide = b => b.low1 || (b.ridge !== 'y' ? 'avant' : 'pignon-g');
 const NEI = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] };
 const SIDES = ['avant', 'arriere', 'pignon-g', 'pignon-d'];
 // matrice : repère local (X = e, Y = haut, Z = n dehors) d'un côté, origine décalée de off (mm) vers l'extérieur
@@ -124,19 +129,20 @@ function sideMatrix(sd, off) {
 function wallTop(b, s, Hs) {
   const sd = sideOf(b, s), L = sd.L, he = Hs + b.he, hf = Hs + b.hf, pign = s.indexOf('pignon') === 0, rx = b.ridge !== 'y';
   if (b.toit === '2pans' && (rx ? pign : !pign) && hf > he + 1) return [[0, he], [L / 2, hf], [L, he]];
-  if (b.toit === '1pan' && hf > he + 1) {
-    if (rx) { if (s === 'avant') return [[0, he], [L, he]]; if (s === 'arriere') return [[0, hf], [L, hf]]; return s === 'pignon-g' ? [[0, hf], [L, he]] : [[0, he], [L, hf]]; }
-    if (s === 'pignon-g') return [[0, he], [L, he]]; if (s === 'pignon-d') return [[0, hf], [L, hf]]; return s === 'avant' ? [[0, he], [L, hf]] : [[0, hf], [L, he]];
+  if (b.toit === '1pan' && hf > he + 1) {   // monopente : bas du côté ls (appentis collé : côté opposé à la maison)
+    const ls = lowSide(b); if (s === ls) return [[0, he], [L, he]]; if (s === OPP[ls]) return [[0, hf], [L, hf]];
+    return NEI[s][0] === ls ? [[0, he], [L, hf]] : [[0, hf], [L, he]];
   }
   return [[0, he], [L, he]];
 }
-const topAt = (prof, u) => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], c = prof[i]; if (u <= c[0] + 1e-6) return a[1] + (c[1] - a[1]) * (u - a[0]) / Math.max(1e-6, c[0] - a[0]); } return prof[prof.length - 1][1]; };
+// hauteur du haut du mur en u ; au-delà des angles (ITE qui retourne), la pente du toit est PROLONGÉE (pas de bout qui dépasse du toit)
+const topAt = (prof, u) => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], c = prof[i]; if (u <= c[0] + 1e-6 || i === prof.length - 1) return a[1] + (c[1] - a[1]) * (u - a[0]) / Math.max(1e-6, c[0] - a[0]); } return prof[prof.length - 1][1]; };
 
 // mur extrudé (forme du mur percée des menuiseries) ; u0/u1 = étendue (mm), ép = épaisseur (mm)
 function wallMesh(prof, u0, u1, z0, holes, ep, mat) {
-  const sh = new THREE.Shape(); const pts = [[u0, z0], [u1, z0], [u1, topAt(prof, Math.min(Math.max(u1, prof[0][0]), prof[prof.length - 1][0]))]];
+  const sh = new THREE.Shape(); const pts = [[u0, z0], [u1, z0], [u1, topAt(prof, u1)]];
   for (let i = prof.length - 2; i >= 1; i--) if (prof[i][0] > u0 && prof[i][0] < u1) pts.push(prof[i]);
-  pts.push([u0, topAt(prof, Math.min(Math.max(u0, prof[0][0]), prof[prof.length - 1][0]))]);
+  pts.push([u0, topAt(prof, u0)]);
   sh.moveTo(pts[0][0] / 1000, pts[0][1] / 1000); pts.slice(1).forEach(p => sh.lineTo(p[0] / 1000, p[1] / 1000)); sh.closePath();
   holes.forEach(h => { const p = new THREE.Path(); p.moveTo(h.a / 1000, h.b / 1000); p.lineTo(h.a / 1000, h.t / 1000); p.lineTo(h.c / 1000, h.t / 1000); p.lineTo(h.c / 1000, h.b / 1000); p.closePath(); sh.holes.push(p); });
   const g = new THREE.ExtrudeGeometry(sh, { depth: ep / 1000, bevelEnabled: false });
@@ -170,9 +176,9 @@ function roofOf(b, Hs, D) {
     return g;
   }
   if (b.toit === '1pan') {
-    const s = (hf - he) / (rx ? b.d : b.w), lo = he - s * D, hi = hf + s * D;
-    if (rx) g.add(roofSlab([[x0, y0, lo], [x1, y0, lo], [x1, y1, hi], [x0, y1, hi]], MAT.toit, ep, [1, 0]));
-    else g.add(roofSlab([[x0, y0, lo], [x0, y1, lo], [x1, y1, hi], [x1, y0, hi]], MAT.toit, ep, [0, 1]));
+    const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere', s = (hf - he) / (alongY ? b.d : b.w), lo = he - s * D, hi = hf + s * D;
+    const z = (x, y) => ls === 'avant' ? (y === y0 ? lo : hi) : ls === 'arriere' ? (y === y1 ? lo : hi) : ls === 'pignon-g' ? (x === x0 ? lo : hi) : (x === x1 ? lo : hi);
+    g.add(roofSlab([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, z(x, y)]), MAT.toit, ep, alongY ? [1, 0] : [0, 1]));
     return g;
   }
   const half = (rx ? b.d : b.w) / 2, s = (hf - he) / half, ze = he - s * D;
@@ -245,12 +251,13 @@ function groundText(txt, size) {
 }
 
 // ---------------------------------------------------------------- construction de la scène
-let mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
+let teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
 function build() {
   if (!data) return;
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
   const B = data.boxes || [], Hs = +data.Hs || 0, D = +data.D || 0, apres = mode === 'apres', TH = 250;
   $('nom').textContent = data.nom ? ' · ' + data.nom : '';
+  const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('teinte').value = tc; $('tNom').textContent = teinteSel ? 'teinte essayée' : data.teinteNom ? data.teinteNom : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
   const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? 15 : 0;
   B.forEach((b, bi) => {
@@ -276,13 +283,13 @@ function build() {
         if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(237,160,32,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
       });
     });
-    const r = roofOf(b, Hs, D + (apres && b.ite !== false ? (+data.ite || 0) : 0)); root.add(r);
+    const r = roofOf(b, Hs, b.D != null ? +b.D : D); root.add(r);   // le TOIT NE BOUGE PAS avant / après : seule l'ITE s'ajoute sur les murs
     // dalle basse (plancher vu par les baies)
     root.add(boxM(b.w / 1000, 0.05, b.d / 1000, MAT.murInt, (b.x + b.w / 2) / 1000, 0.025, -(b.y + b.d / 2) / 1000));
   });
   // encombrement -> centre, lumière, ombres, noms des faces au sol
   const bb = new THREE.Box3().setFromObject(root); if (bb.isEmpty()) return; bb.getCenter(center); center.y = Math.max(1, (bb.max.y) * 0.4);
-  const sz = bb.getSize(new THREE.Vector3()); radius0 = Math.max(8, Math.hypot(sz.x, sz.y, sz.z) * 1.12);
+  const sz = bb.getSize(new THREE.Vector3()); radius0 = Math.max(8, Math.hypot(sz.x, sz.y, sz.z) / 2 / Math.sin(camera.fov * Math.PI / 360) * 1.02);   // toute la maison dans le cadre
   sun.position.set(center.x - radius0 * 0.7, radius0 * 1.3, center.z + radius0 * 0.9); sun.target.position.copy(center);
   const sc = sun.shadow.camera, R = Math.max(sz.x, sz.z) * 0.9 + 6; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.5; sc.far = radius0 * 4; sc.updateProjectionMatrix();
   const fs = Math.max(0.7, Math.min(1.6, Math.max(sz.x, sz.z) / 14));
@@ -337,6 +344,8 @@ function click(e) { setSel(pickAt(e), true); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); build(); });
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camTo(b.dataset.cam));
 $('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on', showLbl); build(); };
+$('teinte').oninput = e => { teinteSel = e.target.value; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); } build(); };
+$('teinte').onchange = e => { send({ t: 'teinte', hex: e.target.value }); };
 $('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
 window.addEventListener('keydown', e => { if (e.key === 'Escape') setSel(null, true); });
 

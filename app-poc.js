@@ -1996,7 +1996,10 @@
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
       ['📏 Ligne des menuiseries (Création de plans)', 'Grand trait BLANC (calque « AIDE - LIGNE DES MENUISERIES », non imprimé) à la hauteur des linteaux, mesurée depuis le niveau 0 — par défaut la hauteur de la porte d’entrée. Toutes les fenêtres viennent se poser DESSOUS (même haut) ; portes et portes-fenêtres montent jusqu’à elle. Taper une allège (fenêtre) ou une hauteur (porte), ou Maj + glisser, la libère (⤒ dans le tableau = la reposer sur la ligne). Cotes des menuiseries arrondies au dixième (1,35 → 1,40 ; 1,34 → 1,30), comme les blocs de la bibliothèque. Champ en tête du tableau des menuiseries ; 0 = pas de ligne'],
-      ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux, vues de face, repères, couleurs du plan (bleu ITE, vert D3). Clic sur une menuiserie = entourée sur le plan.'],
+      ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux (le TOIT NE BOUGE PAS : seule l’épaisseur d’ITE s’ajoute sur les murs, pour voir si elle dépasse du débord), vues de face, repères, couleurs du plan (bleu ITE, vert D3). Pastille de couleur = teinte de l’enduit (celle du dossier QLYGO, modifiable). Clic sur une menuiserie = entourée sur le plan.'],
+      ['＋ Extension collée à GAUCHE / à DROITE (Création de plans)', 'Sur n’importe quelle face : crée un VOLUME (garage en appentis par défaut) collé du côté choisi, vu de cette face. Il apparaît sur TOUTES les vues : de face sur le pignon où il est collé, en miroir derrière, en 3D et sur le plan masse. Une ancienne extension dessinée sur une seule face : bouton « → en faire un volume ».'],
+      ['Placer ⇤ · ⇔ · ⇥ (carte d’un volume)', 'Côté face avant / centré / côté face arrière (volume collé sur un pignon) ou côté pignon G / centré / côté pignon D (volume devant ou derrière). Le placement suit la maison si elle change de taille ; taper une distance à la main le libère pour ajuster au mètre près.'],
+      ['Débord de toit d’un volume', 'Chaque volume a SON débord (indépendant de celui de la maison). Un appentis (toit 1 pan) collé descend en s’éloignant de la maison.'],
       ['🗺 Plan masse du cadastre (Volumes)', 'Bouton dans Volumes : reprend automatiquement le bâtiment JAUNE du cadastre (parcelle du projet) et cherche, avec les cotes du repérage, quel mur est la face avant, l’arrière et les pignons. Le croquis montre alors le VRAI contour (jaune) avec la longueur de chaque mur. Lire le plan masse présélectionne aussi ce bâtiment.'],
       ['Clic sur un mur du croquis (Volumes)', 'Si l’orientation trouvée n’est pas la bonne : clique le mur qui est la FACE AVANT (bleu = face avant actuelle) → les volumes et toutes les vues sont recalculés.'],
       ['2 hauteurs d’égout sur une façade (repérage)', 'Si le repérage porte 2 cotes verticales différentes (ex. 2,50 m à gauche, 3,50 m à droite), la façade est coupée en 2 parties : « Partie à 3,50 m d’égout » est créée dans Volumes, la limite est prise sur le décroché de la zone ITE (sinon au milieu).'],
@@ -6621,7 +6624,8 @@
   }
   function pgView(vk, M, V, apres) {
     const k = v => Math.round((+v || 0) * 1000), pignon = vk.indexOf('pignon') === 0;
-    const He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), Hs = Math.max(0, k(M.Hs));
+    const He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D0 = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), Hs = Math.max(0, k(M.Hs));
+    let D = D0;   // débord du toit du volume en cours (chaque volume accolé peut avoir le sien)
     const items = [], mk = z => { const it = { z, polys: [], lines: [], hatches: [] }; items.push(it); return it; };
     const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed, _occl: !!occl }); if (occl) it.polys.push(pts); };
     const Hh = (it, pts) => it.hatches.push({ pts, lay: 'toit' });
@@ -6664,7 +6668,8 @@
     // avant du corps principal, négatif = plus en avant). Chaque vue = élévation de tous les volumes ;
     // un volume plus proche de celui qui regarde cache ce qui est derrière lui.
     const boxes = pgBoxes(M, k), X0 = Math.min(...boxes.map(b => b.x)), X1 = Math.max(...boxes.map(b => b.x + b.w)), Y0 = Math.min(...boxes.map(b => b.y)), Y1 = Math.max(...boxes.map(b => b.y + b.d));
-    const pj = b => vk === 'avant' ? { u0: b.x, w: b.w, dep: b.y - Y0, size: b.d, gut: b.ridge === 'x', low: b.ridge === 'x' ? 'gut' : true }
+    const pj = b => { const p = pj0(b); if (b.toit === '1pan' && b.low1 && (b.ridge === 'x' ? b.low1 === 'arriere' : b.low1 === 'pignon-d')) p.low = p.low === 'gut' ? 'high' : p.low === 'high' ? 'gut' : !p.low; return p; };   // appentis : bas du côté opposé
+    const pj0 = b => vk === 'avant' ? { u0: b.x, w: b.w, dep: b.y - Y0, size: b.d, gut: b.ridge === 'x', low: b.ridge === 'x' ? 'gut' : true }
       : vk === 'arriere' ? { u0: X1 - b.x - b.w, w: b.w, dep: Y1 - b.y - b.d, size: b.d, gut: b.ridge === 'x', low: b.ridge === 'x' ? 'high' : false }
       : vk === 'pignon-g' ? { u0: Y1 - b.y - b.d, w: b.d, dep: b.x - X0, size: b.w, gut: b.ridge === 'y', low: b.ridge === 'y' ? 'gut' : false }
       : { u0: b.y - Y0, w: b.d, dep: X1 - b.x - b.w, size: b.w, gut: b.ridge === 'y', low: b.ridge === 'y' ? 'high' : true };
@@ -6680,7 +6685,7 @@
     else { if (vk === 'pignon-g') { ext.l = ext.ar || 0; ext.r = ext.av || 0; } else if (vk === 'pignon-d') { ext.l = ext.av || 0; ext.r = ext.ar || 0; } }
     boxes.forEach((b, bi) => {
       const p = pj(b), u0 = p.u0 - sh, it = bi === 0 ? main : mk(1 + (mp.dep - p.dep) / 1e6), tt = b.toit;
-      let h;
+      let h; D = b.D != null ? b.D : D0;
       if (p.gut && tt === '1pan' && p.low === 'high') {   // monopente vue du côté HAUT : mur jusqu'en haut + rive
         L(it, [[u0, 0], [u0 + p.w, 0], [u0 + p.w, b.hf], [u0, b.hf]], 'murs', true, true);
         L(it, [[u0 - D, b.hf], [u0 + p.w + D, b.hf], [u0 + p.w + D, b.hf + T], [u0 - D, b.hf + T]], 'toit', true, true); h = { hl: b.hf, hr: b.hf };
@@ -6688,7 +6693,7 @@
       else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null);
       if (bi === 0) { hl = h.hl; hr = h.hr; }
       faces.push({ b, u0, u1: u0 + p.w, dep: p.dep, it });
-    });
+    }); D = D0;
     // ---- extensions (propres à cette vue) ----
     let xmin = Math.min(...faces.map(f => f.u0)) - D, xmax = Math.max(...faces.map(f => f.u1)) + D;
     (V.ext || []).forEach(x => {
@@ -6758,13 +6763,18 @@
   function pgAttach(a, M) {
     const r = v => Math.round(v * 100) / 100;
     if (a.attach === 'g') a.x = r(-(+a.w)); else if (a.attach === 'd') a.x = r(+M.L); else if (a.attach === 'av') a.y = r(-(+a.d)); else if (a.attach === 'ar') a.y = r(+M.P);
+    // PLACEMENT mémorisé (suit la maison si ses dimensions changent) : côté avant / centré / côté arrière, ou gauche / centré / droite
+    const al = a.align, f = al === 'debut' ? 0 : al === 'centre' ? 0.5 : al === 'fin' ? 1 : null;
+    if (f != null && (a.attach === 'g' || a.attach === 'd')) a.y = r(((+M.P || 0) - (+a.d || 0)) * f);
+    else if (f != null && (a.attach === 'av' || a.attach === 'ar')) a.x = r(((+M.L || 0) - (+a.w || 0)) * f);
     return a;
   }
   // Volumes de la maison (mm) : corps principal (Maison) + annexes (page « Volumes » ou lecture du plan masse).
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
     const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true }];
-    ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M); const he = Math.max(500, k(a.he || M.He)); out.push({ sousToit: !!a.sousToit, x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai }); });
+    ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M); const he = Math.max(500, k(a.he || M.He)); out.push({ sousToit: !!a.sousToit, x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai, D: a.D != null && a.D !== '' && isFinite(+a.D) ? Math.max(0, k(a.D)) : null, low1: a.toit === '1pan' ? ({ g: 'pignon-g', d: 'pignon-d', av: 'avant', ar: 'arriere' })[a.attach] || null : null });
+      const b = out[out.length - 1]; if (b.low1) b.ridge = b.low1.indexOf('pignon') === 0 ? 'y' : 'x'; });   // appentis collé : la pente DESCEND en s'éloignant de la maison
     return out;
   }
   // ---- outils de « traits cachés » ----
@@ -7529,6 +7539,10 @@
     else if (out.maison.He) { const P0 = (Pw || 800) / 100; out.maison.Hf = Math.round((out.maison.He + 0.2 + 0.3 * P0 / 2) * 100) / 100; notes.push('Hauteur au faîtage estimée (pente ~30 %) : ' + fmt(out.maison.Hf) + ' m — à corriger si besoin'); }
     if (Dmax != null) out.maison.D = Dmax / 100;
     if (rail != null) out.maison.rail = rail / 100;
+    {   // TEINTE de l'enduit choisie dans le dossier (code + couleur) -> vue 3D
+      const hx = String(dos.teinte1_hex || '').trim(); if (/^#?[0-9a-f]{6}$/i.test(hx)) out.maison.teinte = (hx[0] === '#' ? '' : '#') + hx.toLowerCase();
+      if (dos.teinte1) out.maison.teinteNom = String(dos.teinte1).trim();
+    }
     {   // épaisseur d'ITE en mm (« 140 mm », « 14 cm », « 0,14 », « 14 »…)
       const s0 = String(dos.ite_epaisseur == null ? '' : dos.ite_epaisseur).trim(), s = s0.toLowerCase(), n = parseFloat(s.replace(',', '.'));
       if (isFinite(n) && n > 0) { const ep = /mm/.test(s) ? n : /cm/.test(s) ? n * 10 : /\dm\b|\d\s+m\b/.test(s) || n < 1 ? n * 1000 : n <= 40 ? n * 10 : n; if (ep >= 20 && ep <= 400) { out.maison.ite = Math.round(ep) / 1000; if (!/mm/.test(s) && Math.round(ep) !== Math.round(n)) fixes.push('Épaisseur d’ITE « ' + s0 + ' » → ' + Math.round(ep) + ' mm'); } }
@@ -7685,13 +7699,14 @@
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, teinte: M.teinte || '', teinteNom: M.teinteNom || '', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
   }
   function pg3dPush() { if (pg3dOpen) { try { pg3dSend({ t: 'state', data: pg3dScene() }); } catch (e) { } } }
   function pg3dOnMsg(m) {
     if (!m || m.from !== 'v3d') return; if (m.mid) { if (pg3dSeen[m.mid]) return; pg3dSeen[m.mid] = 1; }
     if (m.t === 'hello') { pg3dOpen = true; const send = () => pg3dSend({ t: 'state', data: pg3dScene() }); if (pg3dMenus.length || !pgData().vues) send(); else pgGenerate(false).then(send, send); }
     else if (m.t === 'hl') { pgRowHL(m.v, m.i); if (m.v != null) echo('🧊 Vue 3D : ' + (m.lbl || 'menuiserie') + ' (' + (PG_VNAME[m.v] || m.v) + ') entourée sur le plan.'); }
+    else if (m.t === 'teinte' && /^#[0-9a-f]{6}$/i.test(m.hex || '')) { pgData().maison.teinte = m.hex.toLowerCase(); dirtySinceSave = true; const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); }
     else if (m.t === 'bye') pg3dOpen = false;
   }
   if (pg3dChan) pg3dChan.onmessage = e => pg3dOnMsg(e.data);

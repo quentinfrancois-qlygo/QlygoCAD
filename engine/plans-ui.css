@@ -130,3 +130,16 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-x2v{background:#2f80ed!important;color:#fff!important;border-radius:7px;padding:3px 8px;white-space:nowrap}
 .pg-pente{display:block;padding:7px 0;font-size:12px}
 .pg-warn{border-left:3px solid #EDA020;padding-left:8px}
+
+/* carte d'un volume accolé : TOUT sur une ligne (retour à la ligne seulement si l'écran est étroit) */
+.pg-c-masse .pg-cards{grid-template-columns:1fr}
+.pg-vcard .pg-cg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:flex-end}
+.pg-vcard .pg-cg>label{flex:1 1 86px;min-width:78px}
+.pg-vcard .pg-cg>label.pg-span{flex:2 1 200px}
+.pg-vcard .pg-cg>label.pg-ck.pg-span{flex:1 1 170px;align-self:center}
+.pg-vcard .pg-cg>.pg-algn{flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:2px}
+.pg-vcard .pg-cg>.pg-algn>span{font-size:10.5px;margin:0}
+.pg-vcard .pg-cg>.pg-algn>span~button{display:inline-block}
+.pg-algn .pg-algb{display:flex;gap:3px}
+.pg-vcard .pg-pente{padding:5px 0}
+.pg-vcard .pg-cg>label{white-space:nowrap}

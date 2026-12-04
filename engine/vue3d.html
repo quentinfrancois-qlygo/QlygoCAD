@@ -33,7 +33,7 @@
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
   <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label></div>
-  <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
+  <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE">Cotes</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
 <div id="info">Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan</div>
 <div id="err"></div>
@@ -250,8 +250,51 @@ function groundText(txt, size) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 6.4, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; return m;
 }
 
+// ---------------------------------------------------------------- COTES (comme sur les plans 2D) : lignes rouges, flèches obliques, texte en m
+const fmtM = mm => (Math.round(mm / 10) / 100).toFixed(2).replace('.', ',');
+const DIMM = new THREE.LineBasicMaterial({ color: '#e5322d' }), DIMW = new THREE.LineBasicMaterial({ color: '#f59e0b' });
+function dim3(grp, a, b, off, txt, warn, lift) {   // a, b : Vector3 (m) ; off : décalage (m) de la ligne de cote ; lift : décalage du texte
+  const mat = warn ? DIMW : DIMM, A = a.clone().add(off), B = b.clone().add(off), seg = (p, q) => grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, q]), mat));
+  seg(A, B); const ol = off.length(), n = ol > 0.02 ? off.clone().normalize() : new THREE.Vector3(0, 1, 0);
+  if (ol > 0.02) { seg(a.clone().addScaledVector(n, 0.08), A.clone().addScaledVector(n, 0.12)); seg(b.clone().addScaledVector(n, 0.08), B.clone().addScaledVector(n, 0.12)); }
+  const d = B.clone().sub(A); if (d.length() < 1e-6) return; d.normalize(); const t = d.clone().add(n).normalize().multiplyScalar(Math.min(0.12, A.distanceTo(B) / 3));
+  [A, B].forEach(p => seg(p.clone().sub(t), p.clone().add(t)));
+  const sp = label(txt, 0.026, '#ffffff', warn ? 'rgba(245,158,11,.95)' : 'rgba(229,50,45,.92)'); sp.position.copy(A).add(B).multiplyScalar(0.5); sp.center.set(0.5, (lift || n).y < -0.5 ? 1.15 : -0.15);   // texte à TAILLE FIXE à l'écran, au-dessus (ou au-dessous) de la ligne
+  sp.material.sizeAttenuation = false; sp.material.depthTest = false; sp.material.needsUpdate = true; sp.renderOrder = 12; grp.add(sp);
+}
+// cotes d'une face : visibles seulement quand on regarde cette face (comme les repères M1…)
+function faceGrp(root, nPlan, p3) { const g = new THREE.Group(); g.userData.n = new THREE.Vector3(nPlan[0], 0, -nPlan[1]); g.userData.p = p3; labels.push(g); root.add(g); return g; }
+function cotes(B, Hs, D, apres, finOf, epOf) {
+  const g0 = new THREE.Group(), b = B[0], g = g0; if (!b) return g; const bi = 0, e = s => epOf(finOf(bi, s));
+  const X0 = Math.min(...B.map(o => o.x)), X1 = Math.max(...B.map(o => o.x + o.w)), Y0 = Math.min(...B.map(o => o.y)), Y1 = Math.max(...B.map(o => o.y + o.d)), Z = 20, up = new THREE.Vector3(0, 1, 0);
+  const eG = e('pignon-g'), eD = e('pignon-d'), eA = e('avant'), eR = e('arriere'), gap = 1.3;
+  // largeur de la maison (face avant) et profondeur (pignon droit), APRÈS = jusqu'au nu de l'ITE (comme le 2D)
+  const mid = sd => P3(sd.O[0] + sd.e[0] * sd.L / 2, sd.O[1] + sd.e[1] * sd.L / 2, 0), gF = s => faceGrp(g0, sideOf(b, s).n, mid(sideOf(b, s)));
+  dim3(gF('avant'), P3(b.x - eG, Y0 - eA, Z), P3(b.x + b.w + eD, Y0 - eA, Z), new THREE.Vector3(0, 0, gap), fmtM(b.w + eG + eD) + ' m', false, up);
+  dim3(gF('pignon-d'), P3(X1 + eD, b.y - eA, Z), P3(X1 + eD, b.y + b.d + eR, Z), new THREE.Vector3(gap, 0, 0), fmtM(b.d + eA + eR) + ' m', false, up);
+  // hauteurs (depuis le niveau 0, comme le 2D) : égout à l'angle avant gauche, faîtage au milieu du pignon
+  const lo = Hs, cx = b.x - eG, cy = b.y - eA;
+  dim3(gF('avant'), P3(cx, cy, lo), P3(cx, cy, Hs + b.he), new THREE.Vector3(-0.9, 0, 0.9).normalize().multiplyScalar(0.9), 'égout ' + fmtM(b.he) + ' m', false, new THREE.Vector3(-1, 0, 1).normalize());
+  if (b.toit !== 'plat' && b.hf > b.he + 1) {
+    if (b.ridge !== 'y') dim3(gF('pignon-g'), P3(b.x - eG, b.y + b.d / 2, lo), P3(b.x - eG, b.y + b.d / 2, Hs + b.hf), new THREE.Vector3(-gap, 0, 0), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(-1, 0, 0));
+    else dim3(gF('avant'), P3(b.x + b.w / 2, b.y - eA, lo), P3(b.x + b.w / 2, b.y - eA, Hs + b.hf), new THREE.Vector3(0, 0, gap), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(0, 0, 1));
+  }
+  // DÉBORD du toit sur chaque face : ce qu'il reste entre le nu fini (ITE comprise) et le bord du toit
+  const Db = b.D != null ? +b.D : D;
+  SIDES.forEach(s => {
+    const sd = sideOf(b, s), ep = e(s), prof = wallTop(b, s, Hs), u = Math.min(1000, sd.L * 0.15), zt = topAt(prof, u) - 120;
+    const at = k => P3(sd.O[0] + sd.e[0] * u + sd.n[0] * k, sd.O[1] + sd.e[1] * u + sd.n[1] * k, zt), down = new THREE.Vector3(0, -1, 0), g = gF(s);
+    if (ep > 0 && apres) {
+      const rest = Db - ep;
+      dim3(g, at(0), at(ep), new THREE.Vector3(), 'ITE ' + fmtM(ep), false, down);
+      if (rest >= 0) dim3(g, at(ep), at(Db), new THREE.Vector3(), 'débord restant ' + fmtM(rest), rest < 50, up);
+      else dim3(g, at(Db), at(ep), new THREE.Vector3(), '⚠ ITE dépasse le toit de ' + fmtM(-rest), true, up);
+    } else if (Db > 0) dim3(g, at(0), at(Db), new THREE.Vector3(), 'débord ' + fmtM(Db), false, up);
+  });
+  return g0;
+}
 // ---------------------------------------------------------------- construction de la scène
-let teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
+let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
 function build() {
   if (!data) return;
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
@@ -294,6 +337,7 @@ function build() {
   const sc = sun.shadow.camera, R = Math.max(sz.x, sz.z) * 0.9 + 6; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.5; sc.far = radius0 * 4; sc.updateProjectionMatrix();
   const fs = Math.max(0.7, Math.min(1.6, Math.max(sz.x, sz.z) / 14));
   [['FACE AVANT', center.x, bb.max.z + 1.6 + fs, 0], ['FACE ARRIÈRE', center.x, bb.min.z - 1.6 - fs, Math.PI], ['PIGNON GAUCHE', bb.min.x - 1.6 - fs, center.z, Math.PI / 2], ['PIGNON DROIT', bb.max.x + 1.6 + fs, center.z, -Math.PI / 2]].forEach(([t, x, z, a]) => { const m = groundText(t, fs); m.position.x = x; m.position.z = z; m.rotation.z = a; root.add(m); });
+  if (showDim) root.add(cotes(B, Hs, D, apres, finOf, epOf));
   if (selKey) { const g = picks.find(p => p.userData.side + ':' + p.userData.m.i === selKey); if (g) setSel(g, false); else selKey = null; }
   dirty = true;
 }
@@ -346,11 +390,12 @@ document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camTo(b.d
 $('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on', showLbl); build(); };
 $('teinte').oninput = e => { teinteSel = e.target.value; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); } build(); };
 $('teinte').onchange = e => { send({ t: 'teinte', hex: e.target.value }); };
+$('bDim').onclick = () => { showDim = !showDim; $('bDim').classList.toggle('on', showDim); build(); };
 $('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
 window.addEventListener('keydown', e => { if (e.key === 'Escape') setSel(null, true); });
 
 resize(); applyCam();
-(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (dirty) { labels.forEach(l => { l.visible = camera.position.clone().sub(l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
+(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (dirty) { labels.forEach(l => { l.visible = camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
 window.QCAD_3D = { get data() { return data; }, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
 </script>
 </body>

@@ -1922,7 +1922,7 @@
     AIRE: 'area', AREA: 'area', SURFACE: 'area',
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
-    PLANMASSE: () => pmStart(), LIREPLANMASSE: () => pmStart(),
+    PLANMASSE: () => pmStart(), LIREPLANMASSE: () => pmStart(), VUE3D: () => pg3dOpenWin(), '3D': () => pg3dOpenWin(),
     PLANS: openPlansPanel, CREATION: openPlansPanel, CREATIONPLANS: openPlansPanel, FACADE: openPlansPanel, FACADES: openPlansPanel, FAC: openPlansPanel,
     CADASTRE: () => cadastreCmd(false), CAD: () => cadastreCmd(false), CADASTRETOUT: () => cadastreCmd(false), CADTOUT: () => cadastreCmd(false), CADASTREPARCELLE: () => cadastreCmd(true), CADPARCELLE: () => cadastreCmd(true),
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
@@ -1996,6 +1996,7 @@
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
       ['📏 Ligne des menuiseries (Création de plans)', 'Grand trait BLANC (calque « AIDE - LIGNE DES MENUISERIES », non imprimé) à la hauteur des linteaux, mesurée depuis le niveau 0 — par défaut la hauteur de la porte d’entrée. Toutes les fenêtres viennent se poser DESSOUS (même haut) ; portes et portes-fenêtres montent jusqu’à elle. Taper une allège (fenêtre) ou une hauteur (porte), ou Maj + glisser, la libère (⤒ dans le tableau = la reposer sur la ligne). Cotes des menuiseries arrondies au dixième (1,35 → 1,40 ; 1,34 → 1,30), comme les blocs de la bibliothèque. Champ en tête du tableau des menuiseries ; 0 = pas de ligne'],
+      ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux, vues de face, repères, couleurs du plan (bleu ITE, vert D3). Clic sur une menuiserie = entourée sur le plan.'],
       ['🗺 Plan masse du cadastre (Volumes)', 'Bouton dans Volumes : reprend automatiquement le bâtiment JAUNE du cadastre (parcelle du projet) et cherche, avec les cotes du repérage, quel mur est la face avant, l’arrière et les pignons. Le croquis montre alors le VRAI contour (jaune) avec la longueur de chaque mur. Lire le plan masse présélectionne aussi ce bâtiment.'],
       ['Clic sur un mur du croquis (Volumes)', 'Si l’orientation trouvée n’est pas la bonne : clique le mur qui est la FACE AVANT (bleu = face avant actuelle) → les volumes et toutes les vues sont recalculés.'],
       ['2 hauteurs d’égout sur une façade (repérage)', 'Si le repérage porte 2 cotes verticales différentes (ex. 2,50 m à gauche, 3,50 m à droite), la façade est coupée en 2 parties : « Partie à 3,50 m d’égout » est créée dans Volumes, la limite est prise sur le décroché de la zone ITE (sinon au milieu).'],
@@ -6874,7 +6875,7 @@
     if (withHistory) pushHistory();
     scene.entities = scene.entities.filter(e => !e.pg);
     let fb = null; const fallback = () => { if (fb) return fb; let a = 1e18, b = 1e18, c = -1e18; scene.entities.filter(e => !e._lib).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); }); fb = c > -1e17 ? { x: c + 20000, y: b } : { x: 0, y: 0 }; return fb; };
-    const out = [], miss = [], board = pgBoard(); pgRails = []; pgOrigins = {};
+    const out = [], miss = [], board = pgBoard(); pgRails = []; pgOrigins = {}; pg3dMenus = [];
     PG_VIEWS.forEach(([vk], vi) => {
       const V = pgEff(vk), VO = G0.vues[vk] || (G0.vues[vk] = { ite: false, menus: [], ext: [] });
       [0, 1].forEach(win => {
@@ -6899,6 +6900,10 @@
           const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
           Gm.forEach((o, k2) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push([o.p[i] - b0.x + cx, o.p[i + 1] - b0.y + top]); host.lines.push({ pts, lay: 'menu', closed: !!o.k, color: o.c || null, menu: { gid: gid + win, sig: libSig(it), vol, k: k2, pgm } }); });
           m._lib = (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : '');
+          if (!apres) {   // VUE 3D : la même menuiserie, dans le mur du volume qui la porte (u depuis le bord gauche de CE mur, vu de dehors)
+            const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0], wA = m.volA || m.vol;
+            pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, u: hf ? cx - hf.u0 : cx, z0: top - it.h, w: it.w, h: it.h, nv: it.v || 1, vol, volA: (wA === 'battant' && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1 });
+          }
         });
         const an = board && board[vk] ? board[vk][win] : null;
         let ox, oy;
@@ -6937,7 +6942,7 @@
         out.push({ type: 'dim', points: [{ x: ox + dimL, y: oy }, { x: ox + dimR, y: oy }], offMm: -1200, layer: dimLay, color: null, pg: tag });
       });
     });
-    out.forEach(e => scene.entities.push(e)); pgHover = null; pgRailBuild();
+    out.forEach(e => scene.entities.push(e)); pgHover = null; pgRailBuild(); pg3dPush();
     markSceneDirty(); renderLayerSelect(); refreshLayers(); paint();
     if (miss.length) echo('ℹ Création de plans : tableau « DPC04 - PLANS FACADES » (ou colonne ' + miss.map(v => PG_VIEWS.find(x => x[0] === v)[1]).join(', ') + ') introuvable dans l’Objet — vues posées à droite du dessin.');
     pgNotify();
@@ -7372,6 +7377,7 @@
     else if (m.t === 'masse') pmStart();
     else if (m.t === 'masseFront') pmFront(m.pi, m.i);
     else if (m.t === 'masseCad') pmFromCadastre();
+    else if (m.t === 'open3d') pg3dOpenWin();
     else if (m.t === 'hl') pgRowHL(m.v, m.i);
     else if (m.t === 'preview') ensureLibData().then(() => { const r = pgPreviewUrl(m.m || {}); pgSend({ t: 'previewImg', rid: m.rid, url: r && r.url, label: r && r.label }); });
     else if (m.t === 'bye') { pgWinOpen = false; pgModeSync(); }
@@ -7386,6 +7392,7 @@
     notes: tab => pgNotes()[tab] || [],
     preview: m => pgPreviewUrl(m),
     detach: () => pgDetach(),
+    open3d: () => pg3dOpenWin(),
     importRep: () => pgImportReperage(false),
     masse: () => pmStart(),
     masseFront: (pi, i) => pmFront(pi, i),
@@ -7666,6 +7673,41 @@
     });
     const nm = t => t.replace(/^(avant|arriere|pignon-g|pignon-d) :/, (a, k2) => PG_VNAME[k2] + ' :');
     G0.rep.notes = (G0.rep.notes || []).map(nm).filter(t => !/^.+ : la cote de largeur du repérage|en enduit simple D3 \(zone D3|zone\(s\) D3 sur la photo/.test(t) && !(A.length && /^Largeurs différentes/.test(t))).concat(add);
+  }
+  // ======================= VUE 3D (fenêtre séparée, engine/vue3d.html) =======================
+  // La maison en 3D calculée sur la MÊME maquette que les façades : volumes (pgBoxes), toits, finitions
+  // (ITE / D3 par vue et par volume) et menuiseries (positions relevées pendant pgGenerate). Envoyée à
+  // chaque régénération ; un clic sur une menuiserie en 3D l'entoure sur le plan.
+  var pg3dMenus = [], pg3dOpen = false, pg3dChan = null;
+  try { pg3dChan = new BroadcastChannel('qlygocad-3d'); } catch (e) { }
+  const pg3dSeen = {};
+  function pg3dSend(m) { m.from = 'main'; m.mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { pg3dChan && pg3dChan.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.3dMain', JSON.stringify(m)); } catch (e) { } }
+  function pg3dScene() {
+    const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
+    PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
+    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+  }
+  function pg3dPush() { if (pg3dOpen) { try { pg3dSend({ t: 'state', data: pg3dScene() }); } catch (e) { } } }
+  function pg3dOnMsg(m) {
+    if (!m || m.from !== 'v3d') return; if (m.mid) { if (pg3dSeen[m.mid]) return; pg3dSeen[m.mid] = 1; }
+    if (m.t === 'hello') { pg3dOpen = true; const send = () => pg3dSend({ t: 'state', data: pg3dScene() }); if (pg3dMenus.length || !pgData().vues) send(); else pgGenerate(false).then(send, send); }
+    else if (m.t === 'hl') { pgRowHL(m.v, m.i); if (m.v != null) echo('🧊 Vue 3D : ' + (m.lbl || 'menuiserie') + ' (' + (PG_VNAME[m.v] || m.v) + ') entourée sur le plan.'); }
+    else if (m.t === 'bye') pg3dOpen = false;
+  }
+  if (pg3dChan) pg3dChan.onmessage = e => pg3dOnMsg(e.data);
+  window.addEventListener('storage', e => { if (e.key === 'qlygocad.3dWin' && e.newValue) { try { pg3dOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
+  async function pg3dOpenWin() {
+    const url = 'engine/vue3d.html';
+    if (!scene.plansGen) { echo('🧊 Vue 3D : ouvre d’abord la Création de plans (bouton 🏗) — la 3D est construite sur la même maison.'); return; }
+    try {
+      const T = window.__TAURI__, WW = T && (T.webviewWindow && T.webviewWindow.WebviewWindow || T.window && T.window.WebviewWindow);
+      if (WW) {
+        const ex = WW.getByLabel ? await WW.getByLabel('qlygocad-3d') : null;
+        if (ex) { try { await ex.setFocus(); } catch (e) { } }
+        else { const w = new WW('qlygocad-3d', { url, title: 'QlygoCAD — Vue 3D', width: 1200, height: 820, resizable: true, focus: true }); w.once && w.once('tauri://error', ev => echo('⚠ Vue 3D : ' + ((ev && ev.payload) || 'fenêtre refusée'))); }
+      } else { const w = window.open(url, 'qlygocad3d', 'width=1200,height=820'); if (!w) { echo('⚠ Vue 3D : fenêtre bloquée par le navigateur.'); return; } }
+      echo('🧊 Vue 3D ouverte dans une fenêtre à côté : clic-glisser = tourner, clic droit (ou Maj) = déplacer, molette = zoom. Elle suit en direct tout ce que tu changes.');
+    } catch (e) { echo('⚠ Vue 3D impossible (' + (e && e.message || e) + ').'); }
   }
   // Fenêtre séparée : une VRAIE fenêtre de l'application (Tauri) — sinon (navigateur) une fenêtre classique.
   async function pgDetach() {

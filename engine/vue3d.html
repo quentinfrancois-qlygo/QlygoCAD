@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QlygoCAD — Vue 3D</title>
+<style>
+  :root { --primary: #EDA020; --bg: #0D1117; --surface: #161B27; --surface2: #1E2535; --border: #2A3348; --text: #F0F0F0; --muted: #8892B0; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  .bar { position: fixed; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .grp { display: flex; gap: 2px; background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  button { background: transparent; color: var(--text); border: 0; border-radius: 7px; padding: 6px 10px; font: inherit; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--surface2); }
+  button.on { background: var(--primary); color: #1a1205; font-weight: 600; }
+  .ttl { font-weight: 700; padding: 6px 10px; color: var(--primary); }
+  .ttl small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  #info { position: fixed; left: 10px; bottom: 10px; max-width: min(560px, calc(100% - 20px)); background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; color: var(--muted); }
+  #info b { color: var(--text); }
+  #wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 15px; padding: 20px; }
+  #wait b { color: var(--primary); }
+  #err { position: fixed; right: 10px; bottom: 10px; max-width: 420px; background: #3a1d1d; border: 1px solid #a33; color: #fbb; border-radius: 10px; padding: 8px 12px; display: none; }
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="0"></canvas>
+<div id="wait">🧊 Vue 3D — en attente de QlygoCAD…<br><br>Ouvre la <b>Création de plans</b> dans QlygoCAD : la maison s'affiche ici et suit chaque changement.</div>
+<div class="bar">
+  <div class="grp"><span class="ttl">🧊 Vue 3D<small id="nom"></small></span></div>
+  <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
+  <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
+  <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
+</div>
+<div id="info">Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan</div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+
+const $ = id => document.getElementById(id);
+window.addEventListener('error', e => { const b = $('err'); b.style.display = 'block'; b.textContent = '⚠ ' + (e.message || e); });
+
+// ---------------------------------------------------------------- liaison avec QlygoCAD
+let ch = null; try { ch = new BroadcastChannel('qlygocad-3d'); } catch (e) { }
+const seen = {};
+function send(m) { m.from = 'v3d'; m.mid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { ch && ch.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.3dWin', JSON.stringify(m)); } catch (e) { } }
+let data = null, got = false;
+function onMsg(m) {
+  if (!m || m.from !== 'main') return; if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
+  if (m.t === 'state' && m.data) { const first = !data; data = m.data; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
+}
+if (ch) ch.onmessage = e => onMsg(e.data);
+window.addEventListener('storage', e => { if (e.key === 'qlygocad.3dMain' && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (_) { } } });
+const hello = () => { if (!got) { send({ t: 'hello' }); setTimeout(hello, 800); } }; hello();
+window.addEventListener('beforeunload', () => send({ t: 'bye' }));
+
+// ---------------------------------------------------------------- moteur 3D
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#bcd4e6'); scene.fog = new THREE.Fog('#bcd4e6', 80, 260);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+scene.add(new THREE.HemisphereLight('#eef5ff', '#6b7a5a', 1.1));
+const sun = new THREE.DirectionalLight('#fff6e6', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun); scene.add(sun.target);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshLambertMaterial({ color: '#8ea06f' }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+let root = new THREE.Group(); scene.add(root);
+
+function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; }
+window.addEventListener('resize', resize);
+
+// textures dessinées (pas de fichier externe)
+function canvasTex(w, h, draw, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { rx, ry }; return t; }
+const texTuiles = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#a8492f'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const x = c * 32 + (r % 2) * 16, y = r * 32; const l = 40 + ((r * 7 + c * 13) % 9); g.fillStyle = 'hsl(12,52%,' + l + '%)'; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 27, 32, 5); }
+}, 0.32, 0.32);   // 1 motif = 8 tuiles ; rx, ry = m par carreau dessiné
+const texEnduit = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { const v = 225 + Math.random() * 30 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }, 0.6, 0.6);
+
+const MAT = {
+  mur: new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: texEnduit, roughness: 0.95 }),
+  murInt: new THREE.MeshStandardMaterial({ color: '#b9b2a4', roughness: 1 }),
+  enduit: new THREE.MeshStandardMaterial({ color: '#efe5cf', map: texEnduit, roughness: 0.92 }),
+  iteTech: new THREE.MeshStandardMaterial({ color: '#7f9fe6', roughness: 0.9 }),
+  d3Tech: new THREE.MeshStandardMaterial({ color: '#7fd98d', roughness: 0.9 }),
+  soub: new THREE.MeshStandardMaterial({ color: '#8f8a80', roughness: 1 }),
+  toit: new THREE.MeshStandardMaterial({ color: '#ffffff', map: texTuiles, roughness: 0.85, side: THREE.DoubleSide }),
+  toitDessous: new THREE.MeshStandardMaterial({ color: '#7a6f62', roughness: 1 }),
+  plat: new THREE.MeshStandardMaterial({ color: '#6c6f73', roughness: 0.95 }),
+  rive: new THREE.MeshStandardMaterial({ color: '#f2f2f0', roughness: 0.7 }),
+  cadre: new THREE.MeshStandardMaterial({ color: '#f5f5f3', roughness: 0.45 }),
+  vitre: new THREE.MeshStandardMaterial({ color: '#7fa7c0', roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.72 }),
+  porte: new THREE.MeshStandardMaterial({ color: '#3f4651', roughness: 0.5 }),
+  poignee: new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.25, metalness: 0.8 }),
+  garage: new THREE.MeshStandardMaterial({ color: '#d4d6d9', roughness: 0.55 }),
+  rainure: new THREE.MeshStandardMaterial({ color: '#9da1a7', roughness: 0.7 }),
+  volet: new THREE.MeshStandardMaterial({ color: '#6c8a96', roughness: 0.75 }),
+  appui: new THREE.MeshStandardMaterial({ color: '#d9d5cc', roughness: 0.8 }),
+};
+const HL = new THREE.MeshStandardMaterial({ color: '#EDA020', emissive: '#EDA020', emissiveIntensity: 0.55, roughness: 0.5 });
+
+// ---------------------------------------------------------------- repères : plan (x droite, y vers l'arrière, mm) -> 3D (X, Y haut, Z = -y), en m
+const P3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
+// côtés d'un volume vus de DEHORS : O = bout gauche, e = sens gauche->droite, n = normale vers l'extérieur (plan)
+function sideOf(b, s) {
+  const { x, y, w, d } = b;
+  if (s === 'avant') return { O: [x, y], e: [1, 0], n: [0, -1], L: w };
+  if (s === 'arriere') return { O: [x + w, y + d], e: [-1, 0], n: [0, 1], L: w };
+  if (s === 'pignon-g') return { O: [x, y + d], e: [0, -1], n: [-1, 0], L: d };
+  return { O: [x + w, y], e: [0, 1], n: [1, 0], L: d };
+}
+const NEI = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] };
+const SIDES = ['avant', 'arriere', 'pignon-g', 'pignon-d'];
+// matrice : repère local (X = e, Y = haut, Z = n dehors) d'un côté, origine décalée de off (mm) vers l'extérieur
+function sideMatrix(sd, off) {
+  const ex = new THREE.Vector3(sd.e[0], 0, -sd.e[1]), ey = new THREE.Vector3(0, 1, 0), ez = new THREE.Vector3(sd.n[0], 0, -sd.n[1]);
+  const m = new THREE.Matrix4().makeBasis(ex, ey, ez); const o = P3(sd.O[0] + sd.n[0] * off, sd.O[1] + sd.n[1] * off, 0); m.setPosition(o); return m;
+}
+// profil du haut d'un mur (u en mm le long du côté -> hauteur du haut du mur, mm depuis le sol)
+function wallTop(b, s, Hs) {
+  const sd = sideOf(b, s), L = sd.L, he = Hs + b.he, hf = Hs + b.hf, pign = s.indexOf('pignon') === 0, rx = b.ridge !== 'y';
+  if (b.toit === '2pans' && (rx ? pign : !pign) && hf > he + 1) return [[0, he], [L / 2, hf], [L, he]];
+  if (b.toit === '1pan' && hf > he + 1) {
+    if (rx) { if (s === 'avant') return [[0, he], [L, he]]; if (s === 'arriere') return [[0, hf], [L, hf]]; return s === 'pignon-g' ? [[0, hf], [L, he]] : [[0, he], [L, hf]]; }
+    if (s === 'pignon-g') return [[0, he], [L, he]]; if (s === 'pignon-d') return [[0, hf], [L, hf]]; return s === 'avant' ? [[0, he], [L, hf]] : [[0, hf], [L, he]];
+  }
+  return [[0, he], [L, he]];
+}
+const topAt = (prof, u) => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], c = prof[i]; if (u <= c[0] + 1e-6) return a[1] + (c[1] - a[1]) * (u - a[0]) / Math.max(1e-6, c[0] - a[0]); } return prof[prof.length - 1][1]; };
+
+// mur extrudé (forme du mur percée des menuiseries) ; u0/u1 = étendue (mm), ép = épaisseur (mm)
+function wallMesh(prof, u0, u1, z0, holes, ep, mat) {
+  const sh = new THREE.Shape(); const pts = [[u0, z0], [u1, z0], [u1, topAt(prof, Math.min(Math.max(u1, prof[0][0]), prof[prof.length - 1][0]))]];
+  for (let i = prof.length - 2; i >= 1; i--) if (prof[i][0] > u0 && prof[i][0] < u1) pts.push(prof[i]);
+  pts.push([u0, topAt(prof, Math.min(Math.max(u0, prof[0][0]), prof[prof.length - 1][0]))]);
+  sh.moveTo(pts[0][0] / 1000, pts[0][1] / 1000); pts.slice(1).forEach(p => sh.lineTo(p[0] / 1000, p[1] / 1000)); sh.closePath();
+  holes.forEach(h => { const p = new THREE.Path(); p.moveTo(h.a / 1000, h.b / 1000); p.lineTo(h.a / 1000, h.t / 1000); p.lineTo(h.c / 1000, h.t / 1000); p.lineTo(h.c / 1000, h.b / 1000); p.closePath(); sh.holes.push(p); });
+  const g = new THREE.ExtrudeGeometry(sh, { depth: ep / 1000, bevelEnabled: false });
+  const uv = g.attributes.uv; if (uv) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 0.6, uv.getY(i) / 0.6);   // grain d'enduit à l'échelle
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
+}
+const boxM = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.001, w), Math.max(0.001, h), Math.max(0.001, d)), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+
+// ---------------------------------------------------------------- toit : faces planes convexes (pts plan mm + z mm) -> dalle épaisse + tuiles
+function roofSlab(poly, mat, ep, eave) {   // poly = [[x,y,z]...] (mm), sens quelconque ; eave = sens de l'égout (pour les tuiles)
+  const top = poly.map(p => P3(p[0], p[1], p[2])), n = new THREE.Vector3().crossVectors(top[1].clone().sub(top[0]), top[2].clone().sub(top[0])).normalize();
+  if (n.y < 0) { top.reverse(); n.negate(); }
+  const bot = top.map(p => p.clone().addScaledVector(n, -ep / 1000)), N = top.length, pos = [], uvs = [], idx = [];
+  const ea = new THREE.Vector3(eave[0], 0, -eave[1]).normalize(), sl = new THREE.Vector3().crossVectors(n, ea).normalize();
+  const add = (p, u, v) => { pos.push(p.x, p.y, p.z); uvs.push(u, v); return pos.length / 3 - 1; };
+  const t0 = top.map(p => add(p, p.dot(ea) / 0.32 / 8, p.dot(sl) / 0.32 / 8)); for (let i = 1; i < N - 1; i++) idx.push(t0[0], t0[i], t0[i + 1]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const grp = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m);
+  // dessous + chants (rive / bandeau)
+  const pb = [], ib = []; bot.forEach(p => pb.push(p.x, p.y, p.z)); for (let i = 1; i < N - 1; i++) ib.push(0, i + 1, i);
+  const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(pb, 3)); gb.setIndex(ib); gb.computeVertexNormals(); const mb = new THREE.Mesh(gb, MAT.toitDessous); mb.receiveShadow = true; grp.add(mb);
+  const pe = [], ie = []; for (let i = 0; i < N; i++) { const a = top[i], b = top[(i + 1) % N], c = bot[(i + 1) % N], d = bot[i], k = pe.length / 3; [a, b, c, d].forEach(p => pe.push(p.x, p.y, p.z)); ie.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pe, 3)); ge.setIndex(ie); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: '#efefec', roughness: 0.7, side: THREE.DoubleSide })); me.castShadow = true; grp.add(me);
+  return grp;
+}
+function roofOf(b, Hs, D) {
+  const ep = 160, g = new THREE.Group(), x0 = b.x - D, x1 = b.x + b.w + D, y0 = b.y - D, y1 = b.y + b.d + D, flat = b.toit === 'plat' || b.hf <= b.he + 1, he = Hs + b.he + (flat ? 0 : ep), hf = Hs + b.hf + (flat ? 0 : ep), rx = b.ridge !== 'y';   // toit posé SUR les murs (dessous = haut du mur)
+  if (flat) {   // toit plat : dalle grise + couvertine sur les murs
+    g.add(boxM(b.w / 1000 - 0.1, 0.12, b.d / 1000 - 0.1, MAT.plat, (b.x + b.w / 2) / 1000, (he - 150) / 1000, -(b.y + b.d / 2) / 1000));
+    const c = MAT.rive; [[b.x + b.w / 2, b.y, b.w + 60, 60], [b.x + b.w / 2, b.y + b.d, b.w + 60, 60], [b.x, b.y + b.d / 2, 60, b.d], [b.x + b.w, b.y + b.d / 2, 60, b.d]].forEach(([cx, cy, sx, sy]) => g.add(boxM(sx / 1000, 0.05, sy / 1000, c, cx / 1000, (he + 25) / 1000, -cy / 1000)));
+    return g;
+  }
+  if (b.toit === '1pan') {
+    const s = (hf - he) / (rx ? b.d : b.w), lo = he - s * D, hi = hf + s * D;
+    if (rx) g.add(roofSlab([[x0, y0, lo], [x1, y0, lo], [x1, y1, hi], [x0, y1, hi]], MAT.toit, ep, [1, 0]));
+    else g.add(roofSlab([[x0, y0, lo], [x0, y1, lo], [x1, y1, hi], [x1, y0, hi]], MAT.toit, ep, [0, 1]));
+    return g;
+  }
+  const half = (rx ? b.d : b.w) / 2, s = (hf - he) / half, ze = he - s * D;
+  if (b.toit === '4pans') {
+    if (rx) { const ym = b.y + b.d / 2, ra = Math.min(b.x + b.w / 2, b.x + half), rb = Math.max(b.x + b.w / 2, b.x + b.w - half);
+      g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [rb, ym, hf], [ra, ym, hf]], MAT.toit, ep, [1, 0]));
+      g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [ra, ym, hf], [rb, ym, hf]], MAT.toit, ep, [-1, 0]));
+      g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [ra, ym, hf]], MAT.toit, ep, [0, -1]));
+      g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [rb, ym, hf]], MAT.toit, ep, [0, 1]));
+    } else { const xm = b.x + b.w / 2, ra = Math.min(b.y + b.d / 2, b.y + half), rb = Math.max(b.y + b.d / 2, b.y + b.d - half);
+      g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [xm, ra, hf], [xm, rb, hf]], MAT.toit, ep, [0, -1]));
+      g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [xm, rb, hf], [xm, ra, hf]], MAT.toit, ep, [0, 1]));
+      g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [xm, ra, hf]], MAT.toit, ep, [1, 0]));
+      g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [xm, rb, hf]], MAT.toit, ep, [-1, 0]));
+    }
+    return g;
+  }
+  // 2 pans
+  if (rx) { const ym = b.y + b.d / 2; g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [x1, ym, hf], [x0, ym, hf]], MAT.toit, ep, [1, 0])); g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [x0, ym, hf], [x1, ym, hf]], MAT.toit, ep, [-1, 0])); g.add(boxM((x1 - x0) / 1000, 0.08, 0.22, MAT.toit, (x0 + x1) / 2000, (hf + 60) / 1000, -ym / 1000)); }
+  else { const xm = b.x + b.w / 2; g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [xm, y0, hf], [xm, y1, hf]], MAT.toit, ep, [0, -1])); g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [xm, y1, hf], [xm, y0, hf]], MAT.toit, ep, [0, 1])); g.add(boxM(0.22, 0.08, (y1 - y0) / 1000, MAT.toit, xm / 1000, (hf + 60) / 1000, -(y0 + y1) / 2000)); }
+  return g;
+}
+
+// ---------------------------------------------------------------- menuiseries (repère local du mur : X le long, Y haut, Z dehors ; origine = bas gauche de la baie, nu extérieur du mur porteur)
+const PROF = 0.06, EPM = 0.07;
+function menuiserie(m, rec, iteEp, vol) {
+  const g = new THREE.Group(), W = m.w / 1000, H = m.h / 1000, z = -rec - EPM / 2;   // menuiserie posée en retrait dans la baie
+  const fr = (w, h, x, y, mat = MAT.cadre, d = EPM, zz = z) => g.add(boxM(w, h, d, mat, x, y, zz));
+  const cadre = (x0, y0, w, h, p) => { fr(w, p, x0 + w / 2, y0 + p / 2); fr(w, p, x0 + w / 2, y0 + h - p / 2); fr(p, h - 2 * p, x0 + p / 2, y0 + h / 2); fr(p, h - 2 * p, x0 + w - p / 2, y0 + h / 2); };
+  if (m.type === 'garage') {
+    cadre(0, 0, W, H, PROF); const n = Math.max(3, Math.round(H / 0.5)), ph = (H - PROF) / n;
+    fr(W - 2 * PROF, H - PROF, W / 2, (H - PROF) / 2, MAT.garage, 0.04, z - 0.01);
+    for (let i = 1; i < n; i++) fr(W - 2 * PROF, 0.018, W / 2, i * ph, MAT.rainure, 0.006, z + 0.012);
+  } else if (m.type === 'porte') {
+    cadre(0, 0, W, H, PROF);
+    fr(W - 2 * PROF, H - PROF, W / 2, (H - PROF) / 2, MAT.porte, 0.05, z - 0.005);
+    const gw = Math.min(0.14, (W - 2 * PROF) * 0.2); for (let i = 0; i < 3; i++) fr(gw, gw, W / 2, H * 0.45 + i * (gw + 0.08), MAT.vitre, 0.01, z + 0.022);
+    fr(0.025, 0.3, W - PROF - 0.1, H * 0.48, MAT.poignee, 0.03, z + 0.05);
+  } else {   // fenêtre, porte-fenêtre : dormant + vantaux + vitrage
+    cadre(0, 0, W, H, PROF); const n = Math.max(1, m.nv || 1), iw = W - 2 * PROF, ih = H - 2 * PROF, vw = iw / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = PROF + i * vw, pr = 0.05; cadre(x0, PROF, vw, ih, pr);
+      fr(vw - 2 * pr, ih - 2 * pr, x0 + vw / 2, PROF + ih / 2, MAT.vitre, 0.008, z);
+      if (m.type === 'pf' && ih > 1.6) fr(vw - 2 * pr, 0.32, x0 + vw / 2, PROF + pr + 0.16, MAT.cadre, 0.03, z);   // soubassement plein de la porte-fenêtre
+      if (n > 1 && i === Math.floor(n / 2) - 1) fr(0.02, 0.18, x0 + vw - pr - 0.02, PROF + ih * 0.5, MAT.poignee, 0.03, z + 0.05);
+    }
+    if (m.type === 'fenetre') { const dep = rec + iteEp / 1000 + 0.05; fr(W + 0.08, 0.04, W / 2, -0.02, MAT.appui, dep, -rec - 0.02 + dep / 2 - 0.0); }
+  }
+  const out = iteEp / 1000 + 0.01;   // nu extérieur fini (ITE comprise)
+  if (vol === 'roulant') { fr(W + 0.04, 0.22, W / 2, H + 0.11, MAT.cadre, 0.2, out - 0.1 + 0.005); fr(0.03, H, -0.0, H / 2, MAT.cadre, 0.04, -rec + 0.02); fr(0.03, H, W, H / 2, MAT.cadre, 0.04, -rec + 0.02); }
+  if (vol === 'battant' && m.type !== 'garage' && m.type !== 'porte') {
+    const n = W > 0.9 ? 2 : 1, vw = W / n;
+    for (let i = 0; i < n; i++) { const left = n === 1 ? true : i === 0, x = left ? -vw / 2 - 0.02 : W + vw / 2 + 0.02;
+      fr(vw, H, x, H / 2, MAT.volet, 0.03, out + 0.02);
+      for (let k = 1; k < 4; k++) fr(vw * 0.9, 0.03, x, H * k / 4, MAT.volet, 0.012, out + 0.04);
+    }
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------- étiquettes (M1, M2…, FACE AVANT…)
+function label(txt, size, col, bg) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = 64; g.font = '700 ' + f + 'px system-ui, sans-serif'; const w = Math.ceil(g.measureText(txt).width) + 40; c.width = w; c.height = f + 30;
+  g.font = '700 ' + f + 'px system-ui, sans-serif'; if (bg) { g.fillStyle = bg; const r = 18; g.beginPath(); g.roundRect(0, 0, w, c.height, r); g.fill(); } g.fillStyle = col; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(txt, w / 2, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); s.scale.set(size * w / c.height, size, 1); s.renderOrder = 10; return s;
+}
+function groundText(txt, size) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1024; c.height = 160; g.font = '800 96px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 84);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 6.4, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; return m;
+}
+
+// ---------------------------------------------------------------- construction de la scène
+let mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
+function build() {
+  if (!data) return;
+  scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
+  const B = data.boxes || [], Hs = +data.Hs || 0, D = +data.D || 0, apres = mode === 'apres', TH = 250;
+  $('nom').textContent = data.nom ? ' · ' + data.nom : '';
+  const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
+  const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? 15 : 0;
+  B.forEach((b, bi) => {
+    const key = b.main ? -1 : b.ai;
+    SIDES.forEach(s => {
+      const sd = sideOf(b, s), prof = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
+      const ms = (data.menus || []).filter(m => m.v === s && m.box === key);
+      const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2), bb = Math.max(20, m.z0), t = Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30); if (c - a > 50 && t - bb > 50 && !holes.some(h => a < h.c && c > h.a && bb < h.t && t > h.b)) { holes.push({ a, b: bb, c, t, m }); } });
+      const wall = wallMesh(prof, 0, sd.L, 0, holes, TH, MAT.mur); wall.applyMatrix4(sideMatrix(sd, -TH)); root.add(wall);
+      // soubassement : bandeau gris en pied de mur (un peu en saillie), raccordé aux angles
+      if (Hs > 0) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -(epOf(finOf(bi, NEI[s][0])) + 25), sd.L + epOf(finOf(bi, NEI[s][1])) + 25, 0, [], ep + 25, MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
+      if (ep > 0) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
+        const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
+        const skin = wallMesh(prof, -eL, sd.L + eR, Hs, holes.map(h => Object.assign({}, h, { b: Math.max(Hs + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
+        skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
+      }
+      holes.forEach(h => {
+        const m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, ep, apres ? m.volA : m.vol);
+        // tableaux (retours de baie) dans l'ITE
+        if (ep > 0) { const d = ep / 1000, W = (h.c - h.a) / 1000, H = (h.t - h.b) / 1000; [[d, H, -0.0, H / 2], [d, H, W, H / 2]].forEach(([dd, hh, xx, yy]) => grp.add(boxM(0.02, hh, dd, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit, xx, yy, dd / 2))); grp.add(boxM(W, 0.02, d, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit, W / 2, H, d / 2)); }
+        const M4 = sideMatrix(sd, 0).multiply(new THREE.Matrix4().makeTranslation(h.a / 1000, h.b / 1000, 0)); grp.applyMatrix4(M4);
+        grp.userData = { m, side: s }; grp.traverse(o => { if (o.isMesh) { o.userData.pick = grp; o.userData.mat0 = o.material; } }); picks.push(grp); root.add(grp);
+        if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(237,160,32,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
+      });
+    });
+    const r = roofOf(b, Hs, D + (apres && b.ite !== false ? (+data.ite || 0) : 0)); root.add(r);
+    // dalle basse (plancher vu par les baies)
+    root.add(boxM(b.w / 1000, 0.05, b.d / 1000, MAT.murInt, (b.x + b.w / 2) / 1000, 0.025, -(b.y + b.d / 2) / 1000));
+  });
+  // encombrement -> centre, lumière, ombres, noms des faces au sol
+  const bb = new THREE.Box3().setFromObject(root); if (bb.isEmpty()) return; bb.getCenter(center); center.y = Math.max(1, (bb.max.y) * 0.4);
+  const sz = bb.getSize(new THREE.Vector3()); radius0 = Math.max(8, Math.hypot(sz.x, sz.y, sz.z) * 1.12);
+  sun.position.set(center.x - radius0 * 0.7, radius0 * 1.3, center.z + radius0 * 0.9); sun.target.position.copy(center);
+  const sc = sun.shadow.camera, R = Math.max(sz.x, sz.z) * 0.9 + 6; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.5; sc.far = radius0 * 4; sc.updateProjectionMatrix();
+  const fs = Math.max(0.7, Math.min(1.6, Math.max(sz.x, sz.z) / 14));
+  [['FACE AVANT', center.x, bb.max.z + 1.6 + fs, 0], ['FACE ARRIÈRE', center.x, bb.min.z - 1.6 - fs, Math.PI], ['PIGNON GAUCHE', bb.min.x - 1.6 - fs, center.z, Math.PI / 2], ['PIGNON DROIT', bb.max.x + 1.6 + fs, center.z, -Math.PI / 2]].forEach(([t, x, z, a]) => { const m = groundText(t, fs); m.position.x = x; m.position.z = z; m.rotation.z = a; root.add(m); });
+  if (selKey) { const g = picks.find(p => p.userData.side + ':' + p.userData.m.i === selKey); if (g) setSel(g, false); else selKey = null; }
+  dirty = true;
+}
+
+// ---------------------------------------------------------------- caméra orbitale
+const cam = { th: -0.6, ph: 1.15, r: 20, tgt: new THREE.Vector3() };
+let anim = null, dirty = true;
+function applyCam() { const { th, ph, r, tgt } = cam; camera.position.set(tgt.x + r * Math.sin(ph) * Math.sin(th), tgt.y + r * Math.cos(ph), tgt.z + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(tgt); dirty = true; }
+const PRESET = { iso: [-0.62, 1.2], isoar: [Math.PI - 0.62, 1.2], avant: [0, 1.45], arriere: [Math.PI, 1.45], 'pignon-g': [-Math.PI / 2, 1.45], 'pignon-d': [Math.PI / 2, 1.45], top: [0, 0.02] };
+function camTo(k, now) {
+  const p = PRESET[k] || PRESET.iso, to = { th: p[0], ph: p[1], r: radius0 * (k === 'top' ? 1.05 : 1), tgt: center.clone() };
+  let d = to.th - cam.th; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; to.th = cam.th + d;
+  if (now) { Object.assign(cam, to); applyCam(); return; }
+  const from = { th: cam.th, ph: cam.ph, r: cam.r, tgt: cam.tgt.clone() }, t0 = performance.now();
+  anim = t => { const a = Math.min(1, (t - t0) / 450), e = a < 0.5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2; cam.th = from.th + (to.th - from.th) * e; cam.ph = from.ph + (to.ph - from.ph) * e; cam.r = from.r + (to.r - from.r) * e; cam.tgt.lerpVectors(from.tgt, to.tgt, e); applyCam(); if (a >= 1) anim = null; };
+}
+let drag = null;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || e.shiftKey, moved: false }; anim = null; });
+cv.addEventListener('pointermove', e => {
+  if (!drag) { hover(e); return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.pan) { const s = cam.r * 0.0016, right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1); cam.tgt.addScaledVector(right, -dx * s).addScaledVector(up, dy * s); }
+  else { cam.th -= dx * 0.006; cam.ph = Math.max(0.02, Math.min(Math.PI / 2 - 0.02, cam.ph - dy * 0.006)); }
+  applyCam();
+});
+cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && !d.moved && e.button === 0) click(e); });
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.max(2, Math.min(300, cam.r * Math.pow(1.0015, e.deltaY))); anim = null; applyCam(); }, { passive: false });
+cv.addEventListener('dblclick', () => camTo('iso'));
+
+// ---------------------------------------------------------------- sélection d'une menuiserie
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const TYPES = { fenetre: 'Fenêtre', pf: 'Porte-fenêtre', porte: 'Porte d’entrée', garage: 'Porte de garage' }, VN = { avant: 'Face avant', arriere: 'Face arrière', 'pignon-g': 'Pignon gauche', 'pignon-d': 'Pignon droit' };
+function pickAt(e) { const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, camera); const hit = ray.intersectObjects(root.children, true).find(h => h.object.isMesh); return hit && hit.object.userData.pick || null; }
+let hov = null;
+function hover(e) { const g = pickAt(e); if (g !== hov) { hov = g; cv.style.cursor = g ? 'pointer' : 'default'; } }
+function setSel(g, notify) {
+  picks.forEach(p => p.traverse(o => { if (o.isMesh && o.userData.mat0) o.material = o.userData.mat0; }));
+  if (!g) { selKey = null; $('info').innerHTML = 'Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan'; if (notify) send({ t: 'hl', v: null, i: null }); dirty = true; return; }
+  g.traverse(o => { if (o.isMesh && o.userData.mat0 && o.userData.mat0 !== MAT.vitre) o.material = HL; });
+  const m = g.userData.m; selKey = g.userData.side + ':' + m.i;
+  $('info').innerHTML = '<b>' + (m.lbl || 'M') + '</b> · ' + (VN[g.userData.side] || '') + ' · ' + (TYPES[m.type] || m.type) + ' ' + Math.round(m.w / 10) + '×' + Math.round(m.h / 10) + ' cm' + (m.nv > 1 ? ' · ' + m.nv + ' vantaux' : '') + ' · allège ' + ((m.z0 - (+data.Hs || 0)) / 1000).toFixed(2).replace('.', ',') + ' m' + ((mode === 'apres' ? m.volA : m.vol) !== 'vierge' ? ' · volet ' + (mode === 'apres' ? m.volA : m.vol) : '') + ' — <span style="color:#EDA020">entourée sur le plan</span>';
+  if (notify) send({ t: 'hl', v: g.userData.side, i: m.i, lbl: m.lbl }); dirty = true;
+}
+function click(e) { setSel(pickAt(e), true); }
+
+// ---------------------------------------------------------------- barre
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); build(); });
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camTo(b.dataset.cam));
+$('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on', showLbl); build(); };
+$('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
+window.addEventListener('keydown', e => { if (e.key === 'Escape') setSel(null, true); });
+
+resize(); applyCam();
+(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (dirty) { labels.forEach(l => { l.visible = camera.position.clone().sub(l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
+window.QCAD_3D = { get data() { return data; }, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
+</script>
+</body>
+</html>

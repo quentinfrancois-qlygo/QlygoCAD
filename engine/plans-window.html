@@ -23,6 +23,7 @@
     if (m.t === 'state') { data = m.data; notes = m.notes || {}; got = true; QCAD_PLANS_UI.render(host, bridge); }
     else if (m.t === 'notes') { notes = m.notes || {}; QCAD_PLANS_UI.refreshNotes(host, bridge); }
     else if (m.t === 'previewImg' && pend[m.rid]) { pend[m.rid](m); delete pend[m.rid]; }
+    else if (m.t === 'shotImg' && pend[m.rid]) { pend[m.rid](m.shot); delete pend[m.rid]; }
     else if (m.t === 'hot') QCAD_PLANS_UI.hot && QCAD_PLANS_UI.hot(host, m.v, m.i);
     else if (m.t === 'close') window.close();
   }
@@ -41,6 +42,8 @@
     pmValidate: () => send({ t: 'pmValidate', data }),
     pmReset: () => send({ t: 'pmReset' }),
     cadastre: () => send({ t: 'cadastre' }),
+    shot: (v, row) => new Promise(res => { const rid = 's' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'shot', rid, v, row }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 3000); }),
+    moveMenu: (v, i, dx, dy) => send({ t: 'moveMenu', v, i, dx, dy }),
     open3d: () => send({ t: 'open3d' }),
     hl: (v, i) => send({ t: 'hl', v, i }),
     notes: tab => notes[tab] || [],

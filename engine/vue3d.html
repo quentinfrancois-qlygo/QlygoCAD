@@ -50,6 +50,7 @@ function send(m) { m.from = 'v3d'; m.mid = 'v' + Date.now().toString(36) + Math.
 let data = null, got = false;
 function onMsg(m) {
   if (!m || m.from !== 'main') return; if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
+  if (m.t === 'close') { window.close(); return; }   // QlygoCAD se ferme : la Vue 3D (fenêtre liée) aussi
   if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
 }
 if (ch) ch.onmessage = e => onMsg(e.data);
@@ -91,6 +92,7 @@ const MAT = {
   iteTech: new THREE.MeshStandardMaterial({ color: '#7f9fe6', roughness: 0.9 }),
   d3Tech: new THREE.MeshStandardMaterial({ color: '#7fd98d', roughness: 0.9 }),
   soub: new THREE.MeshStandardMaterial({ color: '#8f8a80', roughness: 1 }),
+  couv: new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: 0.35, metalness: 0.6 }),
   toit: new THREE.MeshStandardMaterial({ color: '#ffffff', map: texTuiles, roughness: 0.85, side: THREE.DoubleSide }),
   toitDessous: new THREE.MeshStandardMaterial({ color: '#7a6f62', roughness: 1 }),
   plat: new THREE.MeshStandardMaterial({ color: '#6c6f73', roughness: 0.95 }),
@@ -148,6 +150,16 @@ function wallMesh(prof, u0, u1, z0, holes, ep, mat) {
   const g = new THREE.ExtrudeGeometry(sh, { depth: ep / 1000, bevelEnabled: false });
   const uv = g.attributes.uv; if (uv) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 0.6, uv.getY(i) / 0.6);   // grain d'enduit à l'échelle
   const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
+}
+// COUVERTINE : bande métallique posée SUR l'ITE (suit le haut du mur), avec goutte pendante devant l'isolant
+function couvMesh(prof, u0, u1, ep) {
+  const g = new THREE.Group(), N = 24, us = []; for (let i = 0; i <= N; i++) us.push(u0 + (u1 - u0) * i / N);
+  prof.forEach(p => { if (p[0] > u0 && p[0] < u1) us.push(p[0]); }); us.sort((a, b) => a - b);
+  const band = (lo, hi, z0, dz) => { const sh = new THREE.Shape(); sh.moveTo(us[0] / 1000, (topAt(prof, us[0]) + lo) / 1000); us.slice(1).forEach(u => sh.lineTo(u / 1000, (topAt(prof, u) + lo) / 1000)); for (let i = us.length - 1; i >= 0; i--) sh.lineTo(us[i] / 1000, (topAt(prof, us[i]) + hi) / 1000); sh.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: dz / 1000, bevelEnabled: false }), MAT.couv); m.position.z = z0 / 1000; m.castShadow = true; m.receiveShadow = true; g.add(m); };
+  band(0, 25, -20, ep + 60);          // dessus : de l'ancien mur jusqu'à 4 cm devant l'isolant
+  band(-60, 25, ep + 30, 12);         // goutte pendante
+  return g;
 }
 const boxM = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.001, w), Math.max(0.001, h), Math.max(0.001, d)), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
 
@@ -273,9 +285,12 @@ function cotes(B, Hs, D, apres, finOf, epOf) {
   dim3(gF('avant'), P3(b.x - eG, Y0 - eA, Z), P3(b.x + b.w + eD, Y0 - eA, Z), new THREE.Vector3(0, 0, gap), fmtM(b.w + eG + eD) + ' m', false, up);
   dim3(gF('pignon-d'), P3(X1 + eD, b.y - eA, Z), P3(X1 + eD, b.y + b.d + eR, Z), new THREE.Vector3(gap, 0, 0), fmtM(b.d + eA + eR) + ' m', false, up);
   // hauteurs (depuis le niveau 0, comme le 2D) : égout à l'angle avant gauche, faîtage au milieu du pignon
-  const lo = Hs, cx = b.x - eG, cy = b.y - eA;
-  dim3(gF('avant'), P3(cx, cy, lo), P3(cx, cy, Hs + b.he), new THREE.Vector3(-0.9, 0, 0.9).normalize().multiplyScalar(0.9), 'égout ' + fmtM(b.he) + ' m', false, new THREE.Vector3(-1, 0, 1).normalize());
-  if (b.toit !== 'plat' && b.hf > b.he + 1) {
+  const lo = Hs, cx = b.x - eG, cy = b.y - eA, hAv = topAt(wallTop(b, 'avant', Hs), 0) - Hs;
+  dim3(gF('avant'), P3(cx, cy, lo), P3(cx, cy, Hs + hAv), new THREE.Vector3(-0.9, 0, 0.9).normalize().multiplyScalar(0.9), 'égout ' + fmtM(hAv) + ' m', false, new THREE.Vector3(-1, 0, 1).normalize());
+  if (b.toit === '1pan' && b.hf > b.he + 1) {   // monopente : l'égout de l'AUTRE côté (angle arrière droit), pas de faîtage
+    const hAr = topAt(wallTop(b, 'arriere', Hs), 0) - Hs, cx2 = b.x + b.w + eD, cy2 = b.y + b.d + eR;
+    dim3(gF('arriere'), P3(cx2, cy2, lo), P3(cx2, cy2, Hs + hAr), new THREE.Vector3(0.9, 0, -0.9).normalize().multiplyScalar(0.9), 'égout ' + fmtM(hAr) + ' m', false, new THREE.Vector3(1, 0, -1).normalize());
+  } else if (b.toit !== 'plat' && b.hf > b.he + 1) {
     if (b.ridge !== 'y') dim3(gF('pignon-g'), P3(b.x - eG, b.y + b.d / 2, lo), P3(b.x - eG, b.y + b.d / 2, Hs + b.hf), new THREE.Vector3(-gap, 0, 0), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(-1, 0, 0));
     else dim3(gF('avant'), P3(b.x + b.w / 2, b.y - eA, lo), P3(b.x + b.w / 2, b.y - eA, Hs + b.hf), new THREE.Vector3(0, 0, gap), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(0, 0, 1));
   }
@@ -287,35 +302,39 @@ function cotes(B, Hs, D, apres, finOf, epOf) {
     if (ep > 0 && apres) {
       const rest = Db - ep;
       dim3(g, at(0), at(ep), new THREE.Vector3(), 'ITE ' + fmtM(ep), false, down);
-      if (rest >= 0) dim3(g, at(ep), at(Db), new THREE.Vector3(), 'débord restant ' + fmtM(rest), rest < 50, up);
-      else dim3(g, at(Db), at(ep), new THREE.Vector3(), '⚠ ITE dépasse le toit de ' + fmtM(-rest), true, up);
+      if (rest >= 0) dim3(g, at(ep), at(Db), new THREE.Vector3(), 'débord restant ' + fmtM(rest) + (rest < COUV ? ' → couvertine' : ''), rest < COUV, up);
+      else dim3(g, at(Db), at(ep), new THREE.Vector3(), 'ITE dépasse le toit de ' + fmtM(-rest) + ' → couvertine', true, up);
     } else if (Db > 0) dim3(g, at(0), at(Db), new THREE.Vector3(), 'débord ' + fmtM(Db), false, up);
   });
   return g0;
 }
 // ---------------------------------------------------------------- construction de la scène
+const COUV = 50;   // débord restant (mm) en dessous duquel l'isolant n'est plus protégé par le toit -> couvertine
 let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
 function build() {
   if (!data) return;
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
-  const B = data.boxes || [], Hs = +data.Hs || 0, D = +data.D || 0, apres = mode === 'apres', TH = 250;
+  const B = data.boxes || [], Hs = +data.Hs || 0, D = +data.D || 0, apres = mode === 'apres', TH = 250, SB = 10, RAIL = Math.max(0, +data.rail || 0);
   $('nom').textContent = data.nom ? ' · ' + data.nom : '';
   const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('teinte').value = tc; $('tNom').textContent = teinteSel ? 'teinte essayée' : data.teinteNom ? data.teinteNom : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
-  const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? 15 : 0;
+  const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? (data.d3 != null ? Math.max(1, +data.d3) : 10) : 0;
   B.forEach((b, bi) => {
-    const key = b.main ? -1 : b.ai;
+    const key = b.main ? -1 : b.ai, Db = b.D != null ? +b.D : D;
     SIDES.forEach(s => {
       const sd = sideOf(b, s), prof = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
       const ms = (data.menus || []).filter(m => m.v === s && m.box === key);
       const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2), bb = Math.max(20, m.z0), t = Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30); if (c - a > 50 && t - bb > 50 && !holes.some(h => a < h.c && c > h.a && bb < h.t && t > h.b)) { holes.push({ a, b: bb, c, t, m }); } });
       const wall = wallMesh(prof, 0, sd.L, 0, holes, TH, MAT.mur); wall.applyMatrix4(sideMatrix(sd, -TH)); root.add(wall);
-      // soubassement : bandeau gris en pied de mur (un peu en saillie), raccordé aux angles
-      if (Hs > 0) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -(epOf(finOf(bi, NEI[s][0])) + 25), sd.L + epOf(finOf(bi, NEI[s][1])) + 25, 0, [], ep + 25, MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
+      // soubassement : bandeau gris en pied de mur, au nu du mur. Il NE BOUGE PAS avant / après : s'il n'est pas isolé,
+      // l'ITE du dessus le dépasse (décroché visible) — seule l'ITE / le D3 (traits bleus / verts du plan) ajoute de l'épaisseur
+      if (Hs > 0) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, [], SB, MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
       if (ep > 0) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
-        const skin = wallMesh(prof, -eL, sd.L + eR, Hs, holes.map(h => Object.assign({}, h, { b: Math.max(Hs + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
+        const z0 = RAIL;   // départ au RAIL, mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
+        const skin = wallMesh(prof, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
         skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
+        if (Db - ep < COUV) { const cv = couvMesh(prof, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
       }
       holes.forEach(h => {
         const m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, ep, apres ? m.volA : m.vol);

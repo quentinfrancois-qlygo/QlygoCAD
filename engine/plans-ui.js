@@ -26,6 +26,16 @@
   const natName = a => a.nom || (NATS.find(n => n[0] === a.nature && n[0]) || [, 'Volume'])[1];
   const ROOFS = [['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']];
   const RIDGE = [['x', 'parallèle à la face avant'], ['y', 'vers l’arrière (pignon sur la face avant)']];
+  const RIDGE1 = [['x', 'entre face avant et face arrière'], ['y', 'entre pignon gauche et pignon droit']];
+  // monopente du corps principal : côtés qui portent les deux égouts, et côté BAS (M.bas1 ; défaut face avant / pignon gauche)
+  const sides1 = M => M.faitage === 'y' ? ['pignon-g', 'pignon-d'] : ['avant', 'arriere'];
+  const low1 = M => { const S = sides1(M); return S.includes(M.bas1) ? M.bas1 : S[0]; };
+  // passage en monopente : reprend les égouts de chaque côté lus dans le repérage (M.egouts) s'ils sont différents
+  function apply1pan(M) {
+    if (!M || M.toit !== '1pan') return false; const E = M.egouts || {}, [a, b] = sides1(M), ea = +E[a], eb = +E[b];
+    if (!(ea > 0 && eb > 0) || Math.abs(ea - eb) < 0.05) return false;
+    M.He = Math.min(ea, eb); M.Hf = Math.max(ea, eb); M.bas1 = ea < eb ? a : b; return true;
+  }
   // ---- géométrie commune (m) : volumes vus de chaque façade + correspondance avec une cote du repérage ----
   function boxesOf(M, A) { return [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, main: true, nom: 'Maison' }].concat((A || []).filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)) }))); }
   function facesOf(B, vk) {   // faces vues depuis la façade vk : u de gauche à droite (0 = bord gauche de toute la façade), dep = recul
@@ -169,6 +179,10 @@
     const vk = curView, V = G0.vues[vk], op = OPP[vk], mir = !!V.mirror && !G0.vues[op].mirror;
     const opt = (list, v) => list.map(o => '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
     const num = (k, lbl, hint) => '<label class="pg-f"' + (hint ? ' title="' + esc(hint) + '"' : '') + '><span>' + lbl + (hint ? ' <i>ⓘ</i>' : '') + '</span><div><input type="number" step="0.05" min="0" data-mk="' + k + '" value="' + M[k] + '"><em>m</em></div></label>';
+    // MONOPENTE : une hauteur d'égout PAR CÔTÉ (avant / arrière, ou pignon gauche / droit) — le côté le plus bas porte la pente
+    const hts1 = () => { const S1 = sides1(M), low = low1(M);
+      return S1.map(s => '<label class="pg-f" title="monopente : hauteur à l’égout de CE côté (du sol au dessous de la gouttière), indépendante de l’autre côté — le côté le plus BAS est celui vers lequel descend la pente"><span>Égout ' + vName(s).replace('Face ', '').replace('Pignon ', 'pignon ') + ' <i>ⓘ</i></span><div><input type="number" step="0.05" min="0" data-h1="' + s + '" value="' + (s === low ? M.He : M.Hf) + '"><em>m</em></div></label>').join('') +
+        '<div class="pg-mut pg-1p">↘ la pente descend vers : ' + vName(low) + '</div>'; };
     const extCard = (x, i) => {
       const kind = (x.kind || 'cote') + ':' + ((x.kind || 'cote') === 'aile' ? (x.forme || 'pignon') : (x.type || 'extension')), aile = (x.kind || 'cote') === 'aile';
       return '<div class="pg-card" data-e="' + i + '"><div class="pg-cr"><select data-x="kind">' + opt(EXT_KINDS, kind) + '</select><button data-a="ext2vol" class="pg-x2v" title="La transformer en volume de la maison : visible sur toutes les vues">→ en faire un volume</button><button data-a="dele" title="Retirer">✕</button></div>' +
@@ -218,9 +232,9 @@
       '<div class="pg-top">' +
       '<section class="pg-s pg-c-maison"><h3>🏠 Maison <small>corps principal · commun aux 4 vues</small></h3><div class="pg-cols">' +
       '<div class="pg-col"><h4>Dimensions</h4>' + num('L', 'Longueur (face avant)') + num('P', 'Profondeur (pignons)') + '</div>' +
-      '<div class="pg-col"><h4>Hauteurs</h4>' + num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit') + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + '</div>' +
+      '<div class="pg-col"><h4>Hauteurs</h4>' + (M.toit === '1pan' ? hts1() : num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit')) + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + '</div>' +
       '<div class="pg-col"><h4>Toiture</h4><label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt(ROOFS, M.toit) + '</select></div></label>' +
-      '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>' + num('D', 'Débord de toit', 'le même tout autour : gouttières ET rives des pignons') + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
+      (M.toit === '1pan' ? '<label class="pg-f"><span>Sens de la pente</span><div><select data-mk="faitage">' + opt(RIDGE1, M.faitage) + '</select></div></label>' : '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>') + num('D', 'Débord de toit', 'le même tout autour : gouttières ET rives des pignons') + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
       '</div></section>' +
       '<section class="pg-s pg-c-masse"><h3>📐 Plan masse <small>vu de dessus · face avant en bas · les cotes suivent ce que tu tapes</small></h3>' +
       '<div class="pg-skw">' + sketch(M, A, SIDES, G0.vol.poly) + '</div><div class="pg-vbtn">' + (bridge.masse ? '<button data-a="masse" class="pg-add" title="Clique la maison sur le plan masse (garage compris), puis le bord de la face avant : les volumes sont mesurés automatiquement">📐 Lire le plan masse</button>' : '') + (bridge.masseCad ? '<button data-a="masseCad" class="pg-add" title="Reprend le bâtiment JAUNE du cadastre (parcelle du projet) et choisit la face avant d’après les cotes du repérage">🗺 Plan masse du cadastre</button>' : '') + '<button data-a="addn" class="pg-add">＋ Volume accolé (garage, véranda…)</button></div>' +
@@ -311,7 +325,10 @@
     on('[data-a="dele"]', el => { V.ext.splice(+el.closest('[data-e]').dataset.e, 1); chg(true); });
     const val = el => parseFloat(String(el.value).replace(',', '.'));
     const skUpd = () => { const w = host.querySelector('.pg-skw'); if (w) { w.innerHTML = sketch(M, A, SIDES, G0.vol.poly); bindSk(); } };
-    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); if (k === 'L' || k === 'P') { A.forEach(a => { if (a.attach === 'd') a.x = Math.round((+M.L || 0) * 100) / 100; else if (a.attach === 'ar') a.y = Math.round((+M.P || 0) * 100) / 100; }); skUpd(); } chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
+    q('[data-h1]').forEach(el => { const upd = re => { const v = {}; q('[data-h1]').forEach(e2 => { v[e2.dataset.h1] = val(e2) || 0; }); const [a, b] = Object.keys(v); if (!b) return;
+      M.He = Math.min(v[a], v[b]); M.Hf = Math.max(v[a], v[b]); if (Math.abs(v[a] - v[b]) > 0.001) M.bas1 = v[a] < v[b] ? a : b; chg(re); };
+      el.addEventListener('input', () => upd(false)); el.addEventListener('change', () => upd(true)); });
+    q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); if ((k === 'toit' || k === 'faitage') && M.toit === '1pan') apply1pan(M); if (k === 'L' || k === 'P') { A.forEach(a => { if (a.attach === 'd') a.x = Math.round((+M.L || 0) * 100) / 100; else if (a.attach === 'ar') a.y = Math.round((+M.P || 0) * 100) / 100; }); skUpd(); } chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
     q('[data-fin]').forEach(el => el.addEventListener('change', () => { const key = el.dataset.fin; V.fin = V.fin || {}; V.fin[key] = el.value; V.finRep = (V.finRep || []).filter(k2 => k2 !== key); chg(true); }));
     q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'niv') { m.niv = +el.value || 0; chg(true); return; } else if (k === 'vol' || k === 'volA') m[k] = el.value; else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else { m[k] = val(el) || 0; if (((k === 'all' && m.type === 'fenetre') || (k === 'h' && (m.type === 'pf' || m.type === 'porte'))) && !m.allLibre && el.matches(':focus')) { m.allLibre = true; chg(false); return; } } chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
@@ -324,5 +341,5 @@
     if (!host) return; host.querySelectorAll('.pg-mc.pg-hot').forEach(r => r.classList.remove('pg-hot'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { hot, render, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
+  root.QCAD_PLANS_UI = { hot, render, apply1pan, low1, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
 })(typeof window !== 'undefined' ? window : globalThis);

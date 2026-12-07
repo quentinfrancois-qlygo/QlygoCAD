@@ -1996,7 +1996,8 @@
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
       ['📏 Ligne des menuiseries (Création de plans)', 'Grand trait BLANC (calque « AIDE - LIGNE DES MENUISERIES », non imprimé) à la hauteur des linteaux, mesurée depuis le niveau 0 — par défaut la hauteur de la porte d’entrée. Toutes les fenêtres viennent se poser DESSOUS (même haut) ; portes et portes-fenêtres montent jusqu’à elle. Taper une allège (fenêtre) ou une hauteur (porte), ou Maj + glisser, la libère (⤒ dans le tableau = la reposer sur la ligne). Cotes des menuiseries arrondies au dixième (1,35 → 1,40 ; 1,34 → 1,30), comme les blocs de la bibliothèque. Champ en tête du tableau des menuiseries ; 0 = pas de ligne'],
-      ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux (le TOIT NE BOUGE PAS : seule l’épaisseur d’ITE s’ajoute sur les murs, pour voir si elle dépasse du débord), vues de face, repères, couleurs du plan (bleu ITE, vert D3). Pastille de couleur = teinte de l’enduit (celle du dossier QLYGO, modifiable). Bouton « Cotes » : largeur, profondeur, égout, faîtage (comme le 2D, ITE comprise après travaux) et sur chaque face l’épaisseur d’ITE + le DÉBORD RESTANT sous le toit (orange = moins de 5 cm ; ⚠ si l’ITE dépasse le toit) ; on ne voit que les cotes des faces tournées vers soi. Clic sur une menuiserie = entourée sur le plan.'],
+      ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux (le TOIT NE BOUGE PAS, ni les menuiseries, ni le soubassement : SEULE l’épaisseur d’ITE / de D3 s’ajoute, là où il y a un trait bleu / vert sur le plan, à partir du rail de départ — un soubassement non isolé se retrouve en retrait sous l’ITE ; si le débord du toit ne couvre plus l’isolant (moins de 5 cm), une COUVERTINE est posée sur l’ITE à hauteur de la gouttière), vues de face, repères, couleurs du plan (bleu ITE, vert D3). Pastille de couleur = teinte de l’enduit (celle du dossier QLYGO, modifiable). Bouton « Cotes » : largeur, profondeur, égout, faîtage (comme le 2D, ITE comprise après travaux) et sur chaque face l’épaisseur d’ITE + le DÉBORD RESTANT sous le toit (orange = moins de 5 cm ; ⚠ si l’ITE dépasse le toit) ; on ne voit que les cotes des faces tournées vers soi. Clic sur une menuiserie = entourée sur le plan.'],
+      ['Toit 1 pan (monopente)', 'Création de plans › Maison : en « 1 pan », les hauteurs deviennent « Égout avant » et « Égout arrière » (ou pignon gauche / droit selon le sens de la pente), INDÉPENDANTES : la pente descend toute seule vers le côté le plus bas (ex. avant 4,14 / arrière 3,65 → bas à l’arrière) — sur les 4 vues et en 3D. Les égouts de chaque face lus dans le repérage travaux sont repris au passage en 1 pan.'],
       ['＋ Extension collée à GAUCHE / à DROITE (Création de plans)', 'Sur n’importe quelle face : crée un VOLUME (garage en appentis par défaut) collé du côté choisi, vu de cette face. Il apparaît sur TOUTES les vues : de face sur le pignon où il est collé, en miroir derrière, en 3D et sur le plan masse. Une ancienne extension dessinée sur une seule face : bouton « → en faire un volume ».'],
       ['Placer ⇤ · ⇔ · ⇥ (carte d’un volume)', 'Côté face avant / centré / côté face arrière (volume collé sur un pignon) ou côté pignon G / centré / côté pignon D (volume devant ou derrière). Le placement suit la maison si elle change de taille ; taper une distance à la main le libère pour ajuster au mètre près.'],
       ['Débord de toit d’un volume', 'Chaque volume a SON débord (indépendant de celui de la maison). Un appentis (toit 1 pan) collé descend en s’éloignant de la maison.'],
@@ -6772,7 +6773,7 @@
   // Volumes de la maison (mm) : corps principal (Maison) + annexes (page « Volumes » ou lecture du plan masse).
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
-    const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true }];
+    const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true, low1: M.toit === '1pan' && PUI.low1 ? PUI.low1(M) : null }];   // monopente : côté BAS choisi (égouts avant / arrière différents)
     ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M); const he = Math.max(500, k(a.he || M.He)); out.push({ sousToit: !!a.sousToit, x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai, D: a.D != null && a.D !== '' && isFinite(+a.D) ? Math.max(0, k(a.D)) : null, low1: a.toit === '1pan' ? ({ g: 'pignon-g', d: 'pignon-d', av: 'avant', ar: 'arriere' })[a.attach] || null : null });
       const b = out[out.length - 1]; if (b.low1) b.ridge = b.low1.indexOf('pignon') === 0 ? 'y' : 'x'; });   // appentis collé : la pente DESCEND en s'éloignant de la maison
     return out;
@@ -7537,6 +7538,10 @@
     const hfC = Object.keys(per).map(k2 => per[k2].hf).filter(Boolean).concat(['pignon-g', 'pignon-d'].map(k2 => per[k2] && per[k2].vmax).filter(v => v && heC.length && v > Math.min(...heC) + 40));
     if (hfC.length) out.maison.Hf = Math.max(...hfC) / 100;
     else if (out.maison.He) { const P0 = (Pw || 800) / 100; out.maison.Hf = Math.round((out.maison.He + 0.2 + 0.3 * P0 / 2) * 100) / 100; notes.push('Hauteur au faîtage estimée (pente ~30 %) : ' + fmt(out.maison.Hf) + ' m — à corriger si besoin'); }
+    {   // égout de CHAQUE côté (monopente : avant et arrière différents -> côté bas de la pente)
+      const eg = {}; PG_VIEWS.forEach(([k2]) => { if (per[k2] && per[k2].he) eg[k2] = per[k2].he / 100; }); if (Object.keys(eg).length) out.maison.egouts = eg;
+      if (eg.avant && eg.arriere && Math.abs(eg.avant - eg.arriere) >= 0.05) notes.push('Égouts différents : face avant ' + fmt(eg.avant) + ' m, face arrière ' + fmt(eg.arriere) + ' m — si c’est un MONOPENTE, choisis Toit « 1 pan » : la pente descend toute seule vers le côté le plus bas (' + (eg.avant < eg.arriere ? 'face avant' : 'face arrière') + ')');
+    }
     if (Dmax != null) out.maison.D = Dmax / 100;
     if (rail != null) out.maison.rail = rail / 100;
     {   // TEINTE de l'enduit choisie dans le dossier (code + couleur) -> vue 3D
@@ -7588,7 +7593,7 @@
     const r = pgFromReperage(pd); if (!r.nb) { echo('ℹ Dossier ' + currentDossier + ' : repérage travaux vide (aucune façade renseignée).'); return false; }
     const G0 = pgData(), vol = !!(G0.vol && G0.vol.manual);   // volumes réglés à la main (plan masse lu / face avant cliquée) : gardés
     if (vol) { delete r.patch.maison.L; delete r.patch.maison.P; r.notes.unshift('Longueur / profondeur gardées du plan masse (volumes)'); }   // le plan masse fait foi
-    Object.assign(G0.maison, r.patch.maison);
+    Object.assign(G0.maison, r.patch.maison); if (PUI.apply1pan) PUI.apply1pan(G0.maison);   // monopente : égout de chaque côté repris
     Object.keys(r.patch.vues).forEach(vk => { const V = G0.vues[vk] || (G0.vues[vk] = { ite: true, menus: [], ext: [] }); delete V.W; delete V.iteA; delete V.iteB; Object.assign(V, r.patch.vues[vk]); });
     G0.rep = { numero: currentDossier, at: new Date().toISOString(), notes: r.notes, map: r.map };
     if (r.patch.maison.hm == null) G0.maison.hm = pgHmDefault(G0);   // pas de porte : le haut le plus courant des fenêtres
@@ -7699,7 +7704,7 @@
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, teinte: M.teinte || '', teinteNom: M.teinteNom || '', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
   }
   function pg3dPush() { if (pg3dOpen) { try { pg3dSend({ t: 'state', data: pg3dScene() }); } catch (e) { } } }
   function pg3dOnMsg(m) {
@@ -7724,6 +7729,15 @@
       echo('🧊 Vue 3D ouverte dans une fenêtre à côté : clic-glisser = tourner, clic droit (ou Maj) = déplacer, molette = zoom. Elle suit en direct tout ce que tu changes.');
     } catch (e) { echo('⚠ Vue 3D impossible (' + (e && e.message || e) + ').'); }
   }
+  // Fenêtres LIÉES à QlygoCAD (Création de plans détachée, Vue 3D) : fermées quand QlygoCAD se ferme
+  async function pgCloseChildren() {
+    try { pgSend({ t: 'close' }); } catch (e) { } try { pg3dSend({ t: 'close' }); } catch (e) { }
+    try {
+      const T = window.__TAURI__, WW = T && (T.webviewWindow && T.webviewWindow.WebviewWindow || T.window && T.window.WebviewWindow);
+      if (WW && WW.getByLabel) for (const lb of ['qlygocad-plans', 'qlygocad-3d']) { try { const w = await WW.getByLabel(lb); if (w) { try { await w.destroy(); } catch (e) { await w.close(); } } } catch (e) { } }
+    } catch (e) { }
+  }
+  window.addEventListener('pagehide', () => { pgCloseChildren(); });
   // Fenêtre séparée : une VRAIE fenêtre de l'application (Tauri) — sinon (navigateur) une fenêtre classique.
   async function pgDetach() {
     const url = 'engine/plans-window.html';
@@ -8302,6 +8316,7 @@
       // plugin:process|exit datait du mono-fenêtre et, bloqué par le garde anti-sortie
       // du launcher, laissait la croix SANS EFFET (prouvé au banc de test du 12/11).
       const quitApp = async () => {
+        await pgCloseChildren();   // Création de plans (fenêtre séparée) et Vue 3D : liées à QlygoCAD, elles se ferment avec lui
         try { await win.destroy(); return; } catch (e) { }
         try { await win.close(); } catch (_) { }
       };

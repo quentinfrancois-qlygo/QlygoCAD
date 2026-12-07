@@ -84,6 +84,40 @@
     return idx.sort((a, b) => { const A = key(a), B = key(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; });
   }
   function pmLabels(pm) { const o = pmOrder(pm), L = []; o.forEach((i, n) => { L[i] = 'T' + (n + 1); }); return L; }
+  // DISTANCES AUX LIMITES SÉPARATIVES : pour chaque trait de la maison, distance perpendiculaire (vers l'extérieur) jusqu'au bord
+  // de la parcelle du projet (ctx.mine) — la plus courte le long du mur. Par défaut une seule par façade (la plus courte) ;
+  // pm.lim[i] = 1 / 0 = affichée / masquée à la main (clic sur le plan ①). off(i) = épaisseur ajoutée devant le mur (mm, après travaux).
+  const pmInP = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1e-9) + a[0])) c = !c; } return c; };
+  function pmLimits(pm, off) {
+    const P = pm.poly, M = ((pm.ctx || {}).mine || []).filter(pl => pl.length > 2); if (!M.length || !P || P.length < 3) return [];
+    const N = pmNorms(P), out = [];
+    P.forEach((a, i) => {
+      const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1000) return; const n = N[i], o = off ? off(i) || 0 : 0, wx = (b[0] - a[0]) / L, wy = (b[1] - a[1]) / L;
+      let best = null, bestAny = null;
+      for (let k = 0; k <= 10; k++) {
+        const t = 0.04 + 0.92 * k / 10, x = a[0] + (b[0] - a[0]) * t + n[0] * o, y = a[1] + (b[1] - a[1]) * t + n[1] * o;
+        if (!M.some(pl => pmInP(x, y, pl))) continue; let hs = Infinity, ha = Infinity;
+        M.forEach(pl => pl.forEach((c, j) => { const d = pl[(j + 1) % pl.length], ex = d[0] - c[0], ey = d[1] - c[1], den = n[0] * ey - n[1] * ex; if (Math.abs(den) < 1e-9) return;
+          const s2 = ((c[0] - x) * ey - (c[1] - y) * ex) / den, u = ((c[0] - x) * n[1] - (c[1] - y) * n[0]) / den; if (s2 < 1 || u < -1e-6 || u > 1 + 1e-6) return;
+          const qx = x + n[0] * (s2 + 300), qy = y + n[1] * (s2 + 300); if (M.some(pl2 => pl2 !== pl && pmInP(qx, qy, pl2))) return;   // bord commun à 2 parcelles du projet : pas une limite
+          if (s2 < ha) ha = s2;
+          if (Math.abs(wx * ex + wy * ey) / (Math.hypot(ex, ey) || 1) >= 0.64 && s2 < hs) hs = s2; }));   // limite EN FACE du mur (à ±50°), pas un bord latéral pris en coin
+        if (hs < 150000 && (!best || hs < best.d)) best = { i, p: [x, y], q: [x + n[0] * hs, y + n[1] * hs], d: hs };
+        if (ha < 150000 && (!bestAny || ha < bestAny.d)) bestAny = { i, p: [x, y], q: [x + n[0] * ha, y + n[1] * ha], d: ha };
+      }
+      best = best || bestAny;
+      if (!best) {   // mur posé SUR la limite (ou qui la dépasse un peu) : « en limite séparative »
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let dm = Infinity;
+        M.forEach(pl => pl.forEach((c, j) => { const d = pl[(j + 1) % pl.length], ex = d[0] - c[0], ey = d[1] - c[1], l2 = ex * ex + ey * ey || 1, u = Math.max(0, Math.min(1, ((mx - c[0]) * ex + (my - c[1]) * ey) / l2));
+          dm = Math.min(dm, Math.hypot(mx - c[0] - ex * u, my - c[1] - ey * u)); }));
+        if (dm < 600) best = { i, p: [mx, my], q: [mx, my], d: 0, edge: true };
+      }
+      if (best) out.push(best);
+    });
+    const grp = {}; out.forEach(r => { if (r.edge) return; const f = (pm.edges[r.i] || {}).fac || ('#' + r.i); if (!grp[f] || r.d < grp[f].d) grp[f] = r; });
+    out.forEach(r => { const u = pm.lim && pm.lim[r.i]; r.on = u === 1 ? true : u === 0 ? false : r.edge || Object.values(grp).includes(r); });
+    return out;
+  }
   const pmBad = (pm, i) => pm.edges[i].cote > 0 && Math.abs(pmLen(pm.poly, i) - pm.edges[i].cote * 1000) > 15;   // cote tapée mais modifiée depuis par une autre
   // ---- géométrie commune (m) : volumes vus de chaque façade + correspondance avec une cote du repérage ----
   function boxesOf(M, A) { return [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, main: true, nom: 'Maison' }].concat((A || []).filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)) }))); }
@@ -181,10 +215,11 @@
   // Le VRAI plan masse (cadastre, nord en haut) : parcelles, parcelle du projet (rouge), voisins (gris), maison corrigée
   // (jaune) avec ses traits colorés par finition (ITE bleu, D3 vert, rien gris) ; clic sur un trait = le régler.
   const PM_COL = { ite: '#2F80ED', d3: '#22c55e', non: '#aeb4c2' };
+  let pmZoom = false;   // false = toute la parcelle du projet, true = zoom sur la maison
   function pmSvg(pm, sel, ro) {
-    const P = pm.poly, C = pm.ctx || {}, mine = (C.mine || []).filter(p => p.length > 2);
-    const bx = P.concat(...mine.filter(pl => { let cx = 0, cy = 0; pl.forEach(q => { cx += q[0]; cy += q[1]; }); cx /= pl.length; cy /= pl.length; const h = P[0]; return Math.hypot(cx - h[0], cy - h[1]) < 60000; }));
-    let X0 = Math.min(...bx.map(q => q[0])) - 5000, X1 = Math.max(...bx.map(q => q[0])) + 5000, Y0 = Math.min(...bx.map(q => q[1])) - 5000, Y1 = Math.max(...bx.map(q => q[1])) + 5000;
+    const P = pm.poly, C = pm.ctx || {}, mine = (C.mine || []).filter(p => p.length > 2), LIM = pmLimits(pm);
+    const bx = pmZoom || !mine.length ? P : P.concat(...mine), mg = pmZoom || !mine.length ? 5000 : 3000;   // toute la parcelle (défaut) ou zoom sur la maison
+    let X0 = Math.min(...bx.map(q => q[0])) - mg, X1 = Math.max(...bx.map(q => q[0])) + mg, Y0 = Math.min(...bx.map(q => q[1])) - mg, Y1 = Math.max(...bx.map(q => q[1])) + mg;
     const W = 760, H = 540, sc = Math.min(W / (X1 - X0), H / (Y1 - Y0)), ox = (W - (X1 - X0) * sc) / 2, oy = (H - (Y1 - Y0) * sc) / 2;
     const X = x => +(ox + (x - X0) * sc).toFixed(1), Y = y => +(oy + (Y1 - y) * sc).toFixed(1), pts = pl => pl.map(q => X(q[0]) + ',' + Y(q[1])).join(' ');
     const vis = pl => pl.some(q => q[0] > X0 - 20000 && q[0] < X1 + 20000 && q[1] > Y0 - 20000 && q[1] < Y1 + 20000);
@@ -192,7 +227,7 @@
     let s = '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#10141d"/>';
     (C.par || []).filter(vis).forEach(pl => { s += '<polygon points="' + pts(pl) + '" fill="none" stroke="#4a5263" stroke-width=".8"/>'; });
     (C.bat || []).forEach((pl, i) => { if (!vis(pl)) return; s += '<polygon' + (ro || !pm.batRaw ? '' : ' class="pm-bat" data-pb="' + i + '"') + ' points="' + pts(pl) + '" fill="#363d4d" stroke="#5d6679" stroke-width=".8">' + (ro || !pm.batRaw ? '' : '<title>Ce n’est pas la bonne maison ? Clic ici (2 fois) = c’est CE bâtiment la maison</title>') + '</polygon>'; });
-    mine.filter(vis).forEach(pl => { s += '<polygon points="' + pts(pl) + '" fill="rgba(229,72,77,.06)" stroke="#e5484d" stroke-width="1.6"/>'; });
+    mine.filter(vis).forEach(pl => { s += '<polygon points="' + pts(pl) + '" fill="rgba(229,72,77,.07)" stroke="#e5484d" stroke-width="2.6" stroke-linejoin="round"><title>Parcelle du projet — limites séparatives</title></polygon>'; });
     const moved = pm.base && pm.base.some((q, i) => P[i] && Math.hypot(q[0] - P[i][0], q[1] - P[i][1]) > 20);
     if (moved) s += '<polygon points="' + pts(pm.base) + '" fill="none" stroke="#ffcc33" stroke-width="1" stroke-dasharray="4 3" opacity=".55"><title>contour d’origine du cadastre</title></polygon>';
     s += '<polygon points="' + pts(P) + '" fill="rgba(255,204,51,.42)" stroke="none"/>';
@@ -206,11 +241,25 @@
       lab += '<g class="pm-lab"' + (ro ? '' : ' data-pe="' + i + '"') + '><text x="' + mx + '" y="' + (my - 1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (on ? '#EDA020' : bad ? '#ff8a8a' : e.cote > 0 ? '#ffffff' : '#ffd866') + '">' + TL[i] + ' · ' + f(L) + (e.cote > 0 && !bad ? ' ✓' : '') + (pm.ref === i ? ' 📏' : '') + '</text>' +
         (e.fac ? '<text x="' + mx + '" y="' + (my + 11) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + col + '">' + PM_ABR[e.fac] + (e.fin !== 'non' ? ' · ' + (e.fin === 'ite' ? 'ITE' : 'D3') : '') + '</text>' : '<text x="' + mx + '" y="' + (my + 11) + '" text-anchor="middle" font-size="9.5" fill="#ff8a8a">façade ?</text>') + '</g>';
     });
+    // distances aux limites séparatives (rouge pointillé) ; sur le ① : clic = afficher / masquer
+    let lim = '';
+    LIM.forEach(r => { if (!r.on && ro) return; const x1 = X(r.p[0]), y1 = Y(r.p[1]), x2 = X(r.q[0]), y2 = Y(r.q[1]), l = Math.hypot(x2 - x1, y2 - y1);
+      if (r.edge) { const nx = N[r.i][0], ny = -N[r.i][1], tx = x1 - nx * 13, ty = y1 - ny * 13, A = P[r.i], B = P[(r.i + 1) % P.length]; let an = Math.atan2(Y(B[1]) - Y(A[1]), X(B[0]) - X(A[0])) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180;   // DANS la maison, le long du mur (le T… reste dehors)
+        lim += '<g class="pm-lim' + (r.on ? '' : ' off') + '"' + (ro ? '' : ' data-pl="' + r.i + '"') + '><text transform="rotate(' + an.toFixed(1) + ' ' + tx + ' ' + ty + ')" x="' + tx + '" y="' + (ty + 3.5) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ff8a8a" stroke="#10141d" stroke-width="2.6" paint-order="stroke" opacity="' + (r.on ? 1 : 0.4) + '">en limite</text><title>' + TL[r.i] + ' est posé sur la limite séparative' + (ro ? '' : r.on ? ' — clic = masquer' : ' — clic = afficher') + '</title></g>'; return; }
+      if (l < 2) return;
+      const ux = (x2 - x1) / l, uy = (y2 - y1) / l, tk = (x, y) => '<line x1="' + (x - uy * 5) + '" y1="' + (y + ux * 5) + '" x2="' + (x + uy * 5) + '" y2="' + (y - ux * 5) + '" stroke="#ff6b6b" stroke-width="1.4"/>';
+      const tt = '<title>' + TL[r.i] + ' → limite séparative : ' + f(r.d / 1000) + ' m' + (ro ? '' : r.on ? ' — clic = la masquer' : ' — clic = l’afficher') + '</title>';
+      if (!r.on) { lim += '<g class="pm-lim off" data-pl="' + r.i + '"><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#ff6b6b" stroke-width="1" stroke-dasharray="2 4" opacity=".45"/><line class="pm-limh" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>' + tt + '</g>'; return; }
+      const mx = (x1 + x2) / 2 - uy * 9, my = (y1 + y2) / 2 + ux * 9, ang = Math.atan2(uy, ux) * 180 / Math.PI, a2 = ang > 90 || ang < -90 ? ang + 180 : ang;
+      lim += '<g class="pm-lim"' + (ro ? '' : ' data-pl="' + r.i + '"') + '><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#ff6b6b" stroke-width="1.4" stroke-dasharray="5 3"/>' + tk(x1, y1) + tk(x2, y2) +
+        (ro ? '' : '<line class="pm-limh" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>') +
+        '<text transform="rotate(' + a2.toFixed(1) + ' ' + mx + ' ' + my + ')" x="' + mx + '" y="' + (my + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#ff8a8a" stroke="#10141d" stroke-width="3" paint-order="stroke">' + f(r.d / 1000) + ' m</text>' + tt + '</g>'; });
     // nord + échelle graphique (5 m)
     const z = 5000 * sc;
-    s += lab + '<g transform="translate(' + (W - 34) + ',40)"><circle r="17" fill="none" stroke="#8892B0"/><path d="M0,-15 L6,6 L0,2 L-6,6 Z" fill="#EDA020"/><text y="-21" text-anchor="middle" font-size="11" font-weight="700" fill="#F0F0F0">N</text></g>' +
+    s += lim + lab + '<g transform="translate(' + (W - 34) + ',40)"><circle r="17" fill="none" stroke="#8892B0"/><path d="M0,-15 L6,6 L0,2 L-6,6 Z" fill="#EDA020"/><text y="-21" text-anchor="middle" font-size="11" font-weight="700" fill="#F0F0F0">N</text></g>' +
       '<g transform="translate(16,' + (H - 16) + ')"><rect width="' + z + '" height="5" fill="#F0F0F0"/><rect width="' + z / 2 + '" height="5" fill="#10141d" stroke="#F0F0F0" stroke-width=".8"/><text x="0" y="-5" font-size="10" fill="#8892B0">0</text><text x="' + z + '" y="-5" text-anchor="middle" font-size="10" fill="#8892B0">5 m</text></g>';
-    return '<svg class="pm-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + s + '</svg>';
+    return '<div class="pm-svgw"><svg class="pm-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + s + '</svg>' +
+      (mine.length ? '<button data-a="pmZoom" class="pm-zoom" title="' + (pmZoom ? 'Voir toute la parcelle du projet (limites séparatives en rouge)' : 'Zoomer sur la maison') + '">' + (pmZoom ? '🗺 Toute la parcelle' : '🔍 Zoom maison') + '</button>' : '') + '</div>';
   }
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const row = (type, x) => Object.assign({ type, x: x == null ? '' : x, vol: 'vierge', volA: 'vierge' }, FAC_MDEF[type]);
@@ -349,7 +398,7 @@
       const rawMax = Math.max(...P.map((q, i) => pm.raw ? pm.raw[i] : pmLen(pm.base, i))) / 1000, weird = rawMax > 45 || P.length < 3;
       const nof = ORD.filter(i => !E[i].fac), nCot = E.filter(e => e.cote > 0).length, hasAv = E.some(e => e.fac === 'avant');
       return '<section class="pg-s pg-c-masse pm-sec"><h3>① Plan masse <small>le cadastre récupéré à l’ouverture du dossier · nord en haut · c’est CE plan (corrigé) qui part en DP2</small></h3>' +
-        '<div class="pm-grid"><div class="pm-map">' + pmSvg(pm, pmSel) + '<div class="pm-leg"><span><i style="background:#ffcc33"></i>maison (copie corrigée)</span><span><i style="border:1.5px solid #e5484d"></i>parcelle du projet</span><span><i style="background:#363d4d"></i>voisins</span><span><i style="background:' + PM_COL.ite + '"></i>ITE</span><span><i style="background:' + PM_COL.d3 + '"></i>enduit D3</span><span><i style="background:' + PM_COL.non + '"></i>rien</span><span><i style="border:1px dashed #ffcc33"></i>contour d’origine</span></div></div>' +
+        '<div class="pm-grid"><div class="pm-map">' + pmSvg(pm, pmSel) + '<div class="pm-leg"><span><i style="background:#ffcc33"></i>maison (copie corrigée)</span><span><i style="border:2px solid #e5484d"></i>parcelle du projet (limites séparatives)</span><span><i style="border-top:2px dashed #ff6b6b;height:0;margin-top:5px"></i>distance aux limites (clic = afficher / masquer)</span><span><i style="background:#363d4d"></i>voisins</span><span><i style="background:' + PM_COL.ite + '"></i>ITE</span><span><i style="background:' + PM_COL.d3 + '"></i>enduit D3</span><span><i style="background:' + PM_COL.non + '"></i>rien</span><span><i style="border:1px dashed #ffcc33"></i>contour d’origine</span></div></div>' +
         '<div class="pm-side">' + (weird ? '<div class="pg-note pm-warn">⚠ Le bâtiment repris du cadastre a l’air faux (un trait de ' + fm(rawMax) + ' m). <b>Clique la vraie maison</b> sur le plan (bâtiment gris, 2 clics) ou <b>recharge le cadastre</b> (bouton en bas).</div>' : '') + '<div class="pg-note pm-how"><b>1. Échelle</b> : clique le trait le plus long et tape sa vraie longueur → <b>tout le plan</b> (maison, parcelle, voisins) est remis à l’échelle, sans déformer la maison (📏). <b>2.</b> Ajuste ensuite les autres traits si besoin (ils s’allongent dans leur sens). <b>3.</b> Pour chaque trait, choisis sa <b>façade</b> (T1 = face avant, T2 = arrière, T3 = pignon gauche, T4 = pignon droit ; T5, T6… = décrochés) et sa <b>finition</b>. <i>Mauvais bâtiment ?</i> clique le bon (gris) sur le plan, 2 fois.</div>' +
         '<div class="pg-fields pm-eps"><label class="pg-f"><span>Épaisseur de l’ITE</span><div><input type="number" step="0.5" min="0" data-pme="ite" value="' + cm(M.ite) + '"><em>cm</em></div></label><label class="pg-f"><span>Épaisseur enduit D3</span><div><input type="number" step="0.5" min="0" data-pme="d3" value="' + cm(M.d3) + '"><em>cm</em></div></label></div>' +
         '<table class="pg-tab pm-tab"><thead><tr><th>Trait</th><th title="longueur lue sur le cadastre">Cadastre</th><th>Vraie longueur (m)</th><th></th><th>Façade</th><th>Finition</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -433,6 +482,9 @@
       q('.pm-sec [data-pb]').forEach(el => el.addEventListener('click', () => {
         if (!el.classList.contains('arm')) { q('.pm-bat.arm').forEach(x => x.classList.remove('arm')); el.classList.add('arm'); setTimeout(() => el.isConnected && el.classList.remove('arm'), 4000); return; }
         pmSel = -1; bridge.pmHouse && bridge.pmHouse(+el.dataset.pb); }));
+      q('.pm-sec [data-pl]').forEach(el => el.addEventListener('click', () => { const i = +el.dataset.pl, r = pmLimits(pm).find(x => x.i === i); if (!r) return;
+        pm.lim = pm.lim || {}; pm.lim[i] = r.on ? 0 : 1; pmChg(); }));
+      on('[data-a="pmZoom"]', () => { pmZoom = !pmZoom; render(host, bridge); });
       on('[data-a="pmOk"]', () => { if (!pm.edges.some(e => e.fac === 'avant')) { const n = host.querySelector('.pm-sum'); if (n) { n.classList.add('pm-flash'); setTimeout(() => n.classList.remove('pm-flash'), 1200); } return; } pmNext = true; bridge.pmValidate && bridge.pmValidate(); });
     }
     on('[data-a="rep"]', el => {   // 2 clics si la page contient déjà des données (pas de boîte native : bloquée dans l'application)
@@ -512,5 +564,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmLen, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
+  root.QCAD_PLANS_UI = { hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmLen, pmLimits, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
 })(typeof window !== 'undefined' ? window : globalThis);

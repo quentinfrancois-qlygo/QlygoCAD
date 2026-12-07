@@ -192,3 +192,12 @@ body.pg-standalone .pg-head{cursor:default}
 .pm-svg .pm-bat:hover{fill:#4b5570;stroke:#EDA020;stroke-width:1.4}
 .pm-svg .pm-bat.arm{fill:rgba(237,160,32,.55);stroke:#EDA020;stroke-width:2}
 .pm-warn{border:1px solid #e5484d;background:rgba(229,72,77,.12);color:#ffb3b3;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+/* v1.1.151 : toute la parcelle du projet + distances aux limites séparatives */
+.pm-svgw{position:relative}
+.pm-zoom{position:absolute;top:8px;left:8px;padding:4px 9px;font-size:12px;border-radius:6px;border:1px solid var(--border,#2A3348);background:rgba(22,27,39,.9);color:#F0F0F0;cursor:pointer}
+.pm-zoom:hover{border-color:#EDA020}
+.pm-svg .pm-lim .pm-limh{stroke:transparent;stroke-width:12}
+.pm-svg .pm-lim[data-pl]{cursor:pointer}
+.pm-svg .pm-lim[data-pl]:hover line{stroke:#EDA020}
+.pm-svg .pm-lim.off:hover line{opacity:1}
+.pg-skw .pm-svgw{width:100%}

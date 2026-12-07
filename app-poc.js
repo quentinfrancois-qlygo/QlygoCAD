@@ -1988,9 +1988,10 @@
       ['LIGNE · L', 'Ligne (Échap = finir la chaîne)'], ['POLYLIGNE · PL', 'Polyligne (Échap / Entrée = valider)'],
       ['RECTANGLE · REC', 'Rectangle'], ['CERCLE · C', 'Cercle'], ['ARC · A', 'Arc 3 points'], ['POLYGONE · POL', 'Polygone (nombre de côtés dans le ruban)'],
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
-      ['🏗 Création de plans · PLANS', 'Page entière (détachable sur un 2e écran, molette pour défiler). En haut : onglets Face avant / Face arrière / Pignon gauche / Pignon droit — une seule vue à la fois sur toute la page. Sections : Maison (commun aux 4 vues), Volumes (plan masse), Extensions propres à la vue, Menuiseries (tableau large : type, largeur, hauteur, vantaux, allège, position, volets), Isolation. Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » : rangée AVANT et rangée APRÈS (ITE en bleu). Traits noirs, tous en 0,01 mm. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
+      ['🏗 Création de plans · PLANS', 'Page entière (détachable sur un 2e écran, molette pour défiler). 4 ÉTAPES en haut : ① Plan masse (commun) → ② Maison & toiture → ③ Menuiseries → ④ Isolation & finitions ; aux étapes 2 à 4, onglets Face avant / Face arrière / Pignon gauche / Pignon droit — une seule vue à la fois. Les étapes 2 à 4 (🔒) s’ouvrent quand le plan masse est validé (un dossier déjà dessiné garde l’accès direct ; sans cadastre, on arrive sur ② et « Continuer sans plan masse » au ①). Le dossier repris du repérage = petite pastille 📥 en haut (survol = ses remarques). Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » : rangée AVANT et rangée APRÈS (ITE en bleu). Traits noirs, tous en 0,01 mm. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
       ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; menuiseries et ITE restent propres à chaque vue (ex. ITE sur le pignon gauche mais pas sur le droit). Re-clic = annuler'],
-      ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » s’affiche en haut de la page. Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé » ; une zone D3 (verte) passe le volume qui la porte en enduit simple D3. UNITÉS : chaque valeur est lue en cm, m ou mm selon ce qui est plausible (« 2,30 », « 230 », « 2300 mm », « 2m30 » = 2,30 m ; une largeur de menuiserie 10× ou 100× différente de son contour sur la photo est corrigée) — chaque correction est listée « à vérifier »'],
+      ['① Plan masse (Création de plans)', 'Le VRAI cadastre récupéré à l’ouverture du dossier (nord en haut) : parcelle du projet en rouge, voisins en gris, et une COPIE de la maison jaune (le cadastre de la zone cadastre n’est jamais touché). Clic sur un trait (sur le plan ou sur « T1, T2… » dans le tableau) = il passe en orange et sa case « Vraie longueur » s’ouvre : tape la longueur mesurée + Entrée. La 1re cote met TOUT le plan à l’échelle ; les suivantes n’allongent que dans le sens du trait (angles droits gardés) — une cote déjà tapée qui bouge s’affiche ⚠ en rouge. Survol d’une ligne du tableau = trait surligné. Pour chaque trait : sa FAÇADE (plusieurs traits pour une même façade = décrochés ; choisir « Face avant » sur un trait réoriente tous les traits non réglés à la main) et sa FINITION (ITE bleu / enduit D3 vert / rien) + épaisseur en cm, reprises de la fiche prépa. Résumé par façade sous le tableau. « ✔ Plan masse validé → les façades » : refait la maison et les volumes, la finition de chaque façade (volume par volume) et les épaisseurs, ouvre les étapes 2 à 4, et POSE ce plan masse dans chaque cadre du tableau « DPC02 - MASSE » de l’Objet (calque CADRES : rangée du haut = AVANT, du bas = APRÈS avec l’ITE en bleu et le D3 en vert autour de la maison) — recliquer remplace la pose précédente. « ↺ Repartir du cadastre » (2 clics) = contour d’origine'],
+      ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » = pastille 📥 en haut de la page (survol pour le lire). Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé » ; une zone D3 (verte) passe le volume qui la porte en enduit simple D3. UNITÉS : chaque valeur est lue en cm, m ou mm selon ce qui est plausible (« 2,30 », « 230 », « 2300 mm », « 2m30 » = 2,30 m ; une largeur de menuiserie 10× ou 100× différente de son contour sur la photo est corrigée) — chaque correction est listée « à vérifier »'],
       ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
       ['🧱 Volumes — plan masse (Création de plans)', 'La maison telle qu’elle est sur le plan masse : la Maison (longueur le long de la face avant × profondeur, faîtage parallèle ou perpendiculaire) + ce qui y est collé (garage, véranda, aile…) : « Collé au côté gauche / droit » (+ de combien il dépasse DEVANT la face avant), « devant » / « derrière » (+ distance depuis le bord gauche de la maison) ou position libre X / Y ; largeur, profondeur, hauteurs, toit, « isolé (ITE) », « toit de la maison prolongé au-dessus » (le toit continue au-dessus du garage jusqu’à son faîtage, son pignon reste devant). Les 4 vues sont dessinées à partir d’eux (un volume devant cache ce qui est derrière). Croquis vu de dessus pour vérifier'],
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
@@ -2009,7 +2010,7 @@
       ['Ctrl+C / Ctrl+V sur une menuiserie (mode création de plans)', 'Clic sur une menuiserie du plan, Ctrl+C, Ctrl+V : elle suit la souris, clic sur une façade (avant ou après, n’importe quelle vue) = une NOUVELLE ligne (M5, M6…) dans le tableau des menuiseries, même type, taille, vantaux et volets, posée à cet endroit. La HAUTEUR est bloquée (même hauteur que l’original) : seul le côté gauche / droite suit la souris. Échap = annuler'],
       ['Suppr (ou Ctrl+X) sur une menuiserie (mode création de plans)', 'Supprime la menuiserie du plan ET sa ligne dans le tableau des menuiseries (rangée avant et après)'],
       ['Survol d’une ligne du tableau des menuiseries', 'La menuiserie est entourée en orange sur le plan (rangée avant ET après) ; à l’inverse, la souris sur une menuiserie du plan surligne sa ligne dans le tableau'],
-      ['Page Création de plans — code couleur', 'En haut : 🏠 Maison (violet : dimensions · hauteurs · toiture) à gauche et 📐 Plan masse (jaune, vu de dessus, cotes de chaque côté, chaîne des décrochements + total, mises à jour pendant la frappe ; seulement les faces avec ITE / enduit, toutes si aucune) à droite ; 🧱 Volumes accolés (jaune, s’il y en a, avec leur nature : garage, véranda, perron…) ; 🪟 Menuiseries (orange, avec la vignette de chaque menuiserie) ; ➕ Extensions (gris) ; 🟦 Isolation ITE (bleu) ; 🟩 Enduit simple D3 (vert)'],
+      ['Page Création de plans — code couleur', '① Plan masse : le cadastre réel + tableau des traits (jaune). ② Maison & toiture : 🏠 Maison (violet : dimensions · hauteurs · toiture) à gauche et 📐 Volumes de la maison (jaune, vu de dessus, cotes de chaque côté, chaîne des décrochements + total, mises à jour pendant la frappe ; seulement les faces avec ITE / enduit, toutes si aucune) à droite ; 🧱 Volumes accolés (jaune, s’il y en a, avec leur nature : garage, véranda, perron…) ; ➕ Extensions (gris). ③ 🪟 Menuiseries (orange, avec la vignette de chaque menuiserie). ④ 🟦 Isolation ITE (bleu) ; 🟩 Enduit simple D3 (vert)'],
       ['Vantaux (tableau des menuiseries)', 'Fenêtre / porte-fenêtre : auto (le plus proche en taille) ou 1, 2, 3, 4 vantaux — la bibliothèque prend la menuiserie de ce nombre de vantaux la plus proche en taille. Porte de garage : à ajouter soi-même (« ＋ Porte de garage »), posée sur le garage à sa position'],
       ['Soubassement (Création de plans)', 'Hauteur AJOUTÉE SOUS la maison (sous-sol, garage…) : égout et faîtage restent mesurés depuis le niveau 0 ; allège négative = menuiserie dans le soubassement (ex. porte de garage à −2 m)'],
       ['Extension accolée / aile en L', 'Accolée : sur le côté, derrière le débord de la maison (partie cachée supprimée) ; toit en tuiles hachuré, 2 pans pignon visible, appentis ou plat. Aile en L : devant la vue (on voit son pignon ou sa façade), elle cache la maison derrière elle'],
@@ -7159,6 +7160,138 @@
     if (G0.rep && G0.rep.map) { pgRepMap(G0); pgSplitHeights(G0); }
     return msg;
   }
+  // ======================= ÉTAPE 1 · PLAN MASSE (copie corrigée du cadastre -> façades + DP2) =======================
+  // G0.pm : copie de la maison jaune du cadastre (mm, repère du dessin, nord en haut). Le cadastre de la zone n'est jamais
+  // modifié. Le panneau règle les vraies longueurs / façades / finitions trait par trait ; « ✔ validé » refait les volumes,
+  // les finitions de chaque façade, puis pose ce plan masse dans le tableau « DPC02 - MASSE » (cases avant + après).
+  function pmSimplify(pl) {   // points en trop du cadastre : traits < 15 cm ou alignés (< 2°) retirés
+    let q = pl.map(p => ({ x: p.x, y: p.y }));
+    for (let pass = 0; pass < 300 && q.length > 3; pass++) {
+      let k = -1;
+      for (let i = 0; i < q.length && k < 0; i++) { const a = q[(i - 1 + q.length) % q.length], b = q[i], c = q[(i + 1) % q.length], l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+        if (l1 < 150 || l2 < 150 || Math.abs((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)) / (l1 * l2) < 0.035) k = i; }
+      if (k < 0) break; q.splice(k, 1);
+    }
+    return q;
+  }
+  function pmCtxFrom(house) {   // parcelles, parcelle du projet et autres bâtiments autour de la maison (mm), pour le dessin du panneau
+    let cx = 0, cy = 0; house.forEach(q => { cx += q.x; cy += q.y; }); cx /= house.length; cy /= house.length;
+    const A0 = Math.abs(G.polyArea(house)), R = 90000, ctx = { par: [], mine: [], bat: [] }, seen = {};
+    scene.entities.forEach(e => {
+      if (e.type === 'hatch' || !e.points || e.points.length < 3 || e.pm2) return; const l = layerById(e.layer); if (!l) return;
+      const k = l.name === 'CADASTRE PROJET - parcelle' ? 'mine' : l.name === 'CADASTRE - parcelles' ? 'par' : (l.name === 'CADASTRE - bâtiments' || l.name === 'CADASTRE PROJET - bâtiments') ? 'bat' : null; if (!k) return;
+      let ex = 0, ey = 0; e.points.forEach(q => { ex += q.x; ey += q.y; }); ex /= e.points.length; ey /= e.points.length; if (Math.abs(ex - cx) > R || Math.abs(ey - cy) > R) return;
+      if (k === 'bat' && Math.hypot(ex - cx, ey - cy) < 1500 && Math.abs(Math.abs(G.polyArea(e.points)) / A0 - 1) < 0.08) return;   // la maison elle-même
+      const sig = k + Math.round(ex / 50) + '|' + Math.round(ey / 50); if (seen[sig]) return; seen[sig] = 1;
+      ctx[k].push(e.points.map(q => [Math.round(q.x), Math.round(q.y)]));
+    });
+    return ctx;
+  }
+  function pmInit(force) {
+    const G0 = pgData(); if (G0.pm && !force) return false;
+    const c = pmCadastrePolys(); if (!c.length) return false;
+    const map = G0.rep && G0.rep.map, pl = pmSimplify(pmPickHouse(c, map)); if (pl.length < 3) return false;
+    const poly = pl.map(q => [Math.round(q.x), Math.round(q.y)]);
+    const pm = { v: 1, base: poly.map(p => p.slice()), poly, edges: poly.map(() => ({ fac: '', facAuto: true, fin: 'non', finAuto: true, ep: 0, cote: null })), ctx: pmCtxFrom(pl), ok: false, at: Date.now() };
+    // face avant : celle qui colle aux cotes du repérage (pmBest) ; sinon le trait le plus long (à vérifier)
+    const N = PUI.pmNorms(poly), len = i => PUI.pmLen(poly, i); let front = -1, sure = false;
+    const b = map ? pmBest([pl], map) : null;
+    if (b && b.ed && b.ed.n) { let bl = 0; poly.forEach((p, i) => { if (N[i][0] * b.ed.n.x + N[i][1] * b.ed.n.y > 0.9 && len(i) > bl) { bl = len(i); front = i; } }); sure = !!b.sure; }
+    if (front < 0) { let bl = 0; poly.forEach((p, i) => { if (len(i) > bl) { bl = len(i); front = i; } }); }
+    PUI.pmAutoFac(pm, front); PUI.pmAutoFin(G0, pm); pm.sure = sure;
+    G0.pm = pm; dirtySinceSave = true; return true;
+  }
+  async function pmReset() { pushHistory(); delete pgData().pm; pmInit(true); pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); echo('↺ Plan masse : reparti du cadastre d’origine.'); }
+  // finitions de chaque façade, VOLUME par volume (le trait tombe sur le bord de quel volume ?) + épaisseurs
+  function pmFinToViews(G0) {
+    const pm = G0.pm, M = G0.maison, A = (G0.vol && G0.vol.annexes) || [], lp = G0.vol && G0.vol.poly && G0.vol.poly[0]; if (!pm || !lp || lp.length !== pm.poly.length) return;
+    const boxes = [{ key: 'm', x: 0, y: 0, w: +M.L, d: +M.P }].concat(A.map((a, i) => ({ key: 'a' + i, x: +a.x, y: +a.y, w: +a.w, d: +a.d })));
+    const dist = (p, b) => { const dx = Math.max(b.x - p[0], 0, p[0] - b.x - b.w), dy = Math.max(b.y - p[1], 0, p[1] - b.y - b.d); return dx || dy ? Math.hypot(dx, dy) : Math.min(p[0] - b.x, b.x + b.w - p[0], p[1] - b.y, b.y + b.d - p[1]); };
+    PG_VIEWS.forEach(([vk]) => {
+      const V = G0.vues[vk], es = pm.edges.map((e, i) => [e, i]).filter(([e]) => e.fac === vk); if (!V || !es.length) return;
+      const per = {}; es.forEach(([e, i]) => { const a = lp[i], b = lp[(i + 1) % lp.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let best = null, bd = 0.6; boxes.forEach(bx => { const d = dist(m, bx); if (d < bd) { bd = d; best = bx; } }); if (best) (per[best.key] = per[best.key] || []).push(e.fin); });
+      V.fin = V.fin || {}; Object.keys(per).forEach(k => { const L = per[k]; V.fin[k] = L.includes('ite') ? 'ite' : L.includes('d3') ? 'd3' : 'non'; });
+      V.finRep = (V.finRep || []).filter(k => !per[k]); V.ite = es.some(([e]) => e.fin === 'ite');
+    });
+    const mx = f => Math.max(0, ...pm.edges.filter(e => e.fin === f).map(e => +e.ep || 0));
+    if (mx('ite') > 0) M.ite = Math.round(mx('ite') * 1000) / 1000; if (mx('d3') > 0) M.d3 = Math.round(mx('d3') * 1000) / 1000;
+  }
+  async function pmValidate() {
+    const G0 = pgData(), pm = G0.pm; if (!pm) return false;
+    const P = pm.poly.map(p => ({ x: p[0], y: p[1] })), n = P.length, L = i => Math.hypot(P[(i + 1) % n].x - P[i].x, P[(i + 1) % n].y - P[i].y);
+    const av = pm.edges.map((e, i) => i).filter(i => pm.edges[i].fac === 'avant').sort((a, b) => L(b) - L(a))[0];
+    if (av == null) { echo('⚠ Plan masse : indique au moins un trait « Face avant ».'); return false; }
+    const pk = pmPick([P], { a: P[av], b: P[(av + 1) % n] }, G0.rep && G0.rep.map); if (!pk || !pk.R0) { echo('⚠ Plan masse : impossible de découper ce contour en volumes avec cette face avant.'); return false; }
+    pushHistory();
+    const msg = pmApply(pk.R0, 'plan masse (cadastre corrigé)', { polys: [P], manual: true });
+    pmFinToViews(G0); pm.ok = true; pm.dirty = false; pm.okAt = Date.now();
+    dirtySinceSave = true; await pgGenerate(false);
+    const nb = pm2Place(G0);
+    pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo('✔ Plan masse validé — ' + msg + (nb ? ' · posé dans le tableau « DPC02 - MASSE » (' + nb + ' cases : avant + après).' : ' · ⚠ tableau « DPC02 - MASSE » introuvable dans l’Objet : DP2 non posée.'));
+    return true;
+  }
+  // ---- DP2 : le plan masse corrigé posé dans chaque CADRE du tableau « DPC02 - MASSE » (rangée du haut = avant, du bas = après)
+  function pm2Frames() {
+    const tt = scene.entities.find(e => e.type === 'text' && /^\s*DPC02\b/i.test(e.text || '') && e.points && e.points[0]); if (!tt) return [];
+    const t0 = tt.points[0], nx = scene.entities.filter(e => e.type === 'text' && /^\s*DPC0[3-9]\b/i.test(e.text || '') && e.points && e.points[0] && e.points[0].x > t0.x + 1000 && Math.abs(e.points[0].y - t0.y) < 8000).map(e => e.points[0].x).sort((a, b) => a - b)[0] || t0.x + 210000;
+    const cad = scene.layers.filter(l => /^CADRES$/i.test(l.name)).map(l => l.id), fr = [];
+    scene.entities.forEach(e => { if (cad.indexOf(e.layer) < 0 || !e.points || e.points.length < 4 || (e.type !== 'polyline' && e.type !== 'rect')) return;
+      const xs = e.points.map(q => q.x), ys = e.points.map(q => q.y), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      if (b[2] - b[0] < 5000 || b[3] - b[1] < 5000 || b[0] < t0.x - 60000 || b[2] > nx - 300 || b[3] > t0.y || b[1] < t0.y - 900000) return;
+      if (fr.some(f => Math.abs(f[0] - b[0]) < 50 && Math.abs(f[1] - b[1]) < 50 && Math.abs(f[2] - b[2]) < 50)) return; fr.push(b); });
+    // par largeur de cadre (une échelle) : le plus haut = AVANT, le suivant = APRÈS
+    const grp = {}; fr.forEach(b => { const k = Math.round((b[2] - b[0]) / 500); (grp[k] = grp[k] || []).push(b); });
+    const out = []; Object.values(grp).forEach(L => L.sort((a, b) => b[3] - a[3]).forEach((b, i) => out.push({ b, apres: i % 2 === 1 }))); return out;
+  }
+  function pmClipSegs(pts, closed, r) {   // morceaux de polyligne dans le rectangle r = [x0,y0,x1,y1]
+    const out = []; let cur = null; const n = pts.length, m = closed ? n : n - 1;
+    for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % n]; let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y, p = [-dx, dx, -dy, dy], q = [a.x - r[0], r[2] - a.x, a.y - r[1], r[3] - a.y]; let ok = true;
+      for (let k = 0; k < 4 && ok; k++) { if (p[k] === 0) { if (q[k] < 0) ok = false; } else { const t = q[k] / p[k]; if (p[k] < 0) { if (t > t1) ok = false; else if (t > t0) t0 = t; } else { if (t < t0) ok = false; else if (t < t1) t1 = t; } } }
+      if (!ok) { cur = null; continue; } const A = { x: a.x + dx * t0, y: a.y + dy * t0 }, B = { x: a.x + dx * t1, y: a.y + dy * t1 };
+      if (cur && t0 === 0) cur.push(B); else { cur = [A, B]; out.push(cur); } if (t1 < 1) cur = null; }
+    return out;
+  }
+  function pmClipPoly(pts, r) {   // polygone (hachure) coupé au rectangle
+    let P = pts; const edges = [[q => q.x >= r[0], (a, b) => ({ x: r[0], y: a.y + (b.y - a.y) * (r[0] - a.x) / (b.x - a.x) })], [q => q.x <= r[2], (a, b) => ({ x: r[2], y: a.y + (b.y - a.y) * (r[2] - a.x) / (b.x - a.x) })], [q => q.y >= r[1], (a, b) => ({ x: a.x + (b.x - a.x) * (r[1] - a.y) / (b.y - a.y), y: r[1] })], [q => q.y <= r[3], (a, b) => ({ x: a.x + (b.x - a.x) * (r[3] - a.y) / (b.y - a.y), y: r[3] })]];
+    edges.forEach(([ins, cut]) => { const O = []; P.forEach((b, i) => { const a = P[(i - 1 + P.length) % P.length]; if (ins(b)) { if (!ins(a)) O.push(cut(a, b)); O.push(b); } else if (ins(a)) O.push(cut(a, b)); }); P = O; });
+    return P.length >= 3 ? P : null;
+  }
+  // ITE / D3 autour de la maison (après travaux) : contour décalé de l'épaisseur de CHAQUE trait (0 = rien), retours aux bouts
+  function pmFinLines(P, edges) {
+    const n = P.length, N = PUI.pmNorms(P.map(p => [p.x, p.y])), d = i => edges[i].fin === 'non' ? 0 : (+edges[i].ep || 0) * 1000, out = [];
+    const off = (i, k) => ({ x: P[i].x + N[i][0] * k, y: P[i].y + N[i][1] * k }), U = i => { const b = P[(i + 1) % n]; return { x: b.x - P[i].x, y: b.y - P[i].y }; };
+    const meet = (i, j) => {   // sommet entre le trait i et le trait suivant j : croisement de leurs lignes décalées
+      const p = off(i, d(i)), u = U(i), q = { x: P[j].x + N[j][0] * d(j), y: P[j].y + N[j][1] * d(j) }, v = U(j), den = u.x * v.y - u.y * v.x;
+      if (Math.abs(den) < 1e-6 * Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y)) return { x: P[j].x + N[i][0] * d(i), y: P[j].y + N[i][1] * d(i) };
+      const t = ((q.x - p.x) * v.y - (q.y - p.y) * v.x) / den; return { x: p.x + u.x * t, y: p.y + u.y * t }; };
+    const V = P.map((p, j) => meet((j - 1 + n) % n, j));
+    for (let i = 0; i < n; i++) { if (!(d(i) > 0)) continue; const j = (i + 1) % n, a = V[i], b = V[j];
+      out.push({ fin: edges[i].fin, pts: [a, b] });
+      if (!(d((i - 1 + n) % n) > 0)) out.push({ fin: edges[i].fin, pts: [{ x: P[i].x, y: P[i].y }, a] });   // retour sur le mur voisin sans finition
+      if (!(d(j) > 0)) out.push({ fin: edges[i].fin, pts: [b, { x: P[j].x, y: P[j].y }] }); }
+    return out;
+  }
+  function pm2Place(G0) {
+    const pm = G0.pm; if (!pm) return 0; const F = pm2Frames();
+    scene.entities = scene.entities.filter(e => !e.pm2); selected = selected.filter(e => !e.pm2);
+    if (!F.length) { markSceneDirty(); return 0; }
+    const H = pm.poly.map(p => ({ x: p[0], y: p[1] })), xs = H.map(q => q.x), ys = H.map(q => q.y), hc = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    const C = pm.ctx || {}, P2 = pl => pl.map(q => ({ x: q[0], y: q[1] }));
+    const L = { par: ensureLayer('DP02 - parcelles', '#4a4f5c'), mine: ensureLayer('DP02 - parcelle du projet', '#e5484d'), bat: ensureLayer('DP02 - bâtiments', '#3a3a3a'), fill: ensureLayer('DP02 - aplats', '#ffcc33'), mai: ensureLayer('DP02 - maison', '#111111'), ite: ensureLayer('X - ISOLANT', '#1b5cff'), d3: ensureLayer('X - D3', '#00ff3f') };
+    const fins = pmFinLines(H, pm.edges);
+    F.forEach(({ b, apres }) => {
+      const dx = (b[0] + b[2]) / 2 - hc.x, dy = (b[1] + b[3]) / 2 - hc.y, mv = pl => pl.map(q => ({ x: q.x + dx, y: q.y + dy })), r = [b[0] + 10, b[1] + 10, b[2] - 10, b[3] - 10];
+      const seg = (pl, closed, layer, pen) => pmClipSegs(mv(pl), closed, r).forEach(s2 => scene.entities.push({ type: 'polyline', points: s2, closed: false, layer, color: null, penMm: pen, pm2: apres ? 'apres' : 'avant' }));
+      const fill = (pl, color, layer) => { const c = pmClipPoly(mv(pl), r); if (c) scene.entities.push({ type: 'hatch', points: c, pattern: 'solid', color, opacity: 0.5, trueFill: true, spacingMm: 300, angleDeg: 45, layer, pm2: apres ? 'apres' : 'avant' }); };
+      (C.par || []).forEach(pl => seg(P2(pl), true, L.par, 0.18));
+      (C.bat || []).forEach(pl => { fill(P2(pl), '#ffe599', L.fill); seg(P2(pl), true, L.bat, 0.18); });
+      (C.mine || []).forEach(pl => seg(P2(pl), true, L.mine, 0.35));
+      fill(H, '#ffcc33', L.fill); seg(H, true, L.mai, 0.35);
+      if (apres) fins.forEach(f => seg(f.pts, false, f.fin === 'd3' ? L.d3 : L.ite, 0.35));
+    });
+    markSceneDirty(); refreshLayers(); paint(); return F.length;
+  }
   // ---- TRAIT D'ITE au rail de départ : il S'ARRÊTE au bord de chaque menuiserie qu'il croise (porte, baie…) et
   //      reprend de l'autre côté. Recalculé aussi pendant qu'on glisse une menuiserie (il reste collé à ses bords). ----
   var pgRails = [];
@@ -7388,6 +7521,9 @@
     else if (m.t === 'masse') pmStart();
     else if (m.t === 'masseFront') pmFront(m.pi, m.i);
     else if (m.t === 'masseCad') pmFromCadastre();
+    else if (m.t === 'pmValidate') { if (m.data && m.data.maison) scene.plansGen = m.data; pmValidate(); }
+    else if (m.t === 'pmReset') pmReset();
+    else if (m.t === 'cadastre') cadastreCmd(false);
     else if (m.t === 'open3d') pg3dOpenWin();
     else if (m.t === 'hl') pgRowHL(m.v, m.i);
     else if (m.t === 'preview') ensureLibData().then(() => { const r = pgPreviewUrl(m.m || {}); pgSend({ t: 'previewImg', rid: m.rid, url: r && r.url, label: r && r.label }); });
@@ -7408,6 +7544,9 @@
     masse: () => pmStart(),
     masseFront: (pi, i) => pmFront(pi, i),
     masseCad: () => pmFromCadastre(),
+    pmValidate: () => pmValidate(),
+    pmReset: () => pmReset(),
+    cadastre: () => cadastreCmd(false),
     hasCad: () => pmCadastrePolys().length > 0,
     hl: (v, i) => pgRowHL(v, i),
     close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); }
@@ -7418,10 +7557,12 @@
     let pan = $('plansPanel'); if (!pan) { pan = document.createElement('div'); pan.id = 'plansPanel'; document.body.appendChild(pan); }
     pan.classList.add('open'); setActivePage('model'); pgRender(); pgModeSync();
     // 1re ouverture sur un dossier QLYGO : on reprend AUTOMATIQUEMENT le repérage travaux (cotes, menuiseries, ITE)
-    const G1 = pgData();
+    const G1 = pgData(), hadPlans = scene.entities.some(e => e.pg);
     let imported = false;
     if (currentDossier && !G1.rep && !Object.keys(G1.vues || {}).some(k2 => ((G1.vues[k2] || {}).menus || []).length)) imported = await pgImportReperage(true);
     if (!imported && !scene.entities.some(e => e.pg)) { await pgGenerate(true); echo('🏗 Création de plans : les 4 vues (avant + après) sont dessinées dans le tableau « DPC04 - PLANS FACADES » — modifie les réponses, tout suit en direct.'); }
+    // ① plan masse : copie de la maison du cadastre (si chargé) — un dossier déjà dessiné garde l'accès direct aux façades
+    if (pmInit(false)) { if (hadPlans) pgData().pm.free = true; pgRender(); }
     // panneau déplaçable par son en-tête
     const head = pan.querySelector('.pg-head'); if (head) head.onmousedown = ev => { if (ev.target.closest('button')) return; const sx = ev.clientX, sy = ev.clientY, r = pan.getBoundingClientRect(); const mv = e2 => { pan.style.left = Math.max(0, r.left + e2.clientX - sx) + 'px'; pan.style.top = Math.max(0, r.top + e2.clientY - sy) + 'px'; pan.style.right = 'auto'; }; const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); ev.preventDefault(); };
     pgFocus();
@@ -7862,6 +8003,7 @@
         refreshLayers();
       } catch (e) { }
       scene.cadastre = { at: Date.now(), insee, idus, adresse: geo.label || q };
+      try { if (scene.plansGen && !scene.plansGen.pm && pmInit(false)) { const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); } } catch (e) { }
       const nProj = (bat.features || []).filter(onProject).length;
       echo(tout ? '🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments.' + (idus.length ? ' Projet ' + idus.map(i => i.slice(-6)).join(', ') + ' (' + nProj + ' bâtiment(s)) sur les calques « CADASTRE PROJET » ; le reste dans le groupe « CADASTRE ALENTOURS » (masquable d’un clic sur son œil).' : ' Parcelle du projet non trouvée : tout est dans « CADASTRE ALENTOURS ».')
         : '🗺 Parcelle(s) ' + idus.map(i => i.slice(-6)).join(', ') + ' seule(s), avec ' + nProj + ' bâtiment(s) posé(s) dessus.');
@@ -8107,7 +8249,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, pmStart, pmRects, pmBest, pmCandidates, pmRectify, pgRepMap, get pm() { return pm; }, get pgRowHot() { return pgRowHot; }, get pgOrigins() { return pgOrigins; }, get selected() { return selected; }, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, pmStart, pmInit, pmValidate, pm2Frames, pm2Place, pmRects, pmBest, pmCandidates, pmRectify, pgRepMap, get pm() { return pm; }, get pgRowHot() { return pgRowHot; }, get pgOrigins() { return pgOrigins; }, get selected() { return selected; }, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

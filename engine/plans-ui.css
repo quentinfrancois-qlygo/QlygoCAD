@@ -143,3 +143,36 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-algn .pg-algb{display:flex;gap:3px}
 .pg-vcard .pg-pente{padding:5px 0}
 .pg-vcard .pg-cg>label{white-space:nowrap}
+/* étapes : 1 Plan masse → 2 Maison & toiture → 3 Menuiseries → 4 Isolation & finitions */
+.pg-steps{display:flex;gap:6px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex:0 0 auto;flex-wrap:wrap}
+.pg-steps button{flex:1;min-width:150px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;padding:9px 14px;font:700 13.5px Inter,sans-serif}
+.pg-steps button:hover{border-color:var(--primary)}
+.pg-steps button.on{background:var(--primary);border-color:var(--primary);color:#111}
+.pg-steps button.lock{opacity:.45;cursor:not-allowed}
+.pg-repchip{font-size:11.5px;color:#7fb0ff;border:1px solid rgba(59,130,246,.45);background:rgba(59,130,246,.08);border-radius:20px;padding:3px 10px;cursor:help;white-space:nowrap}
+/* ① plan masse */
+.pm-grid{display:grid;grid-template-columns:minmax(420px,1.25fr) minmax(470px,1fr);gap:16px;align-items:start}
+.pm-map{position:sticky;top:0}
+.pm-svg{width:100%;height:auto;border:1px solid var(--border);border-radius:8px;display:block}
+.pm-svg .pm-e{stroke:transparent;stroke-width:16;cursor:pointer}
+.pm-svg .pm-lab{cursor:pointer}
+.pm-svg .pm-el.hl{stroke:#EDA020;stroke-width:5}
+.pm-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:11px;color:var(--muted)}
+.pm-leg i{display:inline-block;width:14px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;box-sizing:border-box}
+.pm-tab{width:100%}
+.pm-tab td,.pm-tab th{padding:3px 4px}
+.pm-tab input[data-pc]{width:78px}
+.pm-tab input[data-pp]{width:58px}
+.pm-tab select{max-width:140px}
+.pm-tab td[data-pe]{cursor:pointer}
+.pm-tab tr.on td{background:rgba(237,160,32,.14)}
+.pm-tab select.pg-todo{border-color:#f59e0b;color:#f59e0b}
+.pm-tab select.pm-fin-ite{color:#7fb0ff}.pm-tab select.pm-fin-d3{color:#4ade80}
+.pm-bad{color:#ff8a8a;font-weight:700;white-space:nowrap}.pm-okc{color:#4ade80;font-weight:700}
+.pm-sum{margin-top:10px}
+.pm-btns{display:flex;gap:8px;margin:10px 0 4px}
+.pm-btns .pg-add{width:auto;flex:0 0 auto}
+.pm-go{flex:1;background:var(--primary);border:1px solid var(--primary);border-radius:8px;color:#111;cursor:pointer;padding:10px 14px;font:800 13.5px Inter,sans-serif}
+.pm-go.done{background:rgba(237,160,32,.15);color:var(--primary)}
+.pm-flash{outline:3px solid #f59e0b;outline-offset:2px}
+@media (max-width:1100px){.pm-grid{grid-template-columns:1fr}.pm-map{position:static}}

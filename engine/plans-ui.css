@@ -188,3 +188,7 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-shb.drag{cursor:grabbing;border-color:#EDA020;background:rgba(237,160,32,.25);z-index:2}
 .pm-eps{grid-template-columns:repeat(2,minmax(200px,1fr));margin:6px 0 8px}
 .pm-eps input{width:80px}
+.pm-svg .pm-bat{cursor:pointer}
+.pm-svg .pm-bat:hover{fill:#4b5570;stroke:#EDA020;stroke-width:1.4}
+.pm-svg .pm-bat.arm{fill:rgba(237,160,32,.55);stroke:#EDA020;stroke-width:2}
+.pm-warn{border:1px solid #e5484d;background:rgba(229,72,77,.12);color:#ffb3b3;border-radius:8px;padding:8px 10px;margin-bottom:8px}

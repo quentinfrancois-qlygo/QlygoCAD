@@ -24,6 +24,12 @@
       "allow": [
         {
           "url": "qlygocad://*"
+        },
+        {
+          "url": "http://*"
+        },
+        {
+          "url": "https://*"
         }
       ]
     }

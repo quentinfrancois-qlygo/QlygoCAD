@@ -242,3 +242,13 @@ body.pg-standalone .pg-head{cursor:default}
 .pm-voi .pm-vrow input{flex:1;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:4px 6px}
 .pm-voi .pm-vrow button{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:3px 8px}
 .pm-voi .pg-add.on{border-color:#EDA020;color:#EDA020}
+
+.pg-c-surf{border-color:#3a5a8c}
+.pg-surf td,.pg-surf th{text-align:right;white-space:nowrap}
+.pg-surf td:nth-child(-n+3),.pg-surf th:nth-child(-n+3){text-align:left}
+.pg-surf tfoot td{border-top:1px solid var(--border);padding-top:6px}
+.pg-surf small{color:var(--muted)}
+.pg-sf{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600}
+.pg-sf.ite{background:rgba(27,92,255,.22);color:#9fb8ff}
+.pg-sf.d3{background:rgba(0,255,63,.14);color:#7dffa0}
+.pg-sf-tot{color:var(--primary)}

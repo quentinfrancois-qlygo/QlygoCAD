@@ -1996,6 +1996,7 @@
       ['Plan masse dans l’Objet (DP2)', '« ✔ Plan masse validé » pose le plan masse AVANT + APRÈS dans les cadres du tableau « DPC02 - MASSE » ; s’il n’y a pas ce tableau dans l’Objet, 2 cadres à part sont créés au-dessus du tableau DPC04 (sinon à droite du dessin), titrés « DPC02 - PLAN DE MASSE — AVANT / APRÈS TRAVAUX ». « 🎯 Voir le plan masse » (au ①) = l’éditeur se centre dessus'],
       ['②③④ Visuels des étapes (Création de plans)', '② Maison & toiture : le plan masse du ① en lecture seule à côté des volumes (même zoom molette / glisser), avec un TRAIT INDICATIF du toit en pointillés blancs : faîtage (2 pans), faîtage + arêtiers (4 pans), flèche de la pente (1 pan) — il suit « Toit » et « Faîtage ». Maison rectangulaire : Longueur / Profondeur = les cotes tapées au ①. Gouttière 0,19 m par défaut. ③ Menuiseries & objets : page en 50 / 50, le tableau à GAUCHE et le plan AVANT travaux à DROITE (chacun défile seul), sur le fond de la page Objet avec les traits d’aide blancs (RDC, Étage 1…). ④ Isolation & finitions : même 50 / 50 avec le plan APRÈS travaux. Sur ces plans : survol d’une menuiserie = sa ligne du tableau ; clic = va à sa ligne ; GLISSER une menuiserie = gauche / droite (Maj + glisser = haut / bas, change l’allège), avant ET après, au pas de 1 cm. GUIDES D’ALIGNEMENT pendant le glisser : un trait orange s’allume et la menuiserie se cale quand elle est alignée (à 7 px près) sur le bord ou le milieu d’une autre menuiserie, l’axe du faîtage ou le milieu de la façade (Maj : haut / bas d’une autre, lignes RDC / étage) ; Alt pendant le glisser = pas de calage'],
       ['🔁 Après travaux (④ Création de plans)', 'Par défaut chaque menuiserie GARDE son volet après travaux. Tableau « Après travaux » : « Volet après » = Aucun (retiré), Battant, Roulant ou Roulant solaire (dessiné comme un roulant) — case bleue = changé. « ＋ Pompe à chaleur (groupe extérieur) » = un groupe dessiné sur la rangée APRÈS de la façade : position depuis le bord gauche (vide = centré), hauteur du bas depuis le sol (pieds dessinés jusqu’au sol), largeur, hauteur ; ✕ = retirer'],
+      ['📐 Surfaces à traiter (④ Création de plans)', 'Tableau calculé sur les plans APRÈS, pour chaque face et chaque volume en ITE ou enduit D3 : surface brute du mur au-dessus du rail de départ (pignons triangulaires, soubassement et sous-sol apparent compris, moins ce que cache un volume plus en avant), menuiseries déduites, surface NETTE, et retours de tableaux en mètres linéaires (2 jambages + linteau de chaque baie). Totaux ITE et D3 en bas. Se met à jour à chaque changement.'],
       ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » = pastille 📥 en haut de la page (survol pour le lire). Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé » ; une zone D3 (verte) passe le volume qui la porte en enduit simple D3. UNITÉS : chaque valeur est lue en cm, m ou mm selon ce qui est plausible (« 2,30 », « 230 », « 2300 mm », « 2m30 » = 2,30 m ; une largeur de menuiserie 10× ou 100× différente de son contour sur la photo est corrigée) — chaque correction est listée « à vérifier »'],
       ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
       ['🧱 Volumes — plan masse (Création de plans)', 'La maison telle qu’elle est sur le plan masse : la Maison (longueur le long de la face avant × profondeur, faîtage parallèle ou perpendiculaire) + ce qui y est collé (garage, véranda, aile…) : « Collé au côté gauche / droit » (+ de combien il dépasse DEVANT la face avant), « devant » / « derrière » (+ distance depuis le bord gauche de la maison) ou position libre X / Y ; largeur, profondeur, hauteurs, toit, « isolé (ITE) », « toit de la maison prolongé au-dessus » (le toit continue au-dessus du garage jusqu’à son faîtage, son pignon reste devant). Les 4 vues sont dessinées à partir d’eux (un volume devant cache ce qui est derrière). Croquis vu de dessus pour vérifier'],
@@ -2013,7 +2014,7 @@
       ['2 hauteurs d’égout sur une façade (repérage)', 'Si le repérage porte 2 cotes verticales différentes (ex. 2,50 m à gauche, 3,50 m à droite), la façade est coupée en 2 parties : « Partie à 3,50 m d’égout » est créée dans Volumes, la limite est prise sur le décroché de la zone ITE (sinon au milieu).'],
       ['┆ Trait séparateur (glisser)', 'Trait blanc pointillé (non imprimé) entre deux parties au même nu (maison / partie à autre hauteur, garage…). Le curseur devient ⟷ : GLISSER à gauche / droite = la partie d’un côté rétrécit, l’autre s’élargit ; au relâché toutes les vues sont redessinées.'],
       ['＋ Ajouter un étage (ligne des menuiseries)', 'Ajoute un 2e trait blanc = ligne du dessous + 2,80 m (modifiable, ✕ = retirer). Le tableau gagne une colonne « Niveau » (RDC / Étage 1…) : chaque fenêtre se cale sous la ligne de SON niveau ; une porte-fenêtre d’étage part du plancher de l’étage (ligne − hauteur de porte). Une porte de garage reste au RDC'],
-      ['🅢 Sous-sol (niveau -1)', 'Création de plans › ② Maison : « Ajouter un sous-sol », sa hauteur sous le niveau 0 (sol du sous-sol → plancher du RDC) et les faces où il est APPARENT (terrain au niveau du sous-sol : accès garage…). Sur ces faces, la façade est dessinée avec le sous-sol en dessous ; ailleurs il est enterré (invisible). En ③, colonne Niveau = « Sous-sol » : la menuiserie (porte de garage, fenêtre, porte…) part du sol du sous-sol ; une porte de garage ajoutée sur une face apparente y va directement. En rouge = face où il est enterré (non dessinée). En 3D : murs du sous-sol + terrain creusé devant les faces apparentes.'],
+      ['🅢 Sous-sol (niveau -1)', 'Création de plans › ② Maison : « Ajouter un sous-sol », sa profondeur sous le niveau 0 (le sol / la route) et les faces où il est APPARENT (terrain au niveau du sous-sol : accès garage…). Le sous-sol est SOUS le niveau 0 (sous la route) : sur ces faces il est dessiné sous le trait de sol ; ailleurs il est enterré (invisible). Le soubassement, lui, reste au-dessus du niveau 0 (il surélève la maison) : on peut avoir les deux. En ③, colonne Niveau = « Sous-sol » : la menuiserie (porte de garage, fenêtre, porte…) part du sol du sous-sol ; une porte de garage ajoutée sur une face apparente y va directement. En rouge = face où il est enterré (non dessinée). En 3D : murs du sous-sol + terrain creusé devant les faces apparentes.'],
       ['Ctrl+C / Ctrl+V sur une menuiserie (mode création de plans)', 'Clic sur une menuiserie du plan, Ctrl+C, Ctrl+V : elle suit la souris, clic sur une façade (avant ou après, n’importe quelle vue) = une NOUVELLE ligne (M5, M6…) dans le tableau des menuiseries, même type, taille, vantaux et volets, posée à cet endroit. La HAUTEUR est bloquée (même hauteur que l’original) : seul le côté gauche / droite suit la souris. Échap = annuler'],
       ['Suppr (ou Ctrl+X) sur une menuiserie (mode création de plans)', 'Supprime la menuiserie du plan ET sa ligne dans le tableau des menuiseries (rangée avant et après)'],
       ['Survol d’une ligne du tableau des menuiseries', 'La menuiserie est entourée en orange sur le plan (rangée avant ET après) ; à l’inverse, la souris sur une menuiserie du plan surligne sa ligne dans le tableau'],
@@ -6635,7 +6636,7 @@
   function pgSS(M) { const S = M && M.ss; return S && S.on && +S.h > 0 ? { h: Math.round(+S.h * 1000), f: S.f || {} } : null; }
   function pgView(vk, M, V, apres) {
     const k = v => Math.round((+v || 0) * 1000), pignon = vk.indexOf('pignon') === 0;
-    const He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D0 = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), SSv = pgSS(M), Hs = Math.max(0, k(M.Hs), SSv && SSv.f[vk] ? SSv.h : 0);   // sous-sol APPARENT sur cette face : le terrain est au sol du sous-sol -> tout monte de sa hauteur
+    const He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D0 = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), SSv = pgSS(M), Hs = Math.max(0, k(M.Hs));   // soubassement : AU-DESSUS du niveau 0 (sol / route) ; le sous-sol, lui, est SOUS le niveau 0
     let D = D0;   // débord du toit du volume en cours (chaque volume accolé peut avoir le sien)
     const items = [], mk = z => { const it = { z, polys: [], lines: [], hatches: [] }; items.push(it); return it; };
     const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed, _occl: !!occl }); if (occl) it.polys.push(pts); };
@@ -6743,6 +6744,8 @@
       hl += Hs; hr += Hs;
       items.slice().forEach(it => { if (it.z === 1.5) return; const ws = it.lines.filter(ln => ln.lay === 'murs' && ln.closed); ws.forEach(ln => { const xs = ln.pts.filter(q => Math.abs(q[1] - Hs) < 1).map(q => q[0]); if (xs.length < 2) return; const a = Math.min(...xs), b = Math.max(...xs); L(it, [[a, 0], [b, 0], [b, Hs], [a, Hs]], 'murs', true, true); }); });
     }
+    // ---- SOUS-SOL APPARENT sur cette vue : murs de la maison SOUS le niveau 0 (sous la route), du sol du sous-sol jusqu'au sol ----
+    if (SSv && SSv.f[vk]) faces.forEach(f => { if (f.b.main) L(f.it, [[f.u0, -SSv.h], [f.u1, -SSv.h], [f.u1, 0], [f.u0, 0]], 'murs', true, true); });
     // ---- FINITIONS (après) : ITE (calque X - ISOLANT, bleu, épaisseur du dossier) ou ENDUIT SIMPLE D3 (calque X - D3,
     //      vert, 1 cm par défaut) — choisies par vue ET par volume (pgFin). PAS sur le toit. ITE : trait au rail de départ
     //      le long de la façade (coupé aux menuiseries, voir pgGenerate). Aux angles extérieurs : trait vertical décalé de
@@ -6883,6 +6886,32 @@
     const nm = 'AIDE - LIGNE DES MENUISERIES', had = scene.layers.some(l => l.name === nm), id = ensureLayer(nm, '#ffffff'), l = layerById(id);
     if (!had && l) l.noPrint = true; return id;
   }
+  // SURFACES D'ITE / D3 (après travaux) : pour chaque face de chaque volume isolé, aire du mur au-dessus du rail de
+  // départ, moins ce que cache un volume plus en avant, moins les menuiseries. Intégration en bandes verticales de 5 mm
+  // sur le dessin même (pignons, soubassement, sous-sol apparent compris). Retours = jambages + linteau des baies (ml).
+  function pgSurfaces(vk, V, M, items, faces, holes) {
+    const k = v => Math.round((+v || 0) * 1000), rail = Math.max(0, k(M.rail)), STEP = 5, out = [], G0 = pgData();
+    const spans = (pl, x) => { const ys = []; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const a = pl[j], b = pl[i]; if ((a[0] <= x) !== (b[0] <= x)) ys.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); } ys.sort((p, q) => p - q); const o = []; for (let i = 0; i + 1 < ys.length; i += 2) o.push([ys[i], ys[i + 1]]); return o; };
+    const union = iv => { iv.sort((a, b) => a[0] - b[0]); const o = []; iv.forEach(q => { const l = o[o.length - 1]; if (l && q[0] <= l[1]) l[1] = Math.max(l[1], q[1]); else o.push(q.slice()); }); return o; };
+    const minus = (iv, cut) => { let o = iv; cut.forEach(c => { const n = []; o.forEach(q => { if (c[1] <= q[0] || c[0] >= q[1]) { n.push(q); return; } if (c[0] > q[0]) n.push([q[0], c[0]]); if (c[1] < q[1]) n.push([c[1], q[1]]); }); o = n; }); return o; };
+    const len = iv => iv.reduce((t, q) => t + Math.max(0, q[1] - q[0]), 0);
+    faces.forEach(f => {
+      const F = pgFin(V, f.b); if (F !== 'ite' && F !== 'd3') return;
+      const walls = f.it.lines.filter(ln => ln.lay === 'murs' && ln.closed && ln._occl).map(ln => ln.pts);
+      const front = items.filter(o => o.z > f.it.z).reduce((a, o) => a.concat(o.polys), []);
+      let brut = 0, net = 0, ret = 0; const used = new Set();
+      for (let x = f.u0 + STEP / 2; x < f.u1; x += STEP) {
+        let iv = minus(union([].concat(...walls.map(pl => spans(pl, x)))), [[-1e9, rail]]);
+        iv = minus(iv, union([].concat(...front.map(pl => spans(pl, x))))); const g = len(iv); brut += g * STEP;
+        const hs = holes.filter(h => x > h.x0 && x < h.x1); hs.forEach(h => used.add(h));
+        net += len(minus(iv, hs.map(h => [h.y0, h.y1]))) * STEP;
+      }
+      used.forEach(h => { const y0 = Math.max(h.y0, rail); if (h.y1 > y0) ret += 2 * (h.y1 - y0) + (h.x1 - h.x0); });
+      const nom = f.b.main ? 'Maison' : ((((G0.vol || {}).annexes || [])[f.b.ai] || {}).nom || 'Volume ' + (f.b.ai + 2));
+      out.push({ vol: nom.replace(/\s*\(.*$/, ''), fin: F, brut: Math.round(brut / 1e4) / 100, ouv: Math.round((brut - net) / 1e4) / 100, net: Math.round(net / 1e4) / 100, ret: Math.round(ret / 10) / 100, nb: used.size });
+    });
+    return out;
+  }
   async function pgGenerate(withHistory) {
     await ensureLibData();
     const G0 = pgData(), M = G0.maison;
@@ -6904,14 +6933,14 @@
         // menuiseries de la bibliothèque, posées dans le volume le plus en AVANT à leur endroit (garage, maison…) :
         // donc cachées par un volume encore plus en avant. Position = depuis le bord GAUCHE de toute la façade.
         const ms = (VO.menus || []).filter(m => m && m.w > 0 && m.h > 0), auto = ms.filter(m => m.x === '' || m.x == null || isNaN(parseFloat(m.x)));
-        let ai = 0;
+        let ai = 0; const holesR = [];   // menuiseries posées (mm, repère de la vue) : retirées des surfaces d'ITE / D3
         ms.forEach(m => {
           // portes et portes-fenêtres montent jusqu'à la ligne des menuiseries (sauf hauteur réglée à la main)
           // niveau (RDC / étage n) : la ligne de ce niveau ; une porte(-fenêtre) d'étage part du plancher de l'étage (ligne - hauteur de porte)
           // SOUS-SOL : posée depuis le sol du sous-sol ; pas dessinée là où il est enterré
           const SSm = +m.niv < 0 ? pgSS(M) : null;
           if (SSm && !SSm.f[vk]) { m._lib = 'enterrée — sous-sol non apparent sur cette face'; return; }
-          const nv = SSm || m.type === 'garage' ? 0 : Math.max(0, Math.min(HL.length - 1, +m.niv || 0)), ln = HL[nv] || hm, base = SSm ? Hs - SSm.h : Hs;
+          const nv = SSm || m.type === 'garage' ? 0 : Math.max(0, Math.min(HL.length - 1, +m.niv || 0)), ln = HL[nv] || hm, base = SSm ? -SSm.h : Hs;
           if (SSm) { if (m.type !== 'fenetre' && !m.allLibre) m.all = 0; }
           else if (hm > 0 && (m.type === 'pf' || m.type === 'porte') && !m.allLibre) { m.h = hm; m.all = Math.round((ln - hm) * 100) / 100; }
           const it = facPickLib(m.type, pgR1(m.w), pgR1(m.h), m.vt); if (!it) return;
@@ -6922,14 +6951,16 @@
           const align = !SSm && hm > 0 && m.type === 'fenetre' && !m.allLibre && ln * 1000 - it.h >= 0;
           if (align) m.all = Math.round((ln * 1000 - it.h) / 10) / 100;
           const top = align ? Hs + ln * 1000 : base + (+m.all || 0) * 1000 + it.h, Gm = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-          const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: base, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
+          const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: SSm ? 0 : Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
           Gm.forEach((o, k2) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push([o.p[i] - b0.x + cx, o.p[i + 1] - b0.y + top]); host.lines.push({ pts, lay: 'menu', closed: !!o.k, color: o.c || null, menu: { gid: gid + win, sig: libSig(it), vol, k: k2, pgm } }); });
+          holesR.push({ x0: cx - it.w / 2, x1: cx + it.w / 2, y0: top - it.h, y1: top, ref: pgm.lbl });
           m._lib = (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : '');
           if (!apres) {   // VUE 3D : la même menuiserie, dans le mur du volume qui la porte (u depuis le bord gauche de CE mur, vu de dehors)
             const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0], wA = PUI.volAfter(m) === 'solaire' ? 'roulant' : PUI.volAfter(m);
             pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - it.h - (Hs - Math.max(0, Math.round((+M.Hs || 0) * 1000))), w: it.w, h: it.h, nv: it.v || 1, vol, volA: (wA === 'battant' && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1 });
           }
         });
+        if (apres) { G0.surf = G0.surf || {}; G0.surf[vk] = pgSurfaces(vk, V, M, items, faces, holesR); }
         // ÉQUIPEMENTS APRÈS TRAVAUX (pompe à chaleur…) : posés sur la façade, rangée APRÈS seulement ; x depuis le bord gauche de la façade, hauteur depuis le sol
         if (apres) (VO.objs || []).forEach((o, oi) => { if (o.type !== 'pac') return; const w = Math.max(200, (+o.w || 0.9) * 1000), h = Math.max(200, (+o.h || 0.7) * 1000);
           const x0 = (o.x === '' || o.x == null || isNaN(parseFloat(o.x))) ? m0 + W / 2 - w / 2 : parseFloat(o.x) * 1000, y0 = Math.max(0, (+o.all || 0) * 1000), cxF = x0 + h * 0.48, cyF = y0 + h / 2, rF = h * 0.36;
@@ -8015,7 +8046,7 @@
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', ss: (() => { const S = pgSS(M); return S ? { z: Math.max(0, k(M.Hs)) - S.h, f: S.f } : null; })(), geo: pg3dGeo(), geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', ss: (() => { const S = pgSS(M); return S ? { z: -S.h, f: S.f } : null; })(), geo: pg3dGeo(), geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
   }
   // ---- Vue 3D sur le VRAI terrain : repère des volumes -> Lambert 93 (m). Le dessin du cadastre est en L93 décalé
   // (X = ox + (x - dx) / 1000) ; le repère de la maison (G0.vol.frame) vient du plan masse posé sur ce cadastre.

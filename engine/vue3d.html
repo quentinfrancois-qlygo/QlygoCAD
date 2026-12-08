@@ -19,6 +19,7 @@
   #info { position: fixed; left: 10px; bottom: 10px; max-width: min(560px, calc(100% - 20px)); background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; color: var(--muted); }
   #info b { color: var(--text); }
   .tnt { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; cursor: pointer; color: var(--muted); }
+  .mini { padding: 2px 6px !important; min-width: 0; }
   .tnt input { width: 30px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
   #wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 15px; padding: 20px; }
   #wait b { color: var(--primary); }
@@ -32,6 +33,11 @@
   #svLinks button { font-size: 18px; padding: 2px 8px; background: #EDA020; color: #1a1205; border-radius: 7px; margin: 0 2px; }
   #svSt { color: #8892B0; max-width: 46vw; }
   #svQuit { background: #1E2535; }
+  #svCalB.on { background: #EDA020; color: #1a1205; }
+  #svCal { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; max-width: calc(100vw - 24px); background: rgba(13,17,23,.9); border: 1px solid #EDA020; border-radius: 10px; padding: 6px 10px; color: #F0F0F0; font-size: 12px; z-index: 5; }
+  #svCal button { padding: 3px 8px; font-size: 13px; }
+  #svCal small { color: #8892B0; }
+  #svCalSt { color: #EDA020; font-variant-numeric: tabular-nums; }
   #err { position: fixed; right: 10px; bottom: 10px; max-width: 420px; background: #3a1d1d; border: 1px solid #a33; color: #fbb; border-radius: 10px; padding: 8px 12px; display: none; }
 </style>
 </head>
@@ -42,14 +48,22 @@
   <div class="grp"><span class="ttl">🧊 Vue 3D<small id="nom"></small></span></div>
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
-  <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label></div>
+  <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label><label class="tnt" title="Couleur de la TOITURE (avant = après travaux). Par défaut : celle du toit actuel lue sur la photo aérienne IGN. La changer ici l'enregistre dans le plan ; ↺ = revenir à la photo aérienne"><input type="color" id="toitC" list="toitL" value="#c45a3c"><span id="toitN">toiture</span></label><button id="toitR" class="mini" title="Toiture : revenir à la couleur de la photo aérienne">↺</button><label class="tnt" title="Couleur des MENUISERIES après travaux (coloris de la page Renseignements du dossier QLYGO si les menuiseries sont changées). La changer ici l'enregistre dans le plan"><input type="color" id="menuC" list="menuL" value="#f5f5f3"><span id="menuN">menuiseries</span></label></div>
+  <datalist id="toitL"><option value="#c45a3c"><option value="#9a5a3e"><option value="#7d4a33"><option value="#5d5f63"><option value="#4a5058"><option value="#2e3034"><option value="#b08a63"></datalist>
+  <datalist id="menuL"><option value="#f5f5f3"><option value="#efe9dc"><option value="#383e42"><option value="#7b7f83"><option value="#1c1c1e"><option value="#9c6a2f"><option value="#5a3a22"></datalist>
   <div class="grp"><button id="bTer" class="on" title="Maison posée à son emplacement exact : relief réel du terrain (IGN LiDAR HD), photo aérienne et bâtiments voisins à leur vraie hauteur">🌍 Terrain réel</button><button id="bNb" class="on" title="Bâtiments voisins (IGN BD TOPO, à leur vraie hauteur, toits en photo aérienne) et arbres (relevé laser LiDAR) — les bâtiments qui cachent la maison deviennent transparents">🏘 Voisins</button><button id="bG3d" title="Vue photo 3D Google : la vraie rue et les maisons voisines, la maison des plans posée à la place de la maison existante">🛰 Google 3D</button><button id="bSv" title="🚶 Street View : se promener dans la rue sur les photos Google, avec la maison des plans posée à sa vraie place (glisser = regarder · flèches = avancer · Échap = quitter)">🚶 Street View</button><span id="tSt" class="tst"></span></div>
   <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE">Cotes</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
 <div id="info">Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan</div>
 <div id="err"></div>
 <div id="gAttr"></div>
-<div id="svHud"><span class="svp" title="Street View : glisser = regarder autour · molette = zoom · flèches ⬆⬇ = avancer / reculer · ⬅➡ = tourner · Échap = quitter">🚶</span><span id="svLinks"></span><span id="svSt"></span><button id="svQuit" title="Revenir à la vue 3D (Échap)">✕ Quitter</button></div>
+<div id="svHud"><span class="svp" title="Street View : glisser = regarder autour · molette = zoom · flèches ⬆⬇ = avancer / reculer · ⬅➡ = tourner · Échap = quitter">🚶</span><span id="svLinks"></span><span id="svSt"></span><button id="svCalB" title="Caler la photo sur la maison (le GPS de Google est juste à 1-3 m près)">🎯 Caler</button><button id="svQuit" title="Revenir à la vue 3D (Échap)">✕ Quitter</button></div>
+<div id="svCal"><b>🎯 Caler la maison sur la photo</b>
+<button data-cal="L" title="Maison vers la gauche (Maj + ⬅)">⬅</button><button data-cal="R" title="Maison vers la droite (Maj + ➡)">➡</button>
+<button data-cal="F" title="Maison plus près / plus grande (Maj + ⬆)">➕ près</button><button data-cal="B" title="Maison plus loin / plus petite (Maj + ⬇)">➖ loin</button>
+<button data-cal="U" title="Maison plus haut (Maj + Pg↑)">▲</button><button data-cal="D" title="Maison plus bas (Maj + Pg↓)">▼</button>
+<button data-cal="RL" title="Tourner la photo vers la gauche (Ctrl + ⬅)">⟲</button><button data-cal="RR" title="Tourner la photo vers la droite (Ctrl + ➡)">⟳</button>
+<button data-cal="0" title="Annuler le calage">↺ 0</button><span id="svCalSt"></span><small>Alt + clic = pas ×5</small></div>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
 
@@ -94,11 +108,12 @@ window.addEventListener('resize', resize);
 // textures dessinées (pas de fichier externe)
 function canvasTex(w, h, draw, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { rx, ry }; return t; }
 const texTuiles = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#a8492f'; g.fillRect(0, 0, w, h);
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const x = c * 32 + (r % 2) * 16, y = r * 32; const l = 40 + ((r * 7 + c * 13) % 9); g.fillStyle = 'hsl(12,52%,' + l + '%)'; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 27, 32, 5); }
+  g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);   // motif NEUTRE (gris) : la couleur de la toiture vient de MAT.toit.color
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const x = c * 32 + (r % 2) * 16, y = r * 32; const l = 40 + ((r * 7 + c * 13) % 9); g.fillStyle = 'hsl(0,0%,' + (l * 2 + 2) + '%)'; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 27, 32, 5); }
 }, 0.32, 0.32);   // 1 motif = 8 tuiles ; rx, ry = m par carreau dessiné
 const texEnduit = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { const v = 225 + Math.random() * 30 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }, 0.6, 0.6);
 
+const TOIT_DEF = '#c45a3c', MENU_DEF = '#f5f5f3';
 const MAT = {
   mur: new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: texEnduit, roughness: 0.95 }),
   murInt: new THREE.MeshStandardMaterial({ color: '#b9b2a4', roughness: 1 }),
@@ -368,7 +383,7 @@ async function loadGrid(g, B) {
     const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous');
     tl.load(IGN_WMS + '&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&BBOX=' + key + '&WIDTH=' + GEO_PX + '&HEIGHT=' + GEO_PX + '&FORMAT=image/jpeg', t => {
       if (TER.gridKey !== key) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (TER.tex) TER.tex.dispose(); TER.tex = t;
-      if (TER.grp) TER.grp.traverse(o => { if (o.userData.ground) { o.material = new THREE.MeshLambertMaterial({ map: t }); } }); roofTex(); TER.photo = true; setTerSt(); dirty = true;
+      if (TER.grp) TER.grp.traverse(o => { if (o.userData.ground) { o.material = new THREE.MeshLambertMaterial({ map: t }); } }); roofTex(); TER.photo = true; setTerSt(); TER.roofK = ''; if (data && !data.toitCol) build(); dirty = true;
     }, undefined, () => { TER.photo = false; setTerSt(); });
     loadNeighbours(bb, key);
     build();
@@ -384,6 +399,21 @@ async function loadNeighbours(bb, key) {
       return { ring: pl[0].map(q => [q[0], q[1]]), holes: pl.slice(1).map(h => h.map(q => [q[0], q[1]])), H: Math.min(80, H) }; }).filter(Boolean);
     TER.meshKey = ''; build(); loadTrees(bb, key);
   } catch (e) { loadTrees(bb, key); }
+}
+// COULEUR DE LA TOITURE EXISTANTE lue sur la photo aérienne IGN : médiane des pixels sous le volume principal (bords exclus)
+function roofFromPhoto() {
+  const t = TER.tex, g = data && data.geo, B = (data && data.boxes) || [], b = B.find(o => o.main) || B[0], bb = TER.grid && TER.grid.bb; if (!t || !t.image || !g || !b || !bb) return null;
+  const k = JSON.stringify([bb, b.x, b.y, b.w, b.d, g.x0, g.y0]); if (TER.roofK === k) return TER.roofCol; TER.roofCol = null;
+  try {
+    const im = t.image, W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+    const R = [], G = [], Bl = [];
+    for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const lx = (b.x + b.w * (0.2 + 0.6 * i / 12)) / 1000, ly = (b.y + b.d * (0.2 + 0.6 * j / 12)) / 1000, [E, N] = toL93(g, lx, ly), px = Math.round((E - bb[0]) / (bb[2] - bb[0]) * W), py = Math.round((bb[3] - N) / (bb[3] - bb[1]) * H);
+      if (px < 1 || py < 1 || px >= W - 1 || py >= H - 1) continue; const d = cx.getImageData(px - 1, py - 1, 3, 3).data; let r = 0, gg = 0, bl = 0; for (let q = 0; q < 36; q += 4) { r += d[q]; gg += d[q + 1]; bl += d[q + 2]; } R.push(r / 9); G.push(gg / 9); Bl.push(bl / 9); }
+    if (R.length < 20) return null; const med = a => a.sort((x, y) => x - y)[a.length >> 1], tex = 1;   // pas de correction : le motif gris (~0,86) compense l’éclairage du soleil
+    const h2 = v => Math.max(0, Math.min(255, Math.round(v / tex))).toString(16).padStart(2, '0');
+    TER.roofCol = '#' + h2(med(R)) + h2(med(G)) + h2(med(Bl)); TER.roofK = k;   // échec : on réessaiera au prochain rendu
+  } catch (e) { TER.roofCol = null; }
+  return TER.roofCol;
 }
 function roofTex() { const m = NB_MAT[0]; if (TER.tex && m.map !== TER.tex) { m.map = TER.tex; m.color.set('#ffffff'); m.needsUpdate = true; dirty = true; } }   // toits des voisins = la photo aérienne
 // ARBRES : hauteur du sursol LiDAR (MNS) - sol (MNT) > 2,5 m hors bâtiments -> un arbre (tronc + houppier) par sommet local
@@ -446,9 +476,9 @@ function updateGhosts() {
 const ssZ = () => (data && data.ss && +data.ss.z < -50) ? +data.ss.z : 0;   // sol du sous-sol (mm, < 0) ou 0
 const ssOpen = s => !!(data && data.ss && data.ss.f && data.ss.f[s]);
 // zones creusées DEVANT les faces où le sous-sol est apparent (repère maison, m) : sol plat comme vrai terrain
-// partie visible précisée (data.ss.p[face] = { x, w } mm depuis le bord gauche vu de face) : seule elle est creusée
+// partie visible précisée (data.ss.p[face] = { x, w, ref } mm, x depuis le bord gauche 'g' / droit 'd' vu de face, ou décalage du centre 'c') : seule elle est creusée
 function pitRects(B) { const b = B.find(o => o.main) || B[0], z = ssZ(); if (!b || z >= 0) return []; const P = 7000;
-  return SIDES.filter(ssOpen).map(s => { const sd = sideOf(b, s), o = data.ss.p && data.ss.p[s], u0 = o && o.w > 50 ? Math.min(sd.L, o.x) : 0, u1 = o && o.w > 50 ? Math.min(sd.L, u0 + o.w) : sd.L;
+  return SIDES.filter(ssOpen).map(s => { const sd = sideOf(b, s), o = data.ss.p && data.ss.p[s], w = o ? Math.min(sd.L, o.w) : 0, a0 = !o ? 0 : o.ref === 'd' ? sd.L - o.x - w : o.ref === 'c' ? sd.L / 2 + o.x - w / 2 : o.x, ok = o && o.w > 50, u0 = ok ? Math.max(0, Math.min(sd.L, a0)) : 0, u1 = ok ? Math.max(u0, Math.min(sd.L, a0 + w)) : sd.L;
     const a = [sd.O[0] + sd.e[0] * u0, sd.O[1] + sd.e[1] * u0], c = [sd.O[0] + sd.e[0] * u1 + sd.n[0] * P, sd.O[1] + sd.e[1] * u1 + sd.n[1] * P];
     return [Math.min(a[0], c[0]) / 1000, Math.min(a[1], c[1]) / 1000, Math.max(a[0], c[0]) / 1000, Math.max(a[1], c[1]) / 1000]; }); }
 function pitDepth(rects, lx, ly, z) { if (!rects.length) return 0; let d = 1e9; rects.forEach(r => { const dx = Math.max(r[0] - lx, 0, lx - r[2]), dy = Math.max(r[1] - ly, 0, ly - r[3]); d = Math.min(d, Math.hypot(dx, dy)); }); return z * Math.max(0, Math.min(1, 1 - d / 1.2)); }   // talus de 1,2 m
@@ -691,12 +721,48 @@ function svHeadingNow() { const A = svAxes(), d = svDir().setY(0).normalize(); r
 function svVis() {
   const on = SV.on && !!SV.mesh;
   if (SV.mesh) SV.mesh.visible = on;
-  if (on) { if (G3D.tiles) G3D.tiles.group.visible = false; if (TER.grp) TER.grp.visible = false; ground.visible = false; if (flatPit) flatPit.visible = false; if (scene.fog) { SV.fog = scene.fog; scene.fog = null; } }
-  else if (SV.fog) { scene.fog = SV.fog; SV.fog = null; }
-  root.children.forEach(o => { if (o.userData.gText || o.userData.cotes) o.visible = !on; });
+  svHideAll();
+  if (!on) root.children.forEach(o => { if (o.userData.gText || o.userData.cotes) o.visible = true; });
+  const cb = $('svCalB'); if (cb) cb.classList.toggle('on', SV.calOn); const cp = $('svCal'); if (cp) cp.style.display = on && SV.calOn ? 'flex' : 'none';
   $('svHud').style.display = SV.on ? 'flex' : 'none'; const bt = $('bSv'); if (bt) { bt.disabled = !(data && data.geo); bt.classList.toggle('on', SV.on); }
   const at = $('gAttr'); if (at && on && SV.meta) { at.style.display = 'block'; at.innerHTML = '<b>Google</b> Street View' + (SV.meta.copyright ? ' · ' + String(SV.meta.copyright).replace(/[<>&]/g, '') : '') + (SV.meta.date ? ' · ' + String(SV.meta.date).replace(/[<>&]/g, '') : ''); }
   svLinks(); dirty = true;
+}
+// en Street View, SEULE la maison des plans est dessinée sur la photo : sol, relief, Google 3D, cotes et textes masqués.
+// Appelé aussi à chaque image (le relief / Google 3D peuvent se recharger après coup et se réafficher).
+function svHideAll() {
+  if (!(SV.on && SV.mesh)) return;
+  if (G3D.tiles) G3D.tiles.group.visible = false; if (TER.grp) TER.grp.visible = false; ground.visible = false; if (flatPit) flatPit.visible = false;
+  root.children.forEach(o => { if (o.userData.gText || o.userData.cotes) o.visible = false; }); labels.forEach(l => { l.visible = false; });
+}
+// CALAGE : le GPS de la voiture Google et son cap sont justes à 1-3 m / 1-3° près -> la maison des plans peut tomber à côté de la vraie.
+// On décale / tourne la photo à la main ; le calage (est, nord, haut en m ; rotation en °) est gardé pour ce dossier (tous ses panoramas).
+function svCalKey() { const g = data && data.geo; return g ? 'qlygocad.svcal.' + Math.round(g.x0) + '_' + Math.round(g.y0) : ''; }
+function svCalLoad() { SV.cal = { e: 0, n: 0, u: 0, r: 0 }; try { const v = JSON.parse(localStorage.getItem(svCalKey()) || 'null'); if (v) ['e', 'n', 'u', 'r'].forEach(k => { if (isFinite(+v[k])) SV.cal[k] = +v[k]; }); } catch (e) { } }
+function svCalSave() { try { const c = SV.cal, z = !c.e && !c.n && !c.u && !c.r; if (z) localStorage.removeItem(svCalKey()); else localStorage.setItem(svCalKey(), JSON.stringify(c)); } catch (e) { } }
+function svPlace() {   // position + orientation de la photo = métadonnées Google + calage
+  if (!SV.mesh || !SV.base) return; const A = svAxes(), c = SV.cal || { e: 0, n: 0, u: 0, r: 0 }, P = SV.base.P;
+  SV.pos.copy(P).add(A.E.clone().multiplyScalar(c.e)).add(A.N.clone().multiplyScalar(c.n)); SV.pos.y = P.y + c.u; SV.mesh.position.copy(SV.pos);
+  // sphère (miroir) : centre de l'image = -X local, +90° (vers la droite de l'image) = -Z local -> on pose ces axes sur le cap réel.
+  // makeBasis (et pas une simple rotation) : juste même si le repère de la maison est en miroir par rapport à nord / est.
+  const h = (SV.base.hd + c.r) * Math.PI / 180, D = A.N.clone().multiplyScalar(Math.cos(h)).add(A.E.clone().multiplyScalar(Math.sin(h))), R = A.N.clone().multiplyScalar(-Math.sin(h)).add(A.E.clone().multiplyScalar(Math.cos(h)));
+  SV.mesh.matrixAutoUpdate = false; SV.mesh.matrix.makeBasis(D.clone().negate(), new THREE.Vector3(0, 1, 0), R.clone().negate()).setPosition(SV.pos); SV.mesh.matrixWorldNeedsUpdate = true;
+}
+function svCalSt() { const c = SV.cal || {}, f = v => (v >= 0 ? '+' : '') + (+v).toFixed(2).replace(/\.?0+$/, ''); const el = $('svCalSt'); if (el) el.textContent = 'E ' + f(c.e || 0) + ' m · N ' + f(c.n || 0) + ' m · H ' + f(c.u || 0) + ' m · ' + f(c.r || 0) + '°'; }
+// act : 'L' / 'R' = maison vers la gauche / droite ; 'F' / 'B' = maison plus près / plus loin ; 'U' / 'D' = maison plus haut / bas ;
+// 'RL' / 'RR' = tourner la photo ; '0' = remise à zéro. Les décalages suivent le regard (la photo bouge avec la caméra).
+function svNudge(act, big) {
+  if (!SV.mesh) return; const c = SV.cal || (SV.cal = { e: 0, n: 0, u: 0, r: 0 }), A = svAxes(), s = big ? 1 : 0.2, a = big ? 2 : 0.4;
+  const F = new THREE.Vector3(Math.sin(SV.yaw), 0, Math.cos(SV.yaw)), Rt = new THREE.Vector3(-Math.cos(SV.yaw), 0, Math.sin(SV.yaw));
+  let m = null;
+  if (act === 'L') m = Rt.clone().multiplyScalar(s); else if (act === 'R') m = Rt.clone().multiplyScalar(-s);   // maison à gauche = caméra à droite
+  else if (act === 'F') m = F.clone().multiplyScalar(s); else if (act === 'B') m = F.clone().multiplyScalar(-s);
+  else if (act === 'U') c.u -= s / 2; else if (act === 'D') c.u += s / 2;
+  else if (act === 'RL') c.r -= a; else if (act === 'RR') c.r += a;
+  else if (act === '0') { c.e = c.n = c.u = c.r = 0; }
+  if (m) { c.e += m.dot(A.E); c.n += m.dot(A.N); }
+  ['e', 'n', 'u', 'r'].forEach(k => { c[k] = Math.round(c[k] * 1000) / 1000; });
+  svCalSave(); svPlace(); svCalSt(); svCam(); svLinks();
 }
 function svLinks() {   // flèches vers les panoramas voisins, rangées par rapport au regard
   const el = $('svLinks'); if (!el) return; const L = (SV.on && SV.meta && SV.meta.links) || [], h = SV.mesh ? svHeadingNow() : 0;
@@ -710,7 +776,7 @@ function svStep(back) {   // flèche du clavier : le lien le plus proche du rega
   const df = a => { let d = Math.abs((+a.heading || 0) - h) % 360; return d > 180 ? 360 - d : d; }; const b = L.slice().sort((x, y) => df(x) - df(y))[0]; if (df(b) < 70) svGo(b);
 }
 function svStart() {
-  if (!data || !data.geo) return; SV.on = true; SV.err = '';
+  if (!data || !data.geo) return; SV.on = true; SV.err = ''; svCalLoad(); if (SV.mesh) { svPlace(); svCalSt(); }
   if (SV.mesh) { svVis(); svCam(); return; }
   const b = (data.boxes || []).find(o => o.main) || (data.boxes || [])[0]; if (!b) return;
   const lx = (b.x + b.w / 2) / 1000, ly = b.y / 1000 - 9, [E, N] = toL93(data.geo, lx, ly), [phi, lon] = l93ToWgs(E, N);   // 9 m devant le milieu de la face avant (dans la rue)
@@ -745,9 +811,8 @@ async function svLoad(next) {
   else { SV.mesh.material.map.dispose(); SV.mesh.material.map = tex; SV.mesh.material.needsUpdate = true; }
   // position (repère de la vue 3D) et cap : le centre de l'image regarde le cap « heading » du panorama
   const A = svAxes(), P = new THREE.Vector3(...wgsToEcef(meta.lat * Math.PI / 180, meta.lng * Math.PI / 180, 0)).applyMatrix4(A.M), hy = TER.hAt ? TER.hAt(P.x, -P.z) : 0;
-  SV.pos.set(P.x, (isFinite(hy) ? hy : 0) + 2.5, P.z); SV.mesh.position.copy(SV.pos);
-  const hd = (+meta.heading || 0) * Math.PI / 180, D = A.N.clone().multiplyScalar(Math.cos(hd)).add(A.E.clone().multiplyScalar(Math.sin(hd)));
-  SV.mesh.rotation.set(0, Math.atan2(D.z, -D.x), 0);
+  SV.base = { P: new THREE.Vector3(P.x, (isFinite(hy) ? hy : 0) + 2.5, P.z), hd: +meta.heading || 0 };
+  if (!SV.cal) svCalLoad(); svPlace(); svCalSt();
   if (next.look) { const v = next.look.clone().sub(SV.pos); SV.yaw = Math.atan2(v.x, v.z); SV.pitch = 0; }
   SV.meta = meta; SV.err = ''; svSt('📍 ' + (meta.date ? 'prise de vue ' + meta.date : 'Street View') + (SV.n != null ? ' · ' + SV.n + '/' + (SV.plafond || '?') + ' panoramas aujourd’hui' : '') + ' · ⬆⬇ ou flèches = avancer');
   svVis(); svCam();
@@ -758,6 +823,12 @@ function build() {
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
   const B = data.boxes || [], Hs = +data.Hs || 0, D = +data.D || 0, apres = mode === 'apres', TH = 250, SB = 10, RAIL = Math.max(0, +data.rail || 0);
   $('nom').textContent = data.nom ? ' · ' + data.nom : '';
+  {   // toiture (avant = après) et menuiseries (après travaux : coloris du dossier / choisi ; avant : blanc)
+    const ph = data.toitCol ? null : roofFromPhoto(), rc = data.toitCol || ph || TOIT_DEF; MAT.toit.color.set(rc); $('toitC').value = rc;
+    $('toitN').textContent = data.toitCol ? (data.toitColNom || 'toiture choisie') : ph ? 'toiture (photo aérienne)' : 'toiture';
+    const mc = mode === 'apres' && data.menuCol ? data.menuCol : MENU_DEF; MAT.cadre.color.set(mc); $('menuC').value = data.menuCol || MENU_DEF;
+    $('menuN').textContent = data.menuCol ? 'menuiseries' + (data.menuColNom ? ' ' + data.menuColNom : '') + (mode === 'apres' ? '' : ' (après)') : 'menuiseries';
+  }
   const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('teinte').value = tc; $('tNom').textContent = teinteSel ? 'teinte essayée' : data.teinteNom ? data.teinteNom : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
   const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? (data.d3 != null ? Math.max(1, +data.d3) : 10) : 0;
@@ -894,6 +965,11 @@ document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camTo(b.d
 $('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on', showLbl); build(); };
 $('teinte').oninput = e => { teinteSel = e.target.value; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); } build(); };
 $('teinte').onchange = e => { send({ t: 'teinte', hex: e.target.value }); };
+$('toitC').oninput = e => { if (data) { data.toitCol = e.target.value; data.toitColNom = ''; build(); } };
+$('toitC').onchange = e => { send({ t: 'coul', k: 'toit', hex: e.target.value }); };
+$('toitR').onclick = () => { if (data) { data.toitCol = ''; TER.roofK = ''; build(); } send({ t: 'coul', k: 'toit', hex: '' }); };
+$('menuC').oninput = e => { if (data) { data.menuCol = e.target.value; data.menuColNom = ''; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); } build(); } };
+$('menuC').onchange = e => { send({ t: 'coul', k: 'menu', hex: e.target.value }); };
 $('bDim').onclick = () => { showDim = !showDim; $('bDim').classList.toggle('on', showDim); build(); };
 $('bNb').onclick = () => { TER.nbOn = !TER.nbOn; $('bNb').classList.toggle('on', TER.nbOn); TER.nbMeshes.concat(TER.trees || []).forEach(m => { m.visible = TER.nbOn; }); dirty = true; };
 $('bTer').onclick = () => { TER.on = !TER.on; TER.meshKey = ''; build(); };
@@ -904,14 +980,19 @@ $('bG3d').onclick = () => {
 };
 $('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (SV.on) svStop(); else setSel(null, true); return; }
+  if (SV.on && SV.mesh && (e.shiftKey || e.ctrlKey) && /^(Arrow|Page)/.test(e.key)) { e.preventDefault();
+    const k = e.ctrlKey ? { ArrowLeft: 'RL', ArrowRight: 'RR' }[e.key] : { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'F', ArrowDown: 'B', PageUp: 'U', PageDown: 'D' }[e.key];
+    if (k) { if (!SV.calOn) { SV.calOn = true; svVis(); } svNudge(k, e.altKey); } return; }
   if (SV.on && SV.mesh && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); svStep(e.key === 'ArrowDown'); }
   if (SV.on && SV.mesh && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); SV.yaw += e.key === 'ArrowLeft' ? 0.12 : -0.12; svCam(); svLinks(); } });
 $('bSv').onclick = () => { if (SV.on) svStop(); else svStart(); };
 $('svQuit').onclick = () => svStop();
+$('svCalB').onclick = () => { SV.calOn = !SV.calOn; svVis(); };
+document.querySelectorAll('[data-cal]').forEach(b => b.onclick = e => svNudge(b.dataset.cal, e.altKey));
 
 resize(); applyCam();
-(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (G3D.tiles && G3D.on) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
-window.QCAD_3D = { get data() { return data; }, TER, G3D, SV, svStart, svOnKey, svStop, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
+(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); const svOn = SV.on && !!SV.mesh; if (G3D.tiles && G3D.on && !svOn) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = !svOn && camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); if (svOn) svHideAll(); renderer.render(scene, camera); dirty = false; } })(performance.now());
+window.QCAD_3D = { get data() { return data; }, TER, G3D, SV, svStart, svOnKey, svStop, svNudge, svPlace, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
 </script>
 </body>
 </html>

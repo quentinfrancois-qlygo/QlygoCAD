@@ -123,6 +123,7 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-ss .pg-ck input{width:auto;margin:0;accent-color:#b08cff}
 .pg-ss h4 small{color:var(--muted);font-weight:400}
 .pg-ssf{display:flex;flex-direction:column;gap:0;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.pg-ssp select{padding:2px 4px;font-size:11px;max-width:150px}
 .pg-ssp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 4px 22px;font-size:11px;color:var(--muted)}.pg-ssp input{width:56px;padding:2px 4px}.pg-ssp.todo>span{color:#ffb454;font-weight:700}
 .pg-sk .pg-ske{stroke:transparent;stroke-width:12;cursor:pointer}
 .pg-sk .pg-ske.av{stroke:rgba(47,128,237,.55);stroke-width:4}

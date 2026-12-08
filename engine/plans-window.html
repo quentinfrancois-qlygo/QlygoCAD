@@ -43,6 +43,7 @@
     pmReset: () => send({ t: 'pmReset' }),
     pmHouse: i => send({ t: 'pmHouse', i }),
     pmReload: () => send({ t: 'pmReload' }),
+    pmFocus: () => send({ t: 'pmFocus' }),
     cadastre: () => send({ t: 'cadastre' }),
     shot: (v, row) => new Promise(res => { const rid = 's' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'shot', rid, v, row }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 3000); }),
     moveMenu: (v, i, dx, dy) => send({ t: 'moveMenu', v, i, dx, dy }),

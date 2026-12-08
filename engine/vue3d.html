@@ -33,6 +33,9 @@
   #svLinks button { font-size: 18px; padding: 2px 8px; background: #EDA020; color: #1a1205; border-radius: 7px; margin: 0 2px; }
   #svSt { color: #8892B0; max-width: 46vw; }
   #svQuit { background: #1E2535; }
+  #svPick { position: fixed; left: 50%; transform: translateX(-50%); top: 120px; display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: min(760px, calc(100vw - 24px)); background: rgba(13,17,23,.92); border: 2px solid #ff7a00; border-radius: 10px; padding: 8px 12px; color: #F0F0F0; font-size: 13px; z-index: 6; }
+  #svPick button { background: #1E2535; padding: 4px 10px; }
+  #svPickOk { background: #EDA020 !important; color: #1a1205; font-weight: 600; }
   #svCalB.on { background: #EDA020; color: #1a1205; }
   #svCal { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; max-width: calc(100vw - 24px); background: rgba(13,17,23,.9); border: 1px solid #EDA020; border-radius: 10px; padding: 6px 10px; color: #F0F0F0; font-size: 12px; z-index: 5; }
   #svCal button { padding: 3px 8px; font-size: 13px; }
@@ -63,7 +66,8 @@
 <button data-cal="F" title="Maison plus près / plus grande (Maj + ⬆)">➕ près</button><button data-cal="B" title="Maison plus loin / plus petite (Maj + ⬇)">➖ loin</button>
 <button data-cal="U" title="Maison plus haut (Maj + Pg↑)">▲</button><button data-cal="D" title="Maison plus bas (Maj + Pg↓)">▼</button>
 <button data-cal="RL" title="Tourner la photo vers la gauche (Ctrl + ⬅)">⟲</button><button data-cal="RR" title="Tourner la photo vers la droite (Ctrl + ➡)">⟳</button>
-<button data-cal="0" title="Annuler le calage">↺ 0</button><span id="svCalSt"></span><small>Alt + clic = pas ×5</small></div>
+<button id="svPickB" title="Le plus précis : cliquer 2 ou 3 coins de la vraie maison sur la photo, le calage se calcule tout seul">📌 Caler en cliquant</button><button data-cal="0" title="Annuler le calage">↺ 0</button><span id="svCalSt"></span><small>Alt + clic = pas ×5</small></div>
+<div id="svPick"><span id="svPickT"></span><button id="svPickSkip" title="Ce coin est caché (haie, arbre, voiture…) : passer au suivant">⏭ caché</button><button id="svPickOk">✓ Terminer</button><button id="svPickNo" title="Annuler ce calage en cliquant (revenir au calage d’avant)">✕</button></div>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
 
@@ -573,7 +577,7 @@ let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true
 // plafond commun (30/jour < 1 000 gratuits/mois) ; refus / erreur -> on reste sur la vue IGN. Une fois chargée,
 // la vue Google sert jusqu'à la fermeture de la fenêtre (masquer / réafficher ne recompte pas).
 const G3D = { want: (() => { try { return localStorage.getItem('qlygocad.g3d') !== '0'; } catch (e) { return true; } })(), asked: false, tiles: null, on: false, st: '', err: '', dy: 0, n: null, plafond: null, mat: null, calN: 0, calT: 0, calTimer: 0, test: null,
-  U: { hide: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, hideN: { value: 0 }, hideY: { value: 0.3 }, keep: { value: 0 }, gnd: { value: new THREE.Vector3(0, 0, 0) } } };
+  U: { hide: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, hideN: { value: 0 }, hideY: { value: 0.3 }, keep: { value: 0 }, gnd: { value: new THREE.Vector3(0, 0, 0) }, ctr: { value: new THREE.Vector3(0, 0, 0) } }, R: 30, regC: null };
 // STREET VIEW (🚶) : panorama Google (Map Tiles API, tuiles Street View) autour de la caméra, la MAISON DES PLANS posée à sa vraie
 // place par-dessus (elle cache la vraie façade de la photo). Chaque panorama = 1 recherche + 32 tuiles facturables : le serveur QLYGO
 // le compte AVANT (plafond par jour sous les 100 000 gratuites / mois) ; refus -> on reste sur la vue normale. Les liens vers les
@@ -604,6 +608,11 @@ function g3dPlace() {   // altitude : sol IGN (NGF) + ~48 m de géoïde, puis re
   const key = JSON.stringify(g); if (G3D.placeKey !== key) { G3D.placeKey = key; G3D.m0 = g3dMatrix(g, 0); G3D.calT = performance.now(); }
   if (!G3D.calN) G3D.dy = (TER.h0 != null && TER.h0 !== 0 ? TER.h0 : 30) + 48;   // tant que le maillage Google n'a pas servi au calage
   T.group.matrixAutoUpdate = false; T.group.matrix.copy(new THREE.Matrix4().makeTranslation(0, -G3D.dy, 0).multiply(G3D.m0)); T.group.matrixWorldNeedsUpdate = true; T.group.updateMatrixWorld(true); dirty = true;
+  const B = data.boxes || [], b = B.find(o => o.main) || B[0];
+  if (b && G3D.R > 0) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; B.forEach(o => { x0 = Math.min(x0, o.x); y0 = Math.min(y0, o.y); x1 = Math.max(x1, o.x + o.w); y1 = Math.max(y1, o.y + o.d); });
+    const cx = (x0 + x1) / 2000, cz = -(y0 + y1) / 2000, R = G3D.R + Math.hypot(x1 - x0, y1 - y0) / 2000;   // 30 m autour des murs
+    G3D.regC = { c: new THREE.Vector3(cx, 0, cz).applyMatrix4(T.group.matrix.clone().invert()), r: R }; G3D.U.ctr.value.set(cx, cz, R); }
+  else { G3D.regC = null; G3D.U.ctr.value.set(0, 0, 0); }
 }
 // maison existante MASQUÉE : emprise des volumes des plans + emprise RÉELLE du bâtiment (BD TOPO) qui les contient, + marge.
 // Dans cette emprise, Google n'est pas dessiné du tout et c'est le sol IGN (relief LiDAR + photo aérienne) qui le remplace.
@@ -627,11 +636,21 @@ function g3dHide() {
 function g3dKeep(mat) {
   if (!mat || mat.userData.g3dK) return; mat.userData.g3dK = true;
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uHide = G3D.U.hide; sh.uniforms.uHideN = G3D.U.hideN; sh.uniforms.uKeep = G3D.U.keep;
+    sh.uniforms.uHide = G3D.U.hide; sh.uniforms.uHideN = G3D.U.hideN; sh.uniforms.uKeep = G3D.U.keep; sh.uniforms.uCtr = G3D.U.ctr;
     sh.vertexShader = 'varying vec3 vG3dW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vG3dW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vG3dW;\nuniform vec4 uHide[8];\nuniform int uHideN;\nuniform int uKeep;\n' + sh.fragmentShader.replace(/void main\(\) \{/, 'void main() {\n  if (uKeep == 1) { bool k = false; for (int i = 0; i < 8; i++) { if (i >= uHideN) break; vec4 b = uHide[i]; if (vG3dW.x > b.x && vG3dW.x < b.z && vG3dW.z > b.y && vG3dW.z < b.w) k = true; } if (!k) discard; }');
+    sh.fragmentShader = 'varying vec3 vG3dW;\nuniform vec4 uHide[8];\nuniform int uHideN;\nuniform int uKeep;\nuniform vec3 uCtr;\n' + sh.fragmentShader.replace(/void main\(\) \{/, 'void main() {\n  if (uKeep == 1) { bool k = uCtr.z > 0.0 && distance(vG3dW.xz, uCtr.xy) > uCtr.z - 1.0; for (int i = 0; i < 8; i++) { if (i >= uHideN) break; vec4 b = uHide[i]; if (vG3dW.x > b.x && vG3dW.x < b.z && vG3dW.z > b.y && vG3dW.z < b.w) k = true; } if (!k) discard; }');
   };
   mat.customProgramCacheKey = () => 'g3dKeep'; mat.needsUpdate = true;
+}
+// arbres (relevé laser) : avec Google 3D, cachés DANS la zone Google (Google les a déjà), gardés au-delà
+function g3dOuter(mat) {
+  if (!mat || mat.userData.g3dO) return; mat.userData.g3dO = true;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uKeep = G3D.U.keep; sh.uniforms.uCtr = G3D.U.ctr;
+    sh.vertexShader = 'varying vec3 vG3dW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vG3dW = (modelMatrix * vec4(transformed, 1.0)).xyz;').replace('vG3dW = (modelMatrix * vec4(transformed, 1.0)).xyz;', '#ifdef USE_INSTANCING\n  vG3dW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n  vG3dW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
+    sh.fragmentShader = 'varying vec3 vG3dW;\nuniform int uKeep;\nuniform vec3 uCtr;\n' + sh.fragmentShader.replace(/void main\(\) \{/, 'void main() {\n  if (uKeep == 1 && (uCtr.z <= 0.0 || distance(vG3dW.xz, uCtr.xy) < uCtr.z - 1.0)) discard;');
+  };
+  mat.customProgramCacheKey = () => 'g3dOuter'; mat.needsUpdate = true;
 }
 function g3dPatch(mat) {
   if (!mat || mat.userData.g3d) return; mat.userData.g3d = true;
@@ -666,7 +685,13 @@ function g3dCalib() {
 function g3dVis() {   // Google affiché : sol IGN, voisins, arbres et sol plat masqués (la photo 3D les remplace)
   const on = !!(G3D.tiles && G3D.on && data && data.geo) && !(SV.on && SV.mesh);
   if (G3D.tiles) G3D.tiles.group.visible = on;
-  if (TER.grp) { TER.grp.visible = !on || !!G3D.fill; TER.grp.children.forEach(o => { o.visible = o.userData.ground ? true : on ? false : (o.userData.nb ? TER.nbOn : true); if (o.userData.ground) [].concat(o.material).forEach(g3dKeep); }); }
+  if (TER.grp) { const R = G3D.U.ctr.value; TER.grp.visible = !on || !!G3D.fill || R.z > 0;
+    TER.grp.children.forEach(o => { if (o.userData.ground) { o.visible = true; [].concat(o.material).forEach(g3dKeep); return; }
+      if (!on) { o.visible = o.userData.nb ? TER.nbOn : true; return; }
+      if (R.z <= 0) { o.visible = false; return; }   // Google partout : rien de l'IGN
+      if (o.isInstancedMesh) { o.visible = TER.nbOn; g3dOuter(o.material); return; }   // arbres : coupés dans la zone Google par le shader
+      if (!o.userData.c) { o.geometry.computeBoundingSphere(); o.userData.c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); o.userData.cr = o.geometry.boundingSphere.radius; }
+      o.visible = (o.userData.nb ? TER.nbOn : true) && Math.hypot(o.userData.c.x - R.x, o.userData.c.z - R.y) > R.z; }); }
   G3D.U.keep.value = on ? 1 : 0;
   if (on) { ground.visible = false; if (flatPit) flatPit.visible = false; scene.fog.near = 400; scene.fog.far = 2500; camera.far = 4000; }
   else { if (flatPit) flatPit.visible = true; camera.far = 1000; }
@@ -685,7 +710,13 @@ async function g3dStart(key, opt) {
   if (!opt.url) T.registerPlugin(new L.GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: false, useRecommendedSettings: true }));   // jamais de renouvellement automatique : 1 seule session par fenêtre
   const draco = new L.DRACOLoader(); draco.setDecoderPath('./vendor/draco/');
   T.registerPlugin(new L.GLTFExtensionsPlugin({ dracoLoader: draco }));
-  T.registerPlugin(new L.UnloadTilesPlugin());   // PAS de TileCompressionPlugin : il coupe les mipmaps (textures floues / scintillantes) et arrondit les sommets
+  T.registerPlugin(new L.UnloadTilesPlugin());
+  // ZONE LIMITÉE : seules les tuiles Google à moins de ~30 m de la maison sont chargées (moins de données, plus rapide) ;
+  // au-delà, c'est la vue IGN (relief + photo aérienne + bâtiments BD TOPO + arbres) qui prend le relais.
+  const bsph = new THREE.Sphere(); T.loadSiblings = false;   // sinon les tuiles voisines (hors zone) sont téléchargées quand même
+  T.registerPlugin({ name: 'QCAD_REGION', calculateTileViewError(tile, tg) {
+    const C = G3D.regC, bv = tile.engineData && tile.engineData.boundingVolume; if (!C || !bv || !bv.getSphere) return false;
+    bv.getSphere(bsph); tg.inView = bsph.center.distanceTo(C.c) < bsph.radius + C.r; tg.error = 0; tg.distance = Infinity; return true; } });   // PAS de TileCompressionPlugin : il coupe les mipmaps (textures floues / scintillantes) et arrondit les sommets
   T.errorTarget = 8;   // bien plus fin que le réglage Google (20) : détail maximal autour de la maison
   T.lruCache.minSize = 3000; T.lruCache.maxSize = 6000;
   T.setCamera(camera); g3dRes(T);
@@ -733,20 +764,92 @@ function svVis() {
 function svHideAll() {
   if (!(SV.on && SV.mesh)) return;
   if (G3D.tiles) G3D.tiles.group.visible = false; if (TER.grp) TER.grp.visible = false; ground.visible = false; if (flatPit) flatPit.visible = false;
-  root.children.forEach(o => { if (o.userData.gText || o.userData.cotes) o.visible = false; }); labels.forEach(l => { l.visible = false; });
+  root.children.forEach(o => { if (o.userData.gText || o.userData.cotes) o.visible = false; }); labels.forEach(l => { l.visible = false; }); if (SV.pick) root.visible = false;
 }
 // CALAGE : le GPS de la voiture Google et son cap sont justes à 1-3 m / 1-3° près -> la maison des plans peut tomber à côté de la vraie.
 // On décale / tourne la photo à la main ; le calage (est, nord, haut en m ; rotation en °) est gardé pour ce dossier (tous ses panoramas).
 function svCalKey() { const g = data && data.geo; return g ? 'qlygocad.svcal.' + Math.round(g.x0) + '_' + Math.round(g.y0) : ''; }
 function svCalLoad() { SV.cal = { e: 0, n: 0, u: 0, r: 0 }; try { const v = JSON.parse(localStorage.getItem(svCalKey()) || 'null'); if (v) ['e', 'n', 'u', 'r'].forEach(k => { if (isFinite(+v[k])) SV.cal[k] = +v[k]; }); } catch (e) { } }
 function svCalSave() { try { const c = SV.cal, z = !c.e && !c.n && !c.u && !c.r; if (z) localStorage.removeItem(svCalKey()); else localStorage.setItem(svCalKey(), JSON.stringify(c)); } catch (e) { } }
-function svPlace() {   // position + orientation de la photo = métadonnées Google + calage
-  if (!SV.mesh || !SV.base) return; const A = svAxes(), c = SV.cal || { e: 0, n: 0, u: 0, r: 0 }, P = SV.base.P;
-  SV.pos.copy(P).add(A.E.clone().multiplyScalar(c.e)).add(A.N.clone().multiplyScalar(c.n)); SV.pos.y = P.y + c.u; SV.mesh.position.copy(SV.pos);
+// pose de la photo pour un calage c : position de la caméra + base (axes de la sphère) dans le repère de la vue 3D
+function svPose(c) {
+  const A = svAxes(), P = SV.base.P, pos = P.clone().add(A.E.clone().multiplyScalar(c.e)).add(A.N.clone().multiplyScalar(c.n)); pos.y = P.y + c.u;
   // sphère (miroir) : centre de l'image = -X local, +90° (vers la droite de l'image) = -Z local -> on pose ces axes sur le cap réel.
   // makeBasis (et pas une simple rotation) : juste même si le repère de la maison est en miroir par rapport à nord / est.
   const h = (SV.base.hd + c.r) * Math.PI / 180, D = A.N.clone().multiplyScalar(Math.cos(h)).add(A.E.clone().multiplyScalar(Math.sin(h))), R = A.N.clone().multiplyScalar(-Math.sin(h)).add(A.E.clone().multiplyScalar(Math.cos(h)));
-  SV.mesh.matrixAutoUpdate = false; SV.mesh.matrix.makeBasis(D.clone().negate(), new THREE.Vector3(0, 1, 0), R.clone().negate()).setPosition(SV.pos); SV.mesh.matrixWorldNeedsUpdate = true;
+  return { pos, B: new THREE.Matrix4().makeBasis(D.negate(), new THREE.Vector3(0, 1, 0), R.negate()) };
+}
+function svPlace() {   // position + orientation de la photo = métadonnées Google + calage
+  if (!SV.mesh || !SV.base) return; const q = svPose(SV.cal || { e: 0, n: 0, u: 0, r: 0 });
+  SV.pos.copy(q.pos); SV.mesh.matrixAutoUpdate = false; SV.mesh.matrix.copy(q.B).setPosition(SV.pos); SV.mesh.matrixWorldNeedsUpdate = true;
+}
+// CALAGE EN CLIQUANT : on montre un coin de la maison des plans (point orange), l'utilisateur clique le MÊME coin sur la vraie maison de la photo.
+// Chaque clic = une direction dans la photo ; avec 2 coins ou plus, on calcule la position (est, nord, hauteur) et le cap exacts de la
+// photo qui font passer ces directions par les vrais coins (moindres carrés, Levenberg-Marquardt). Précis au pixel près.
+function svPickPts() {
+  const B = data.boxes || [], b = B.find(o => o.main) || B[0]; if (!b) return []; const Hs = +data.Hs || 0, c = SV.pos;
+  const P3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000), X0 = b.x, X1 = b.x + b.w, Y0 = b.y, Y1 = b.y + b.d;
+  const see = { avant: c.z > -Y0 / 1000, arriere: c.z < -Y1 / 1000, g: c.x < X0 / 1000, d: c.x > X1 / 1000 };
+  const C = [[X0, Y0, 'avant gauche', see.avant || see.g], [X1, Y0, 'avant droit', see.avant || see.d], [X1, Y1, 'arrière droit', see.arriere || see.d], [X0, Y1, 'arrière gauche', see.arriere || see.g]].filter(q => q[3]);
+  const out = C.map(([x, y, n]) => ({ X: P3(x, y, Hs + b.he), t: 'coin ' + n + ' du MUR, en haut (sous la gouttière / le débord du toit)' }));
+  if (b.toit !== 'plat' && b.toit !== '1pan' && b.toit !== '4pans' && b.hf > b.he + 1) {
+    if (b.ridge !== 'y') { if (see.g) out.push({ X: P3(X0, (Y0 + Y1) / 2, Hs + b.hf), t: 'pointe du pignon gauche (faîtage, contre le mur)' }); if (see.d) out.push({ X: P3(X1, (Y0 + Y1) / 2, Hs + b.hf), t: 'pointe du pignon droit (faîtage, contre le mur)' }); }
+    else { if (see.avant) out.push({ X: P3((X0 + X1) / 2, Y0, Hs + b.hf), t: 'pointe du pignon avant (faîtage, contre le mur)' }); if (see.arriere) out.push({ X: P3((X0 + X1) / 2, Y1, Hs + b.hf), t: 'pointe du pignon arrière (faîtage, contre le mur)' }); }
+  }
+  C.forEach(([x, y, n]) => out.push({ X: P3(x, y, 0), t: 'coin ' + n + ' au PIED du mur (au sol)' }));
+  return out;
+}
+function svPickStart() { if (!SV.mesh || !data) return; const L = svPickPts(); if (!L.length) return; SV.pick = { L, i: 0, clicks: [], c0: Object.assign({}, SV.cal) }; svPickShow(); }
+function svPickEnd(keep) {
+  if (!SV.pick) return; if (!keep) { SV.cal = SV.pick.c0; svCalSave(); svPlace(); svCalSt(); svCam(); }
+  SV.pick = null; root.visible = true; if (SV.mk) { scene.remove(SV.mk); SV.mk = null; } $('svPick').style.display = 'none'; dirty = true;
+}
+function svPickShow() {
+  const k = SV.pick; if (SV.mk) scene.remove(SV.mk); SV.mk = null; const el = $('svPick');
+  if (k.i >= k.L.length) { svPickEnd(k.clicks.length >= 2); return; }
+  const P = k.L[k.i].X, g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff7a00', depthTest: false })); m.renderOrder = 20; m.position.copy(P); g.add(m);
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 32), new THREE.MeshBasicMaterial({ color: '#ff7a00', depthTest: false, side: THREE.DoubleSide })); r.renderOrder = 20; r.position.copy(P); r.lookAt(SV.pos); g.add(r);
+  {   // contour (fil orange) de la maison EXISTANTE : la maison des plans est masquée pendant les clics pour laisser voir la vraie
+    const B = data.boxes || [], Hs = +data.Hs || 0, pts = [];
+    B.forEach(b => { const z1 = (Hs + b.he) / 1000, C = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]].map(([x, y]) => [x / 1000, -y / 1000]);
+      C.forEach((q, i) => { const n = C[(i + 1) % 4]; pts.push(q[0], 0, q[1], n[0], 0, n[1], q[0], z1, q[1], n[0], z1, n[1], q[0], 0, q[1], q[0], z1, q[1]); });
+      if (b.toit !== 'plat' && b.toit !== '1pan' && b.toit !== '4pans' && b.hf > b.he + 1) { const zf = (Hs + b.hf) / 1000, Y0 = -b.y / 1000, Y1 = -(b.y + b.d) / 1000, X0 = b.x / 1000, X1 = (b.x + b.w) / 1000;
+        if (b.ridge !== 'y') { const ym = (Y0 + Y1) / 2; pts.push(X0, zf, ym, X1, zf, ym); [X0, X1].forEach(x => pts.push(x, z1, Y0, x, zf, ym, x, z1, Y1, x, zf, ym)); }
+        else { const xm = (X0 + X1) / 2; pts.push(xm, zf, Y0, xm, zf, Y1); [Y0, Y1].forEach(y => pts.push(X0, z1, y, xm, zf, y, X1, z1, y, xm, zf, y)); } } });
+    const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const ls = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: '#ffb36b', depthTest: false, transparent: true, opacity: 0.85 })); ls.renderOrder = 19; g.add(ls);
+  }
+  SV.mk = g; scene.add(g); el.style.display = 'flex'; root.visible = false;
+  $('svPickT').innerHTML = '<b>Point ' + (k.clicks.length + 1) + '</b> : la maison des plans est cachée (contour orange). Clique sur la VRAIE maison de la photo le ' + k.L[k.i].t + ' — c’est le point <b style="color:#ff7a00">orange</b> sur la maison des plans.' + (k.clicks.length >= 2 ? ' <i>(' + k.clicks.length + ' points : déjà calé' + (k.err != null ? ', écart ' + k.err.toFixed(2).replace('.', ',') + '°' : '') + ' — un point de plus = plus précis)</i>' : '');
+  $('svPickOk').style.display = k.clicks.length >= 2 ? '' : 'none'; dirty = true;
+}
+function svPickClick(e) {
+  const k = SV.pick, rc = cv.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1), camera);
+  const Bi = svPose(SV.cal).B.clone().invert();   // direction dans le repère PROPRE de la photo (indépendante du calage)
+  k.clicks.push({ L: ray.ray.direction.clone().applyMatrix4(Bi).normalize(), X: k.L[k.i].X.clone() }); k.i++;
+  if (k.clicks.length >= 2) svSolve();
+  svPickShow();
+}
+function svSolve() {
+  const C = SV.pick.clicks, keys = ['e', 'n', 'u', 'r'], H = [1e-4, 1e-4, 1e-4, 1e-3];
+  const res = p => { const q = svPose({ e: p[0], n: p[1], u: p[2], r: p[3] }), o = []; C.forEach(c => { const w = c.L.clone().applyMatrix4(q.B).normalize(), v = c.X.clone().sub(q.pos).normalize(); o.push(v.x - w.x, v.y - w.y, v.z - w.z); }); return o; };
+  const cost = r => r.reduce((a, v) => a + v * v, 0);
+  let p = keys.map(k2 => +SV.cal[k2] || 0), r = res(p), f = cost(r), lam = 1e-3;
+  for (let it = 0; it < 60; it++) {
+    const J = H.map((h, j) => { const p2 = p.slice(); p2[j] += h; return res(p2).map((v, i) => (v - r[i]) / h); });   // J[j][i]
+    const A = [0, 1, 2, 3].map(a => [0, 1, 2, 3].map(b => J[a].reduce((s2, v, i) => s2 + v * J[b][i], 0))), g = [0, 1, 2, 3].map(a => -J[a].reduce((s2, v, i) => s2 + v * r[i], 0));
+    let ok = false;
+    for (let t = 0; t < 8 && !ok; t++) {
+      const M = A.map((row, a) => row.map((v, b) => v + (a === b ? lam * (A[a][a] + 1e-9) : 0)).concat([g[a]]));
+      for (let c2 = 0; c2 < 4; c2++) { let piv = c2; for (let r2 = c2 + 1; r2 < 4; r2++) if (Math.abs(M[r2][c2]) > Math.abs(M[piv][c2])) piv = r2; [M[c2], M[piv]] = [M[piv], M[c2]]; if (Math.abs(M[c2][c2]) < 1e-15) continue; for (let r2 = 0; r2 < 4; r2++) if (r2 !== c2) { const q2 = M[r2][c2] / M[c2][c2]; for (let k3 = c2; k3 < 5; k3++) M[r2][k3] -= q2 * M[c2][k3]; } }
+      const d = M.map((row, a) => Math.abs(row[a]) > 1e-15 ? row[4] / row[a] : 0), p2 = p.map((v, j) => v + d[j]), r2 = res(p2), f2 = cost(r2);
+      if (isFinite(f2) && f2 < f) { p = p2; r = r2; f = f2; lam = Math.max(1e-7, lam / 3); ok = true; } else lam *= 8;
+    }
+    if (!ok || f < 1e-12) break;
+  }
+  if (Math.abs(p[0]) > 60 || Math.abs(p[1]) > 60 || Math.abs(p[2]) > 15) return;   // solution aberrante (clics incohérents) : on ne bouge pas
+  keys.forEach((k2, j) => { SV.cal[k2] = Math.round(p[j] * 1000) / 1000; }); SV.pick.err = Math.sqrt(f / C.length) * 180 / Math.PI;
+  svCalSave(); svPlace(); svCalSt(); svCam(); svLinks();
 }
 function svCalSt() { const c = SV.cal || {}, f = v => (v >= 0 ? '+' : '') + (+v).toFixed(2).replace(/\.?0+$/, ''); const el = $('svCalSt'); if (el) el.textContent = 'E ' + f(c.e || 0) + ' m · N ' + f(c.n || 0) + ' m · H ' + f(c.u || 0) + ' m · ' + f(c.r || 0) + '°'; }
 // act : 'L' / 'R' = maison vers la gauche / droite ; 'F' / 'B' = maison plus près / plus loin ; 'U' / 'D' = maison plus haut / bas ;
@@ -783,7 +886,7 @@ function svStart() {
   svAsk({ lat: phi * 180 / Math.PI, lng: lon * 180 / Math.PI, look: new THREE.Vector3((b.x + b.w / 2) / 1000, 2, -(b.y + b.d / 2) / 1000) });
   svVis();
 }
-function svStop() { SV.on = false; svVis(); if (data) { camera.fov = 45; camera.near = 0.1; camera.updateProjectionMatrix(); } g3dVis(); build(); applyCam(); }
+function svStop() { if (SV.pick) svPickEnd(false); SV.on = false; svVis(); if (data) { camera.fov = 45; camera.near = 0.1; camera.updateProjectionMatrix(); } g3dVis(); build(); applyCam(); }
 function svAsk(next) {
   if (SV.busy) return; SV.busy = true; SV.pend = next; SV.err = ''; svSt('⏳ Street View : autorisation…');
   send({ t: 'g3d', kind: 'sv' }); clearTimeout(SV.askT); SV.askT = setTimeout(() => { if (SV.busy) { SV.busy = false; SV.err = 'pas de réponse de QlygoCAD'; svSt(); } }, 20000);
@@ -939,7 +1042,7 @@ cv.addEventListener('pointermove', e => {
   else { cam.th -= dx * 0.006; cam.ph = Math.max(0.02, Math.min(Math.PI / 2 - 0.02, cam.ph - dy * 0.006)); }
   applyCam();
 });
-cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && !d.moved && e.button === 0) click(e); });
+cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && !d.moved && e.button === 0) { if (SV.on && SV.pick) svPickClick(e); else click(e); } });
 cv.addEventListener('wheel', e => { e.preventDefault(); if (SV.on && SV.mesh) { SV.fov = Math.max(25, Math.min(95, SV.fov * Math.pow(1.0012, e.deltaY))); svCam(); return; } cam.r = Math.max(2, Math.min(300, cam.r * Math.pow(1.0015, e.deltaY))); anim = null; applyCam(); }, { passive: false });
 cv.addEventListener('dblclick', () => { if (!SV.on) camTo('iso'); });
 
@@ -979,7 +1082,7 @@ $('bG3d').onclick = () => {
   g3dVis(); setTerSt();
 };
 $('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
-window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (SV.on) svStop(); else setSel(null, true); return; }
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (SV.pick) { svPickEnd(false); return; } if (SV.on) svStop(); else setSel(null, true); return; }
   if (SV.on && SV.mesh && (e.shiftKey || e.ctrlKey) && /^(Arrow|Page)/.test(e.key)) { e.preventDefault();
     const k = e.ctrlKey ? { ArrowLeft: 'RL', ArrowRight: 'RR' }[e.key] : { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'F', ArrowDown: 'B', PageUp: 'U', PageDown: 'D' }[e.key];
     if (k) { if (!SV.calOn) { SV.calOn = true; svVis(); } svNudge(k, e.altKey); } return; }
@@ -989,10 +1092,14 @@ $('bSv').onclick = () => { if (SV.on) svStop(); else svStart(); };
 $('svQuit').onclick = () => svStop();
 $('svCalB').onclick = () => { SV.calOn = !SV.calOn; svVis(); };
 document.querySelectorAll('[data-cal]').forEach(b => b.onclick = e => svNudge(b.dataset.cal, e.altKey));
+$('svPickB').onclick = () => svPickStart();
+$('svPickSkip').onclick = () => { if (SV.pick) { SV.pick.i++; svPickShow(); } };
+$('svPickOk').onclick = () => svPickEnd(true);
+$('svPickNo').onclick = () => svPickEnd(false);
 
 resize(); applyCam();
 (function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); const svOn = SV.on && !!SV.mesh; if (G3D.tiles && G3D.on && !svOn) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = !svOn && camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); if (svOn) svHideAll(); renderer.render(scene, camera); dirty = false; } })(performance.now());
-window.QCAD_3D = { get data() { return data; }, TER, G3D, SV, svStart, svOnKey, svStop, svNudge, svPlace, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
+window.QCAD_3D = { get data() { return data; }, TER, G3D, SV, svStart, svOnKey, svStop, svNudge, svPlace, svPose, svPickStart, svPickPts, svSolve, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
 </script>
 </body>
 </html>

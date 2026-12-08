@@ -1990,12 +1990,12 @@
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
       ['🏗 Création de plans · PLANS', 'Page entière (détachable sur un 2e écran, molette pour défiler). 4 ÉTAPES en haut : ① Plan masse (commun) → ② Maison & toiture → ③ Menuiseries & objets → ④ Isolation & finitions ; aux étapes 2 à 4, onglets Face avant / Face arrière / Pignon gauche / Pignon droit — une seule vue à la fois. Les étapes 2 à 4 (🔒) s’ouvrent quand le plan masse est validé (un dossier déjà dessiné garde l’accès direct ; sans cadastre, on arrive sur ② et « Continuer sans plan masse » au ①). Le dossier repris du repérage = petite pastille 📥 en haut (survol = ses remarques). Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » : rangée AVANT et rangée APRÈS (ITE en bleu). Traits noirs, tous en 0,01 mm. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
       ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; menuiseries et ITE restent propres à chaque vue (ex. ITE sur le pignon gauche mais pas sur le droit). Re-clic = annuler'],
-      ['① Plan masse (Création de plans)', 'Le VRAI cadastre récupéré à l’ouverture du dossier (nord en haut) : parcelle du projet en rouge, voisins en gris, et une COPIE de la maison jaune (le cadastre de la zone cadastre n’est jamais touché). Clic sur un trait (sur le plan ou sur « T1, T2… » dans le tableau) = il passe en orange et sa case « Vraie longueur » s’ouvre : tape la longueur mesurée + Entrée. La 1re cote (de préférence le trait le plus long, souvent la face avant) met TOUT le plan à l’échelle — maison, parcelle et voisins ensemble, sans déformer la maison ; ce trait est marqué 📏 (retaper sa cote = nouvelle échelle). Les cotes suivantes n’allongent que dans le sens du trait (angles droits gardés) — une cote déjà tapée qui bouge s’affiche ⚠ en rouge. La colonne « Cadastre » garde la longueur brute d’origine. Survol d’une ligne du tableau = trait surligné. C’est TOI qui choisis la FAÇADE de chaque trait (plusieurs traits pour une même façade = décrochés) ; numérotation : T1 = face avant, T2 = face arrière, T3 = pignon gauche, T4 = pignon droit, puis T5, T6… pour les traits en plus. « ↻ Proposer une façade… » (une fois la face avant choisie) remplit seulement les traits encore vides. FINITION par trait (ITE bleu / enduit D3 vert / rien) ; UNE seule épaisseur d’ITE et UNE seule épaisseur d’enduit D3 pour toute la maison (cases sous le plan, en cm). Résumé par façade sous le tableau. « ✔ Plan masse validé → les façades » : refait la maison et les volumes, la finition de chaque façade (volume par volume), ouvre les étapes 2 à 4, et POSE ce plan masse dans chaque cadre du tableau « DPC02 - MASSE » de l’Objet (calque CADRES : rangée du haut = AVANT, du bas = APRÈS avec l’ITE en bleu et le D3 en vert autour de la maison) — recliquer remplace la pose précédente. « ↺ Repartir du cadastre » (2 clics) = contour d’origine. MAUVAIS BÂTIMENT (cadastre mal récupéré, forme cassée, alerte rouge) : clique la vraie maison sur le plan (bâtiment gris, 2 clics) = c’est elle la maison ; ou « 🗺 Recharger le cadastre » (2 clics) = retélécharge le cadastre IGN du dossier et repart de zéro. Un bâtiment du cadastre qui déborde de la parcelle (maisons en bande) est coupé à la parcelle ; seules les données de la zone cadastre comptent (pas les copies posées dans les cases DP)'],
+      ['① Plan masse (Création de plans)', 'Le VRAI cadastre récupéré à l’ouverture du dossier (nord en haut) : parcelle du projet en rouge, voisins en gris, et une COPIE de la maison jaune (le cadastre de la zone cadastre n’est jamais touché). Clic sur un trait (sur le plan ou sur « T1, T2… » dans le tableau) = il passe en orange et sa case « Vraie longueur » s’ouvre : tape la longueur mesurée + Entrée. La 1re cote (de préférence le trait le plus long, souvent la face avant) met TOUT le plan à l’échelle — maison, parcelle et voisins ensemble, sans déformer la maison ; ce trait est marqué 📏 (retaper sa cote = nouvelle échelle). Les cotes suivantes n’allongent que dans le sens du trait (angles droits gardés) — une cote déjà tapée qui bouge s’affiche ⚠ en rouge. FAÇADES OPPOSÉES : si la face avant n’a qu’UN trait et la face arrière aussi, et qu’ils sont parallèles, la cote tapée sur l’un est reprise automatiquement sur l’autre (✓ =T1) ; même chose entre les deux pignons. Si l’autre côté est en plusieurs traits (décroché), rien n’est recopié. Si tu tapes deux cotes différentes sur deux façades opposées parallèles (ex. 10,00 et 10,50), une alerte ⚠ « Attention » s’affiche au-dessus du tableau et sur les deux lignes. La colonne « Cadastre » garde la longueur brute d’origine. Survol d’une ligne du tableau = trait surligné. C’est TOI qui choisis la FAÇADE de chaque trait (plusieurs traits pour une même façade = décrochés) ; numérotation : T1 = face avant, T2 = face arrière, T3 = pignon gauche, T4 = pignon droit, puis T5, T6… pour les traits en plus. « ↻ Proposer une façade… » (une fois la face avant choisie) remplit seulement les traits encore vides. FINITION par trait (ITE bleu / enduit D3 vert / rien) ; UNE seule épaisseur d’ITE et UNE seule épaisseur d’enduit D3 pour toute la maison (cases sous le plan, en cm). Résumé par façade sous le tableau. « ✔ Plan masse validé → les façades » : refait la maison et les volumes, la finition de chaque façade (volume par volume), ouvre les étapes 2 à 4, et POSE ce plan masse dans chaque cadre du tableau « DPC02 - MASSE » de l’Objet (calque CADRES : rangée du haut = AVANT, du bas = APRÈS avec l’ITE en bleu et le D3 en vert autour de la maison) — recliquer remplace la pose précédente. « ↺ Repartir du cadastre » (2 clics) = contour d’origine. MAUVAIS BÂTIMENT (cadastre mal récupéré, forme cassée, alerte rouge) : clique la vraie maison sur le plan (bâtiment gris, 2 clics) = c’est elle la maison ; ou « 🗺 Recharger le cadastre » (2 clics) = retélécharge le cadastre IGN du dossier et repart de zéro. Un bâtiment du cadastre qui déborde de la parcelle (maisons en bande) est coupé à la parcelle ; seules les données de la zone cadastre comptent (pas les copies posées dans les cases DP)'],
       ['Parcelle & limites séparatives (① et ② Création de plans)', 'Le plan montre TOUTE la parcelle du projet, entourée en rouge épais (= ses limites séparatives) ; si le cadastre n’a pas de « parcelle du projet », c’est la parcelle qui porte la maison. MOLETTE sur le plan = zoom avant / arrière autour de la souris ; GLISSER le fond (ou bouton du milieu) = déplacer la vue ; boutons « 🗺 Toute la parcelle » et « 🔍 Zoom maison » (en haut à gauche du plan) = se recadrer d’un clic. DISTANCES AUX LIMITES (tirets rouges + valeur en m) : pour chaque mur, la plus courte distance perpendiculaire jusqu’à la limite qui lui fait face ; « en limite » = mur posé sur la limite. Par défaut une distance par façade (la plus courte) ; sur le ① : CLIC sur une distance = la masquer, clic sur une distance pâle (pointillés) = l’afficher. Elles suivent l’échelle et les cotes tapées, et partent dans la DP2 (calque « DP02 - distances limites ») : rangée AVANT depuis le mur, rangée APRÈS depuis la face de l’ITE / de l’enduit. Le ② montre la même chose en lecture seule'],
       ['Voirie (① Plan masse)', '« 🛣 Choisir la voirie » puis CLIC sur un ou plusieurs traits rouges de la parcelle qui bordent la rue (re-clic = retirer ; « ✔ Terminé » pour sortir). Chaque bord de rue reçoit 3 traits décalés de 1, 2 et 3 m vers l’extérieur (le 2e en pointillés) et le nom de la rue entre le 2e et le 3e ; des traits qui se suivent = une seule rue (angles raccordés). Nom repris de l’adresse du dossier, modifiable dans la case « Rue 1 », « Rue 2 »… ; ✕ = ce n’est plus la voirie. Posé aussi en DP2 (calque « DP02 - voirie »)'],
       ['Plan masse dans l’Objet (DP2)', '« ✔ Plan masse validé » pose le plan masse AVANT + APRÈS dans les cadres du tableau « DPC02 - MASSE » ; s’il n’y a pas ce tableau dans l’Objet, 2 cadres à part sont créés au-dessus du tableau DPC04 (sinon à droite du dessin), titrés « DPC02 - PLAN DE MASSE — AVANT / APRÈS TRAVAUX ». « 🎯 Voir le plan masse » (au ①) = l’éditeur se centre dessus'],
       ['②③④ Visuels des étapes (Création de plans)', '② Maison & toiture : le plan masse du ① en lecture seule à côté des volumes (même zoom molette / glisser), avec un TRAIT INDICATIF du toit en pointillés blancs : faîtage (2 pans), faîtage + arêtiers (4 pans), flèche de la pente (1 pan) — il suit « Toit » et « Faîtage ». Maison rectangulaire : Longueur / Profondeur = les cotes tapées au ①. Gouttière 0,19 m par défaut. ③ Menuiseries & objets : page en 50 / 50, le tableau à GAUCHE et le plan AVANT travaux à DROITE (chacun défile seul), sur le fond de la page Objet avec les traits d’aide blancs (RDC, Étage 1…). ④ Isolation & finitions : même 50 / 50 avec le plan APRÈS travaux. Sur ces plans : survol d’une menuiserie = sa ligne du tableau ; clic = va à sa ligne ; GLISSER une menuiserie = gauche / droite (Maj + glisser = haut / bas, change l’allège), avant ET après, au pas de 1 cm. GUIDES D’ALIGNEMENT pendant le glisser : un trait orange s’allume et la menuiserie se cale quand elle est alignée (à 7 px près) sur le bord ou le milieu d’une autre menuiserie, l’axe du faîtage ou le milieu de la façade (Maj : haut / bas d’une autre, lignes RDC / étage) ; Alt pendant le glisser = pas de calage'],
-      ['🔁 Après travaux (④ Création de plans)', 'Par défaut chaque menuiserie GARDE son volet après travaux. Tableau « Après travaux » : « Volet après » = Aucun (retiré), Battant, Roulant ou Roulant solaire (dessiné comme un roulant) — case bleue = changé. « ＋ Pompe à chaleur (groupe extérieur) » = un groupe dessiné sur la rangée APRÈS de la façade : position depuis le bord gauche (vide = centré), hauteur du bas depuis le sol (pieds dessinés jusqu’au sol), largeur, hauteur ; ✕ = retirer'],
+      ['🔁 Après travaux (④ Création de plans)', 'Par défaut chaque menuiserie GARDE son volet après travaux. Tableau « Après travaux » : « Volet après » = Aucun (retiré), Battant, Roulant ou Roulant solaire (dessiné comme un roulant) — case bleue = changé. « ＋ Pompe à chaleur (groupe extérieur) » = un groupe dessiné sur la rangée APRÈS de la façade. Bloc (bibliothèque) = le dessin pris dans ta bibliothèque d’OBJETS (★ = tes blocs perso ; un bloc nommé PAC / pompe / clim est proposé d’office), étiré aux dimensions EXACTES ; « — dessin standard » sinon. Pose : au sol (plots), sur pieds / support, ou fixée au mur (console) — la hauteur du bas est proposée selon la pose et reste modifiable. Position depuis le bord gauche (vide = centré), hauteur du bas depuis le sol, largeur, hauteur, profondeur (3D). Le bloc est OPAQUE : il cache le mur, l’ITE et les menuiseries derrière lui (bien net sur le plan) et il apparaît aussi en Vue 3D après travaux. Les rectangles VIOLETS (zone PAC) du repérage travaux sont repris automatiquement à l’import (📥, position et taille d’après la photo) ; ✕ = retirer'],
       ['📐 Surfaces à traiter (④ Création de plans)', 'Tableau calculé sur les plans APRÈS, pour chaque face et chaque volume en ITE ou enduit D3 : surface brute du mur au-dessus du rail de départ (pignons triangulaires, soubassement et sous-sol apparent compris, moins ce que cache un volume plus en avant), menuiseries déduites, surface NETTE, et retours de tableaux en mètres linéaires (2 jambages + linteau de chaque baie). Totaux ITE et D3 en bas. Se met à jour à chaque changement.'],
       ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » = pastille 📥 en haut de la page (survol pour le lire). Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé » ; une zone D3 (verte) passe le volume qui la porte en enduit simple D3. UNITÉS : chaque valeur est lue en cm, m ou mm selon ce qui est plausible (« 2,30 », « 230 », « 2300 mm », « 2m30 » = 2,30 m ; une largeur de menuiserie 10× ou 100× différente de son contour sur la photo est corrigée) — chaque correction est listée « à vérifier »'],
       ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
@@ -2005,6 +2005,7 @@
       ['📏 Ligne des menuiseries (Création de plans)', 'Grand trait BLANC (calque « AIDE - LIGNE DES MENUISERIES », non imprimé) à la hauteur des linteaux, mesurée depuis le niveau 0 — par défaut la hauteur de la porte d’entrée. Toutes les fenêtres viennent se poser DESSOUS (même haut) ; portes et portes-fenêtres montent jusqu’à elle. Taper une allège (fenêtre) ou une hauteur (porte), ou Maj + glisser, la libère (⤒ dans le tableau = la reposer sur la ligne). Cotes des menuiseries arrondies au dixième (1,35 → 1,40 ; 1,34 → 1,30), comme les blocs de la bibliothèque. Champ en tête du tableau des menuiseries ; 0 = pas de ligne'],
       ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux (le TOIT NE BOUGE PAS, ni les menuiseries, ni le soubassement : SEULE l’épaisseur d’ITE / de D3 s’ajoute, là où il y a un trait bleu / vert sur le plan, à partir du rail de départ — un soubassement non isolé se retrouve en retrait sous l’ITE ; si le débord du toit ne couvre plus l’isolant (moins de 5 cm), une COUVERTINE est posée sur l’ITE à hauteur de la gouttière), vues de face, repères, couleurs du plan (bleu ITE, vert D3). Pastille de couleur = teinte de l’enduit (celle du dossier QLYGO, modifiable). Bouton « Cotes » : largeur, profondeur, égout, faîtage (comme le 2D, ITE comprise après travaux) et sur chaque face l’épaisseur d’ITE + le DÉBORD RESTANT sous le toit (orange = moins de 5 cm ; ⚠ si l’ITE dépasse le toit) ; on ne voit que les cotes des faces tournées vers soi. Clic sur une menuiserie = entourée sur le plan.'],
       ['🛰 Google 3D (Vue 3D)', 'Bouton « 🛰 Google 3D » de la Vue 3D : la VRAIE rue en photo 3D (Google) — maisons voisines, arbres, voitures — avec la maison des plans posée À LA PLACE de la maison existante : dans l’emprise des plans ET dans celle du vrai bâtiment (BD TOPO), le maillage Google est retiré et remplacé par le sol IGN (relief + photo aérienne). Hauteur recalée automatiquement sur le sol réel ; détail maximal à la résolution de l’écran. Clic = masquer / réafficher (sans recompter). Chaque ouverture de la Vue 3D avec Google compte 1 sur un plafond commun de 30 par jour pour tous les utilisateurs (serveur QLYGO), sous les 1 000 gratuites par mois de Google : au-delà, ou sans Internet / connexion QLYGO, la vue IGN (🌍 Terrain réel) reste affichée. Il faut le cadastre et le ① Plan masse posé dessus.'],
+      ['🚶 Street View (Vue 3D)', 'Bouton « 🚶 Street View » de la Vue 3D : on se promène dans la RUE sur les photos Google Street View (le panorama le plus proche de la face avant), avec la maison des plans posée à sa vraie place par-dessus la photo (elle cache la maison existante). Glisser = regarder autour ; molette = zoom ; flèches ⬆ / ⬇ du clavier (ou boutons orange en bas) = avancer / reculer vers le panorama voisin ; ⬅ / ➡ = tourner ; Échap ou « ✕ Quitter » = retour à la Vue 3D. Chaque panorama affiché compte 1 sur un plafond commun par jour (serveur QLYGO, 80 par défaut) pour rester sous les 100 000 requêtes gratuites par mois de Google ; au-delà, le panorama n’est pas chargé (aucune facturation). Il faut le cadastre et le ① Plan masse posé dessus.'],
       ['🌍 Terrain réel (Vue 3D)', 'La maison est posée à son emplacement EXACT, calé sur le cadastre (comme sur une carte) : relief réel du terrain (IGN LiDAR HD, sinon RGE ALTI), photo aérienne drapée dessus, bâtiments voisins à leur vraie hauteur (BD TOPO) avec leur toit en photo aérienne, et les arbres relevés au laser (LiDAR). Niveau 0 = sol devant le milieu de la face avant ; là où le terrain descend, un socle apparaît sous la maison. Les voisins qui cachent la maison deviennent transparents. En haut : altitude, dénivelé autour de la maison. « 🌍 Terrain réel » = revenir au sol plat ; « 🏘 Voisins » = masquer bâtiments voisins et arbres. Il faut le cadastre (CADASTRE) et le ① Plan masse fait sur la maison du cadastre, et Internet.'],
       ['Toit 1 pan (monopente)', 'Création de plans › Maison : en « 1 pan », les hauteurs deviennent « Égout avant » et « Égout arrière » (ou pignon gauche / droit selon le sens de la pente), INDÉPENDANTES : la pente descend toute seule vers le côté le plus bas (ex. avant 4,14 / arrière 3,65 → bas à l’arrière) — sur les 4 vues et en 3D. Les égouts de chaque face lus dans le repérage travaux sont repris au passage en 1 pan.'],
       ['＋ Extension collée à GAUCHE / à DROITE (Création de plans)', 'Sur n’importe quelle face : crée un VOLUME (garage en appentis par défaut) collé du côté choisi, vu de cette face. Il apparaît sur TOUTES les vues : de face sur le pignon où il est collé, en miroir derrière, en 3D et sur le plan masse. Une ancienne extension dessinée sur une seule face : bouton « → en faire un volume ».'],
@@ -2015,7 +2016,8 @@
       ['2 hauteurs d’égout sur une façade (repérage)', 'Si le repérage porte 2 cotes verticales différentes (ex. 2,50 m à gauche, 3,50 m à droite), la façade est coupée en 2 parties : « Partie à 3,50 m d’égout » est créée dans Volumes, la limite est prise sur le décroché de la zone ITE (sinon au milieu).'],
       ['┆ Trait séparateur (glisser)', 'Trait blanc pointillé (non imprimé) entre deux parties au même nu (maison / partie à autre hauteur, garage…). Le curseur devient ⟷ : GLISSER à gauche / droite = la partie d’un côté rétrécit, l’autre s’élargit ; au relâché toutes les vues sont redessinées.'],
       ['＋ Ajouter un étage (ligne des menuiseries)', 'Ajoute un 2e trait blanc = ligne du dessous + 2,80 m (modifiable, ✕ = retirer). Le tableau gagne une colonne « Niveau » (RDC / Étage 1…) : chaque fenêtre se cale sous la ligne de SON niveau ; une porte-fenêtre d’étage part du plancher de l’étage (ligne − hauteur de porte). Une porte de garage reste au RDC'],
-      ['🅢 Sous-sol (niveau -1)', 'Création de plans › ② Maison : « Ajouter un sous-sol », sa profondeur sous le niveau 0 (le sol / la route) et les faces où il est APPARENT (terrain au niveau du sous-sol : accès garage…). Le sous-sol est SOUS le niveau 0 (sous la route) : sur ces faces il est dessiné sous le trait de sol ; ailleurs il est enterré (invisible). Le soubassement, lui, reste au-dessus du niveau 0 (il surélève la maison) : on peut avoir les deux. En ③, colonne Niveau = « Sous-sol » : la menuiserie (porte de garage, fenêtre, porte…) part du sol du sous-sol ; une porte de garage ajoutée sur une face apparente y va directement. En rouge = face où il est enterré (non dessinée). En 3D : murs du sous-sol + terrain creusé devant les faces apparentes.'],
+      ['🅢 Sous-sol (niveau -1)', 'Création de plans › ② Maison : « Ajouter un sous-sol », sa profondeur sous le niveau 0 (le sol / la route) et les faces où il est APPARENT (terrain au niveau du sous-sol : accès garage…). Le sous-sol est SOUS le niveau 0 (sous la route) : sur ces faces il est dessiné sous le trait de sol ; ailleurs il est enterré (invisible). Le soubassement, lui, reste au-dessus du niveau 0 (il surélève la maison) : on peut avoir les deux. En ③, colonne Niveau = « Sous-sol » : la menuiserie (porte de garage, fenêtre, porte…) part du sol du sous-sol ; une porte de garage ajoutée sur une face apparente y va directement. En rouge = face où il est enterré (non dessinée). En 3D : murs du sous-sol + terrain creusé devant les faces apparentes. PARTIE VISIBLE : sous chaque face cochée, « à … m » (depuis le bord gauche de la maison, vue de face) et « largeur … m » = seule cette partie est apparente (ex. descente de garage de 3 m) ; vide = toute la façade (⚠ tant que ce n’est pas précisé). Les menuiseries du sous-sol sans position s’y répartissent ; en 3D seule cette partie est creusée.'],
+      ['🏚 Bâtiment du voisin (② Maison)', 'Création de plans › ② Maison › Extension : « ＋ Bâtiment voisin devant cette façade » (ex. garage du voisin collé au pignon droit). Nom, position (depuis le bord gauche de la maison, vue de face), largeur, hauteur à gauche / à droite (toit en pente) et profondeur. Il est dessiné en GRIS hachuré DEVANT la façade (avant et après travaux, calque « FAÇADE - bâtiment voisin ») avec son nom : il cache la partie du mur derrière lui, l’ITE n’est posée (et comptée dans les surfaces) que sur la partie visible. Sur les vues d’à côté il apparaît de profil, et en Vue 3D comme un bloc gris.'],
       ['Ctrl+C / Ctrl+V sur une menuiserie (mode création de plans)', 'Clic sur une menuiserie du plan, Ctrl+C, Ctrl+V : elle suit la souris, clic sur une façade (avant ou après, n’importe quelle vue) = une NOUVELLE ligne (M5, M6…) dans le tableau des menuiseries, même type, taille, vantaux et volets, posée à cet endroit. La HAUTEUR est bloquée (même hauteur que l’original) : seul le côté gauche / droite suit la souris. Échap = annuler'],
       ['Suppr (ou Ctrl+X) sur une menuiserie (mode création de plans)', 'Supprime la menuiserie du plan ET sa ligne dans le tableau des menuiseries (rangée avant et après)'],
       ['Survol d’une ligne du tableau des menuiseries', 'La menuiserie est entourée en orange sur le plan (rangée avant ET après) ; à l’inverse, la souris sur une menuiserie du plan surligne sa ligne dans le tableau'],
@@ -6137,9 +6139,24 @@
   // ---------- MENUISERIE INTELLIGENTE : sélection + Tab = vierge → volet battant → volet roulant ----------
   async function ensureLibData() {
     if (libData) return true;
-    try { const doc = await fetchGzJson('assets/qlygo-menuiseries-items.json.gz?v=55'); libData = doc.items || []; libLoaded = true; return true; } catch (e) { echo('⚠ Bibliothèque indisponible.'); return false; }
+    try { const doc = await fetchGzJson('assets/qlygo-menuiseries-items.json.gz?v=55'); libData = libExtend(doc.items || []); libLoaded = true; return true; } catch (e) { echo('⚠ Bibliothèque indisponible.'); return false; }
   }
   const VOL_ORDER = ['vierge', 'battant', 'roulant'];
+  // HAUTEURS au-delà de la bibliothèque : portes d'entrée jusqu'à 2,30 m, portes-fenêtres 2,40 m, fenêtres 2,00 m, garages 2,40 m.
+  // On ajoute des modèles plus hauts, ÉTIRÉS en hauteur depuis le plus haut de chaque largeur / nombre de vantaux
+  // (le coffre de volet roulant, au-dessus, garde sa taille) -> une porte d'entrée de 2,50 m se dessine en 2,50 m.
+  function libExtend(items) {
+    const MAXH = { porte: 2800, pf: 2800, fenetre: 2400, garage: 3000 }, top = {};
+    items.forEach(it => { const k = it.type + '|' + it.v + '|' + it.w; if (MAXH[it.type] && (!top[k] || it.h > top[k].h)) top[k] = it; });
+    const out = items.slice();
+    Object.keys(top).forEach(k => { const it = top[k];
+      for (let H = it.h + 100; H <= MAXH[it.type]; H += 100) {
+        const s = H / it.h, f = y => y <= it.h + 1 ? y * s : y + H - it.h, mapG = g => g && g.map(o => Object.assign({}, o, { p: o.p.map((v, i) => i % 2 ? f(v) : v) }));
+        const c = Object.assign({}, it, { h: H, by: f(it.by), vierge: mapG(it.vierge), battant: mapG(it.battant), roulant: mapG(it.roulant), etire: true });
+        if (it.rby != null) c.rby = f(it.rby); out.push(c);
+      } });
+    return out;
+  }
   function variantGeom(it, v) { return v === 'battant' ? (it.battant || it.vierge) : v === 'roulant' ? (it.roulant || it.vierge) : it.vierge; }
   function variantBase(it, v) { return (v === 'roulant' && it.roulant && it.rbx != null) ? { x: it.rbx, y: it.rby } : { x: it.bx, y: it.by }; }
   // Transformation affine (moindres carrés) qui envoie les points du modèle sur les points posés :
@@ -6303,7 +6320,7 @@
       libLoading = true; updateMenuBtn();
       const panel0 = $('libPanel'); if (panel0) panel0.classList.add('open'); libPanelOpen = true;
       const g = $('lb-grid'); if (g) g.innerHTML = '<div class="lb-empty">⏳ Chargement de la bibliothèque…</div>';
-      try { const doc = await fetchGzJson('assets/qlygo-menuiseries-items.json.gz?v=55'); libData = doc.items || []; libLoaded = true; }
+      try { const doc = await fetchGzJson('assets/qlygo-menuiseries-items.json.gz?v=55'); libData = libExtend(doc.items || []); libLoaded = true; }
       catch (e) { echo('⚠ Bibliothèque indisponible (' + (e && e.message || e) + ').'); libLoading = false; updateMenuBtn(); return; }
       libLoading = false;
     }
@@ -6634,7 +6651,11 @@
     return Object.assign({}, V, { ext, mirror: true });   // l'ITE et les menuiseries restent PROPRES à chaque vue
   }
   // SOUS-SOL (niveau -1) : { h (mm, du sol du sous-sol au niveau 0), f: faces où il est apparent } ou null
-  function pgSS(M) { const S = M && M.ss; return S && S.on && +S.h > 0 ? { h: Math.round(+S.h * 1000), f: S.f || {} } : null; }
+  function pgSS(M) { const S = M && M.ss; if (!(S && S.on && +S.h > 0)) return null; const p = {};   // p[face] = { x, w } (mm, depuis le bord gauche de la maison) : partie VISIBLE seulement
+    Object.keys(S.p || {}).forEach(k => { const o = S.p[k] || {}; if (+o.w > 0) p[k] = { x: Math.round(Math.max(0, +o.x || 0) * 1000), w: Math.round(+o.w * 1000) }; });
+    return { h: Math.round(+S.h * 1000), f: S.f || {}, p }; }
+  // partie visible du sous-sol sur la vue vk, dans le repère de la vue (mm) : [a, b] ; toute la façade du corps principal si rien n'est précisé
+  function pgSSRange(SS, vk, m0, W) { const o = SS && SS.p && SS.p[vk]; if (!o) return [m0, m0 + W]; const a = Math.min(m0 + W, m0 + o.x), b = Math.min(m0 + W, a + o.w); return b - a > 50 ? [a, b] : [m0, m0 + W]; }
   function pgView(vk, M, V, apres) {
     const k = v => Math.round((+v || 0) * 1000), pignon = vk.indexOf('pignon') === 0;
     const He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D0 = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), SSv = pgSS(M), Hs = Math.max(0, k(M.Hs));   // soubassement : AU-DESSUS du niveau 0 (sol / route) ; le sous-sol, lui, est SOUS le niveau 0
@@ -6746,7 +6767,7 @@
       items.slice().forEach(it => { if (it.z === 1.5) return; const ws = it.lines.filter(ln => ln.lay === 'murs' && ln.closed); ws.forEach(ln => { const xs = ln.pts.filter(q => Math.abs(q[1] - Hs) < 1).map(q => q[0]); if (xs.length < 2) return; const a = Math.min(...xs), b = Math.max(...xs); L(it, [[a, 0], [b, 0], [b, Hs], [a, Hs]], 'murs', true, true); }); });
     }
     // ---- SOUS-SOL APPARENT sur cette vue : murs de la maison SOUS le niveau 0 (sous la route), du sol du sous-sol jusqu'au sol ----
-    if (SSv && SSv.f[vk]) faces.forEach(f => { if (f.b.main) L(f.it, [[f.u0, -SSv.h], [f.u1, -SSv.h], [f.u1, 0], [f.u0, 0]], 'murs', true, true); });
+    if (SSv && SSv.f[vk]) faces.forEach(f => { if (!f.b.main) return; const [a, b] = pgSSRange(SSv, vk, f.u0, f.u1 - f.u0); L(f.it, [[a, -SSv.h], [b, -SSv.h], [b, 0], [a, 0]], 'murs', true, true); });
     // ---- FINITIONS (après) : ITE (calque X - ISOLANT, bleu, épaisseur du dossier) ou ENDUIT SIMPLE D3 (calque X - D3,
     //      vert, 1 cm par défaut) — choisies par vue ET par volume (pgFin). PAS sur le toit. ITE : trait au rail de départ
     //      le long de la façade (coupé aux menuiseries, voir pgGenerate). Aux angles extérieurs : trait vertical décalé de
@@ -6772,6 +6793,18 @@
       });
       xmin = Math.min(xmin, dimL); xmax = Math.max(xmax, dimR);
     }
+    // ---- BÂTIMENT VOISIN collé devant une partie de cette façade (garage du voisin…) : volume GRIS dessiné tout devant ;
+    //      il cache les murs, menuiseries et l'ITE derrière lui, et les surfaces d'ITE / D3 le retirent (pgSurfaces : polys devant) ----
+    ((pgData().vues[vk] || {}).vois || []).forEach(o => { const w = k(o.w), h = k(o.h); if (!(w > 50 && h > 50)) return;
+      const a = m0 + k(o.x), b = a + w, h2 = +o.h2 > 0 ? k(o.h2) : h, it = mk(1e4), pl = [[a, 0], [b, 0], [b, h2], [a, h]];
+      L(it, pl, 'vois', true, true); it.hatches.push({ pts: pl.map(q => q.slice()), pat: 'lines', lay: 'vois', sp: 150 });
+      it.txt = [{ p: [(a + b) / 2, Math.min(h, h2) / 2], s: (o.nom || 'bâtiment voisin').toUpperCase(), hMm: Math.max(120, Math.min(220, w / 12)) }];
+      xmin = Math.min(xmin, a - 300); xmax = Math.max(xmax, b + 300); });
+    //      … et vu de PROFIL depuis les vues d'à côté (ex. garage contre le pignon droit : à droite de la face avant), derrière tout le reste
+    PG_NEI[vk].forEach((s, si) => ((pgData().vues[s] || {}).vois || []).forEach(o => { const h = Math.max(k(o.h), +o.h2 > 0 ? k(o.h2) : 0), d = k(+o.d > 0 ? o.d : 3); if (!(k(o.w) > 50 && h > 50)) return;
+      const a = si ? m0 + W : m0 - d, b = a + d, it = mk(-1e4), pl = [[a, 0], [b, 0], [b, h], [a, h]];
+      L(it, pl, 'vois', true, true); it.hatches.push({ pts: pl.map(q => q.slice()), pat: 'lines', lay: 'vois', sp: 150 });
+      xmin = Math.min(xmin, a - 300); xmax = Math.max(xmax, b + 300); }));
     return { items, main, W, m0, xmin, xmax, dimL, dimR, Hs, faces };
   }
   // Volume « collé à » un côté de la maison : position recalculée (côté gauche : x = -largeur ; devant : y = -profondeur…)
@@ -6917,7 +6950,7 @@
     await ensureLibData();
     const G0 = pgData(), M = G0.maison;
     const black = (name) => { const id = ensureLayer(name, '#000000'), l = layerById(id); if (l && /^#e8ebf2$/i.test(l.color)) l.color = '#000000'; return id; };   // traits NOIRS
-    const lay = { sol: black('FAÇADE - sol'), murs: black('FAÇADE - murs'), toit: black('FAÇADE - toit'), ite: ensureLayer('X - ISOLANT', '#1b5cff'), d3: ensureLayer('X - D3', '#00ff3f') };
+    const lay = { sol: black('FAÇADE - sol'), murs: black('FAÇADE - murs'), toit: black('FAÇADE - toit'), ite: ensureLayer('X - ISOLANT', '#1b5cff'), d3: ensureLayer('X - D3', '#00ff3f'), vois: ensureLayer('FAÇADE - bâtiment voisin', '#8c929c') };
     lay.aide = pgAideLayer();   // ligne des menuiseries : trait d'aide BLANC, non imprimé
     const hm = pgR1(pgHmEnsure(G0)), HL = pgHmLines(M, hm);
     const dimLay = (scene.layers.find(l => /^(cotation|c[oô]tes?)$/i.test(l.name)) || {}).id || ensureLayer('Cotation', '#ff0000');
@@ -6926,7 +6959,7 @@
     if (withHistory) pushHistory();
     scene.entities = scene.entities.filter(e => !e.pg);
     let fb = null; const fallback = () => { if (fb) return fb; let a = 1e18, b = 1e18, c = -1e18; scene.entities.filter(e => !e._lib).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); }); fb = c > -1e17 ? { x: c + 20000, y: b } : { x: 0, y: 0 }; return fb; };
-    const out = [], miss = [], board = pgBoard(); pgRails = []; pgOrigins = {}; pg3dMenus = [];
+    const out = [], miss = [], board = pgBoard(); pgRails = []; pgOrigins = {}; pg3dMenus = []; pg3dObjs = [];
     PG_VIEWS.forEach(([vk], vi) => {
       const V = pgEff(vk), VO = G0.vues[vk] || (G0.vues[vk] = { ite: false, menus: [], ext: [] });
       [0, 1].forEach(win => {
@@ -6934,6 +6967,7 @@
         // menuiseries de la bibliothèque, posées dans le volume le plus en AVANT à leur endroit (garage, maison…) :
         // donc cachées par un volume encore plus en avant. Position = depuis le bord GAUCHE de toute la façade.
         const ms = (VO.menus || []).filter(m => m && m.w > 0 && m.h > 0), auto = ms.filter(m => m.x === '' || m.x == null || isNaN(parseFloat(m.x)));
+        const SSv = pgSS(M), ssR = SSv && SSv.f[vk] ? pgSSRange(SSv, vk, m0, W) : null, autoS = SSv ? auto.filter(m => +m.niv < 0) : [], autoM = auto.filter(m => autoS.indexOf(m) < 0); let aiS = 0;   // menuiseries du sous-sol : réparties dans SA partie visible
         let ai = 0; const holesR = [];   // menuiseries posées (mm, repère de la vue) : retirées des surfaces d'ITE / D3
         ms.forEach(m => {
           // portes et portes-fenêtres montent jusqu'à la ligne des menuiseries (sauf hauteur réglée à la main)
@@ -6946,7 +6980,7 @@
           else if (hm > 0 && (m.type === 'pf' || m.type === 'porte') && !m.allLibre) { m.h = hm; m.all = Math.round((ln - hm) * 100) / 100; }
           const it = facPickLib(m.type, pgR1(m.w), pgR1(m.h), m.vt); if (!it) return;
           const w0 = apres ? PUI.volAfter(m) : m.vol, want = w0 === 'solaire' ? 'roulant' : w0, vol = (want === 'battant' && it.battant) || (want === 'roulant' && it.roulant) ? want : 'vierge';   // roulant solaire = dessin d'un volet roulant
-          const cx = (auto.indexOf(m) >= 0) ? m0 + W * (++ai) / (auto.length + 1) : (parseFloat(m.x) * 1000 + it.w / 2);
+          const cx = autoS.indexOf(m) >= 0 && ssR ? ssR[0] + (ssR[1] - ssR[0]) * (++aiS) / (autoS.length + 1) : (autoM.indexOf(m) >= 0) ? m0 + W * (++ai) / (autoM.length + 1) : (parseFloat(m.x) * 1000 + it.w / 2);
           const host = (faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0] || {}).it || main;
           // fenêtres ALIGNÉES sous la ligne des menuiseries (haut de la menuiserie = la ligne), sauf allège réglée à la main
           const align = !SSm && hm > 0 && m.type === 'fenetre' && !m.allLibre && ln * 1000 - it.h >= 0;
@@ -6965,12 +6999,26 @@
         // ÉQUIPEMENTS APRÈS TRAVAUX (pompe à chaleur…) : posés sur la façade, rangée APRÈS seulement ; x depuis le bord gauche de la façade, hauteur depuis le sol
         if (apres) (VO.objs || []).forEach((o, oi) => { if (o.type !== 'pac') return; const w = Math.max(200, (+o.w || 0.9) * 1000), h = Math.max(200, (+o.h || 0.7) * 1000);
           const x0 = (o.x === '' || o.x == null || isNaN(parseFloat(o.x))) ? m0 + W / 2 - w / 2 : parseFloat(o.x) * 1000, y0 = Math.max(0, (+o.all || 0) * 1000), cxF = x0 + h * 0.48, cyF = y0 + h / 2, rF = h * 0.36;
-          const L2 = (pts, closed) => main.lines.push({ pts, lay: 'menu', closed: !!closed, color: null });
-          L2([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], true);
-          const circ = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; circ.push([cxF + rF * Math.cos(a), cyF + rF * Math.sin(a)]); } L2(circ, true);
-          [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + 0.4; L2([[cxF, cyF], [cxF + rF * 0.9 * Math.cos(a), cyF + rF * 0.9 * Math.sin(a)]]); });
-          for (let gx = x0 + h * 0.95; gx < x0 + w - 80; gx += 70) L2([[gx, y0 + 90], [gx, y0 + h - 90]]);
-          if (y0 >= 20) [x0 + 100, x0 + w - 100].forEach(px => L2([[px - 60, y0], [px - 60, 0], [px + 60, 0], [px + 60, y0]]));   // pieds (support) jusqu'au sol
+          const pose = o.pose || (y0 > 600 ? 'mur' : y0 > 200 ? 'pieds' : 'sol');
+          // bloc OPAQUE, tout devant la façade (il cache murs, menuiseries et ITE derrière lui) : il ressort net sur le plan
+          const itP = { z: 5e3, polys: [[[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]]], lines: [], hatches: [] }; items.push(itP);
+          const L2 = (pts, closed) => itP.lines.push({ pts, lay: 'menu', closed: !!closed, color: null });
+          const ob = o.obj && typeof objByToken === 'function' ? objByToken(o.obj) : null, sg = ob ? objSegs(ob).filter(q => q.points && q.points.length >= 2) : [];
+          if (sg.length) {   // bloc de la BIBLIOTHÈQUE D'OBJETS (tes blocs perso compris), étiré aux dimensions exactes
+            let a = 1e18, b = 1e18, c = -1e18, d = -1e18; sg.forEach(q => q.points.forEach(p => { a = Math.min(a, p.x); b = Math.min(b, p.y); c = Math.max(c, p.x); d = Math.max(d, p.y); }));
+            const sx = w / Math.max(1, c - a), sy = h / Math.max(1, d - b); sg.forEach(q => L2(q.points.map(p => [x0 + (p.x - a) * sx, y0 + (p.y - b) * sy]), q.closed));
+            L2([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], true);
+          } else {
+            L2([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], true);
+            const circ = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; circ.push([cxF + rF * Math.cos(a), cyF + rF * Math.sin(a)]); } L2(circ, true);
+            [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + 0.4; L2([[cxF, cyF], [cxF + rF * 0.9 * Math.cos(a), cyF + rF * 0.9 * Math.sin(a)]]); });
+            for (let gx = x0 + h * 0.95; gx < x0 + w - 80; gx += 70) L2([[gx, y0 + 90], [gx, y0 + h - 90]]);
+          }
+          const sup = [];   // supports : plots au sol / pieds / console murale (opaques aussi)
+          if (pose === 'mur') { if (y0 >= 60) { sup.push([[x0 - 40, y0 - 50], [x0 + w + 40, y0 - 50], [x0 + w + 40, y0], [x0 - 40, y0]]); [x0 + 80, x0 + w - 80].forEach(px => sup.push([[px - 25, y0 - 50], [px + 25, y0 - 50], [px + 25, y0 - 260], [px - 25, y0 - 260]])); } }
+          else if (y0 >= 20) [x0 + 100, x0 + w - 100].forEach(px => sup.push(pose === 'sol' ? [[px - 90, 0], [px + 90, 0], [px + 90, y0], [px - 90, y0]] : [[px - 60, y0], [px - 60, 0], [px + 60, 0], [px + 60, y0]]));
+          sup.forEach(pl => { L2(pl, true); itP.polys.push(pl); });
+          if (pg3dObjs) pg3dObjs.push({ v: vk, u: x0 - m0, z0: y0 - (Hs - Math.max(0, Math.round((+M.Hs || 0) * 1000))), w, h, d: Math.max(150, (+o.d || 0.35) * 1000), pose });
         });
         const an = board && board[vk] ? board[vk][win] : null;
         let ox, oy;
@@ -6989,7 +7037,8 @@
             const e = { type: 'polyline', points: pts.map(T2), closed: whole, layer: ln.lay === 'menu' ? libLay : lay[ln.lay], color: ln.color || null, penMm: 0.01, pg: tag };   // TOUS les traits générés en 0,01 mm
             if (ln.menu) e.menu = ln.menu; out.push(e);
           }));
-          it.hatches.forEach(h => { const holes = front.map(fp => pgClipConvex(fp, h.pts)).filter(q => q.length >= 3).map(q => q.map(T2)); out.push({ type: 'hatch', points: h.pts.map(T2), holes, pattern: 'tuiles', spacingMm: 250, angleDeg: 45, layer: lay.toit, color: null, pg: tag }); });
+          it.hatches.forEach(h => { const holes = front.map(fp => pgClipConvex(fp, h.pts)).filter(q => q.length >= 3).map(q => q.map(T2)); out.push({ type: 'hatch', points: h.pts.map(T2), holes, pattern: h.pat || 'tuiles', spacingMm: h.sp || 250, angleDeg: 45, layer: lay[h.lay] || lay.toit, color: null, pg: tag }); });
+          (it.txt || []).forEach(t => out.push({ type: 'text', points: [T2(t.p)], text: t.s, hMm: t.hMm || 180, angleDeg: 0, align: 'center', valign: 'middle', layer: lay.vois, color: null, pg: tag }));
         });
         if (!an || !an.ground) out.push({ type: 'polyline', points: [{ x: xmin - 1500 + ox, y: oy }, { x: xmax + 1500 + ox, y: oy }], layer: lay.sol, penMm: 0.01, color: null, pg: tag });
         // TRAIT SÉPARATEUR (pointillé blanc, non imprimé) entre la maison et un volume collé AU MÊME NU sur cette vue
@@ -7733,6 +7782,7 @@
     focus: () => pgFocus(),
     notes: tab => pgNotes()[tab] || [],
     preview: m => pgPreviewUrl(m),
+    objList: () => objVisibleTokens().map(t => { const o = objByToken(t); return o ? [t, (o.custom ? '★ ' : '') + o.name] : null; }).filter(Boolean),
     detach: () => pgDetach(),
     open3d: () => pg3dOpenWin(),
     importRep: () => pgImportReperage(false),
@@ -7837,6 +7887,16 @@
         row.all = Math.max(0, pgR1(allCm / 100));
         P.menus.push(row);
       });
+      // ---- PAC : rectangle VIOLET du repérage (unité extérieure) -> équipement APRÈS travaux, à sa place et à sa taille sur la photo ----
+      P.objs = [];
+      A.filter(a => a && a.type === 'violet' && a.shape === 'rect' && a.x_pct != null && +a.w_pct > 0 && +a.h_pct > 0).forEach(a => {
+        const x0 = +a.x_pct, x1 = x0 + +a.w_pct, y0 = +a.y_pct, y1 = y0 + +a.h_pct, o = { type: 'pac', x: '', obj: '', pose: 'sol', w: 0.9, h: 0.7, all: 0.1, rep: true };
+        const kx = ref && ref.xb - ref.xa > 1 ? ref.c / (ref.xb - ref.xa) : null, v = vref((x0 + x1) / 2), ky = v ? v.k : kx ? kx / ar : null;   // cm par % de photo (x : cote de largeur ; y : cote verticale la plus proche)
+        if (kx) { const w = (x1 - x0) * kx; if (w >= 40 && w <= 250) o.w = Math.round(w) / 100; o.x = Math.max(0, Math.round((x0 - ref.xa) * kx)) / 100; }
+        if (ky) { const h = (y1 - y0) * ky; if (h >= 30 && h <= 200) o.h = Math.round(h) / 100; const g = v ? v.g : ref ? ref.y : null; if (g != null) { const al = (g - y1) * ky; if (al > -20 && al < 400) o.all = Math.max(0, Math.round(al) / 100); } }
+        o.pose = o.all > 0.6 ? 'mur' : o.all > 0.2 ? 'pieds' : 'sol'; if (o.pose === 'sol') o.all = Math.max(0.1, o.all);
+        P.objs.push(o); });
+      if (P.objs.length) notes.push(vk + ' : ' + P.objs.length + ' pompe(s) à chaleur reprise(s) du repérage (rectangle violet) — vérifie position et taille en ④');
       if ((f.menuiseries || []).length) notes.push(vk + ' : ' + P.menus.length + ' menuiserie(s)' + (nPhoto ? ', ' + nPhoto + ' placée(s) d’après la photo (à vérifier)' : '') + (P.menus.length > nPhoto ? ', ' + (P.menus.length - nPhoto) + ' répartie(s) automatiquement (' + (ref ? 'pas de contour sur la photo' : 'pas de cote de largeur sur la photo') + ')' : ''));
       // ---- ITE (zones dessinées sur la photo + cases de la fiche) ----
       const iso = A.filter(a => a && (a.type === 'ite_pse' || a.type === 'ite_ldr') && Array.isArray(a.points_pct) && a.points_pct.length >= 3);
@@ -7903,7 +7963,7 @@
     const map = {};
     Object.keys(per).forEach(vk => {
       const P = per[vk];
-      out.vues[vk] = { menus: P.menus, ite: P.ite };
+      out.vues[vk] = { menus: P.menus, ite: P.ite }; if (P.objs && P.objs.length) out.vues[vk].objs = P.objs;
       map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0, d3: P.d3 || null, d3n: P.d3n || 0, hz: P.hz || null, sp: P.sp || null };
       if (P.w) notes.unshift(vk + ' : largeur ' + fmt(P.w / 100) + ' m (' + P.src + ')');
     });
@@ -8040,14 +8100,14 @@
   // La maison en 3D calculée sur la MÊME maquette que les façades : volumes (pgBoxes), toits, finitions
   // (ITE / D3 par vue et par volume) et menuiseries (positions relevées pendant pgGenerate). Envoyée à
   // chaque régénération ; un clic sur une menuiserie en 3D l'entoure sur le plan.
-  var pg3dMenus = [], pg3dOpen = false, pg3dChan = null;
+  var pg3dMenus = [], pg3dObjs = [], pg3dOpen = false, pg3dChan = null;
   try { pg3dChan = new BroadcastChannel('qlygocad-3d'); } catch (e) { }
   const pg3dSeen = {};
   function pg3dSend(m) { m.from = 'main'; m.mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { pg3dChan && pg3dChan.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.3dMain', JSON.stringify(m)); } catch (e) { } }
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', ss: (() => { const S = pgSS(M); return S ? { z: -S.h, f: S.f } : null; })(), geo: pg3dGeo(), geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+    return { boxes: B, fin, menus: pg3dMenus, objs: pg3dObjs, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', ss: (() => { const S = pgSS(M); return S ? { z: -S.h, f: S.f, p: S.p } : null; })(), vois: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const L = ((pgData().vues[v] || {}).vois || []).filter(x => +x.w > 0 && +x.h > 0).map(x => ({ x: k(x.x), w: k(x.w), h: k(x.h), h2: +x.h2 > 0 ? k(x.h2) : k(x.h), d: +x.d > 0 ? k(x.d) : 3000, nom: x.nom || '' })); if (L.length) o[v] = L; }); return o; })(), geo: pg3dGeo(), geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
   }
   // ---- Vue 3D sur le VRAI terrain : repère des volumes -> Lambert 93 (m). Le dessin du cadastre est en L93 décalé
   // (X = ox + (x - dx) / 1000) ; le repère de la maison (G0.vol.frame) vient du plan masse posé sur ce cadastre.
@@ -8077,19 +8137,19 @@
     else if (m.t === 'hl') { pgRowHL(m.v, m.i); if (m.v != null) echo('🧊 Vue 3D : ' + (m.lbl || 'menuiserie') + ' (' + (PG_VNAME[m.v] || m.v) + ') entourée sur le plan.'); }
     else if (m.t === 'teinte' && /^#[0-9a-f]{6}$/i.test(m.hex || '')) { pgData().maison.teinte = m.hex.toLowerCase(); dirtySinceSave = true; const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); }
     else if (m.t === 'bye') pg3dOpen = false;
-    else if (m.t === 'g3d') pg3dGoogleKey();
+    else if (m.t === 'g3d') pg3dGoogleKey(m.kind);
   }
   // Vue 3D Google : la clé vient du serveur QLYGO (POST /api/qlygocad/google3d), qui compte chaque ouverture et
   // refuse au-delà du plafond commun du jour (30) -> jamais au-delà des 1 000 ouvertures gratuites par mois chez Google.
-  async function pg3dGoogleKey() {
-    let r;
+  async function pg3dGoogleKey(kind) {   // kind 'sv' = un panorama Street View (compteur à part sur le serveur QLYGO)
+    let r; const sv = kind === 'sv';
     try {
-      const res = await qlygoNative('POST', '/api/qlygocad/google3d', { headers: { 'Content-Type': 'application/json' }, bodyText: '{}', keepSession: true });
+      const res = await qlygoNative('POST', '/api/qlygocad/google3d', { headers: { 'Content-Type': 'application/json' }, bodyText: sv ? '{"kind":"sv"}' : '{}', keepSession: true });
       r = res.status === 401 || res.status === 403 ? { ok: false, raison: 'login' } : res.status === 404 || res.status === 405 ? { ok: false, raison: 'serveur' } : (res.json || { ok: false, raison: 'reseau' });
     } catch (e) { r = { ok: false, raison: 'reseau' }; }
-    pg3dSend({ t: 'g3dKey', ok: !!r.ok, cle: r.cle || '', raison: r.raison || '', n: r.n, plafond: r.plafond });
+    pg3dSend({ t: 'g3dKey', kind: sv ? 'sv' : '3d', ok: !!r.ok, cle: r.cle || '', raison: r.raison || '', n: r.n, plafond: r.plafond });
     if (r.cle) setTimeout(() => { try { localStorage.setItem('qlygocad.3dMain', JSON.stringify({ from: 'main', t: 'noop', mid: 'n' + Date.now() })); } catch (e) { } }, 3000);   // la clé ne reste pas stockée
-    if (r.ok) echo('🛰 Vue 3D Google : ouverture ' + (r.n || '?') + '/' + (r.plafond || '?') + ' aujourd’hui (plafond commun, sous les 1 000 gratuites par mois).');
+    if (r.ok && !sv) echo('🛰 Vue 3D Google : ouverture ' + (r.n || '?') + '/' + (r.plafond || '?') + ' aujourd’hui (plafond commun, sous les 1 000 gratuites par mois).');
   }
   if (pg3dChan) pg3dChan.onmessage = e => pg3dOnMsg(e.data);
   window.addEventListener('storage', e => { if (e.key === 'qlygocad.3dWin' && e.newValue) { try { pg3dOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });

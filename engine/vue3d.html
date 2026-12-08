@@ -27,6 +27,11 @@
   button:disabled { opacity: .45; cursor: default; }
   #gAttr { position: fixed; right: 10px; bottom: 10px; max-width: 60%; background: rgba(255,255,255,.85); color: #333; border-radius: 6px; padding: 2px 8px; font-size: 11px; display: none; pointer-events: none; }
   #gAttr b { color: #4285F4; }
+  #svHud { position: fixed; left: 50%; transform: translateX(-50%); bottom: 44px; display: none; align-items: center; gap: 8px; background: rgba(13,17,23,.88); border: 1px solid #2A3348; border-radius: 10px; padding: 6px 10px; color: #F0F0F0; font-size: 12px; z-index: 5; }
+  #svHud .svp { font-size: 20px; }
+  #svLinks button { font-size: 18px; padding: 2px 8px; background: #EDA020; color: #1a1205; border-radius: 7px; margin: 0 2px; }
+  #svSt { color: #8892B0; max-width: 46vw; }
+  #svQuit { background: #1E2535; }
   #err { position: fixed; right: 10px; bottom: 10px; max-width: 420px; background: #3a1d1d; border: 1px solid #a33; color: #fbb; border-radius: 10px; padding: 8px 12px; display: none; }
 </style>
 </head>
@@ -38,12 +43,13 @@
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
   <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label></div>
-  <div class="grp"><button id="bTer" class="on" title="Maison posée à son emplacement exact : relief réel du terrain (IGN LiDAR HD), photo aérienne et bâtiments voisins à leur vraie hauteur">🌍 Terrain réel</button><button id="bNb" class="on" title="Bâtiments voisins (IGN BD TOPO, à leur vraie hauteur, toits en photo aérienne) et arbres (relevé laser LiDAR) — les bâtiments qui cachent la maison deviennent transparents">🏘 Voisins</button><button id="bG3d" title="Vue photo 3D Google : la vraie rue et les maisons voisines, la maison des plans posée à la place de la maison existante">🛰 Google 3D</button><span id="tSt" class="tst"></span></div>
+  <div class="grp"><button id="bTer" class="on" title="Maison posée à son emplacement exact : relief réel du terrain (IGN LiDAR HD), photo aérienne et bâtiments voisins à leur vraie hauteur">🌍 Terrain réel</button><button id="bNb" class="on" title="Bâtiments voisins (IGN BD TOPO, à leur vraie hauteur, toits en photo aérienne) et arbres (relevé laser LiDAR) — les bâtiments qui cachent la maison deviennent transparents">🏘 Voisins</button><button id="bG3d" title="Vue photo 3D Google : la vraie rue et les maisons voisines, la maison des plans posée à la place de la maison existante">🛰 Google 3D</button><button id="bSv" title="🚶 Street View : se promener dans la rue sur les photos Google, avec la maison des plans posée à sa vraie place (glisser = regarder · flèches = avancer · Échap = quitter)">🚶 Street View</button><span id="tSt" class="tst"></span></div>
   <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE">Cotes</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
 <div id="info">Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan</div>
 <div id="err"></div>
 <div id="gAttr"></div>
+<div id="svHud"><span class="svp" title="Street View : glisser = regarder autour · molette = zoom · flèches ⬆⬇ = avancer / reculer · ⬅➡ = tourner · Échap = quitter">🚶</span><span id="svLinks"></span><span id="svSt"></span><button id="svQuit" title="Revenir à la vue 3D (Échap)">✕ Quitter</button></div>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
 
@@ -58,7 +64,7 @@ let data = null, got = false;
 function onMsg(m) {
   if (!m || m.from !== 'main') return; if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
   if (m.t === 'close') { window.close(); return; }   // QlygoCAD se ferme : la Vue 3D (fenêtre liée) aussi
-  if (m.t === 'g3dKey') { g3dOnKey(m); return; }
+  if (m.t === 'g3dKey') { if (m.kind === 'sv') svOnKey(m); else g3dOnKey(m); return; }
   if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
 }
 if (ch) ch.onmessage = e => onMsg(e.data);
@@ -104,6 +110,9 @@ const MAT = {
   toit: new THREE.MeshStandardMaterial({ color: '#ffffff', map: texTuiles, roughness: 0.85, side: THREE.DoubleSide }),
   toitDessous: new THREE.MeshStandardMaterial({ color: '#7a6f62', roughness: 1 }),
   plat: new THREE.MeshStandardMaterial({ color: '#6c6f73', roughness: 0.95 }),
+  voisin: new THREE.MeshStandardMaterial({ color: '#9da3ab', roughness: 0.95 }),
+  pac: new THREE.MeshStandardMaterial({ color: '#eceeef', roughness: 0.45 }),
+  pacFan: new THREE.MeshStandardMaterial({ color: '#2b2f35', roughness: 0.6, side: THREE.DoubleSide }),
   rive: new THREE.MeshStandardMaterial({ color: '#f2f2f0', roughness: 0.7 }),
   cadre: new THREE.MeshStandardMaterial({ color: '#f5f5f3', roughness: 0.45 }),
   vitre: new THREE.MeshStandardMaterial({ color: '#7fa7c0', roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.72 }),
@@ -437,8 +446,11 @@ function updateGhosts() {
 const ssZ = () => (data && data.ss && +data.ss.z < -50) ? +data.ss.z : 0;   // sol du sous-sol (mm, < 0) ou 0
 const ssOpen = s => !!(data && data.ss && data.ss.f && data.ss.f[s]);
 // zones creusées DEVANT les faces où le sous-sol est apparent (repère maison, m) : sol plat comme vrai terrain
-function pitRects(B) { const b = B.find(o => o.main) || B[0], z = ssZ(); if (!b || z >= 0) return []; const X0 = b.x / 1000, X1 = (b.x + b.w) / 1000, Y0 = b.y / 1000, Y1 = (b.y + b.d) / 1000, P = 7;
-  return SIDES.filter(ssOpen).map(s => s === 'avant' ? [X0, Y0 - P, X1, Y0] : s === 'arriere' ? [X0, Y1, X1, Y1 + P] : s === 'pignon-g' ? [X0 - P, Y0, X0, Y1] : [X1, Y0, X1 + P, Y1]); }
+// partie visible précisée (data.ss.p[face] = { x, w } mm depuis le bord gauche vu de face) : seule elle est creusée
+function pitRects(B) { const b = B.find(o => o.main) || B[0], z = ssZ(); if (!b || z >= 0) return []; const P = 7000;
+  return SIDES.filter(ssOpen).map(s => { const sd = sideOf(b, s), o = data.ss.p && data.ss.p[s], u0 = o && o.w > 50 ? Math.min(sd.L, o.x) : 0, u1 = o && o.w > 50 ? Math.min(sd.L, u0 + o.w) : sd.L;
+    const a = [sd.O[0] + sd.e[0] * u0, sd.O[1] + sd.e[1] * u0], c = [sd.O[0] + sd.e[0] * u1 + sd.n[0] * P, sd.O[1] + sd.e[1] * u1 + sd.n[1] * P];
+    return [Math.min(a[0], c[0]) / 1000, Math.min(a[1], c[1]) / 1000, Math.max(a[0], c[0]) / 1000, Math.max(a[1], c[1]) / 1000]; }); }
 function pitDepth(rects, lx, ly, z) { if (!rects.length) return 0; let d = 1e9; rects.forEach(r => { const dx = Math.max(r[0] - lx, 0, lx - r[2]), dy = Math.max(r[1] - ly, 0, ly - r[3]); d = Math.min(d, Math.hypot(dx, dy)); }); return z * Math.max(0, Math.min(1, 1 - d / 1.2)); }   // talus de 1,2 m
 let flatPit = null, flatKey = '';
 function flatSync(B) {   // sol plat : creusé devant les faces à sous-sol apparent (sinon simple disque)
@@ -532,6 +544,11 @@ let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true
 // la vue Google sert jusqu'à la fermeture de la fenêtre (masquer / réafficher ne recompte pas).
 const G3D = { want: (() => { try { return localStorage.getItem('qlygocad.g3d') !== '0'; } catch (e) { return true; } })(), asked: false, tiles: null, on: false, st: '', err: '', dy: 0, n: null, plafond: null, mat: null, calN: 0, calT: 0, calTimer: 0, test: null,
   U: { hide: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, hideN: { value: 0 }, hideY: { value: 0.3 }, keep: { value: 0 }, gnd: { value: new THREE.Vector3(0, 0, 0) } } };
+// STREET VIEW (🚶) : panorama Google (Map Tiles API, tuiles Street View) autour de la caméra, la MAISON DES PLANS posée à sa vraie
+// place par-dessus (elle cache la vraie façade de la photo). Chaque panorama = 1 recherche + 32 tuiles facturables : le serveur QLYGO
+// le compte AVANT (plafond par jour sous les 100 000 gratuites / mois) ; refus -> on reste sur la vue normale. Les liens vers les
+// panoramas voisins (flèches) viennent des métadonnées, gratuites. La clé n'est gardée qu'en mémoire de cette fenêtre.
+const SV = { on: false, key: '', sess: '', meta: null, pend: null, busy: false, err: '', st: '', n: null, plafond: null, mesh: null, pos: new THREE.Vector3(), yaw: 0, pitch: 0, fov: 75, fog: null, z: 3 };
 function l93ToWgs(E, N) {   // Lambert 93 -> latitude / longitude (rad), ellipsoïde GRS80 (= WGS84 au cm près)
   const n = 0.7256077650532670, C = 11754255.4261, Xs = 700000, Ys = 12655612.0499, e = 0.0818191910428158, lon0 = 3 * Math.PI / 180;
   const dx = E - Xs, dy = N - Ys, R = Math.hypot(dx, dy), lon = lon0 + Math.atan2(dx, -dy) / n, L = -Math.log(R / C) / n;
@@ -561,12 +578,16 @@ function g3dPlace() {   // altitude : sol IGN (NGF) + ~48 m de géoïde, puis re
 // maison existante MASQUÉE : emprise des volumes des plans + emprise RÉELLE du bâtiment (BD TOPO) qui les contient, + marge.
 // Dans cette emprise, Google n'est pas dessiné du tout et c'est le sol IGN (relief LiDAR + photo aérienne) qui le remplace.
 function g3dHide() {
-  const B = (data && data.boxes) || [], g = data && data.geo, m = 0.6 + ((+data.ite || 140) / 1000), R = B.map(b => [b.x / 1000 - m, -(b.y + b.d) / 1000 - m, (b.x + b.w) / 1000 + m, -b.y / 1000 + m]);
+  const B = (data && data.boxes) || [], g = data && data.geo, m = 1 + ((+data.ite || 140) / 1000), R = B.map(b => [b.x / 1000 - m, -(b.y + b.d) / 1000 - m, (b.x + b.w) / 1000 + m, -b.y / 1000 + m]);
   if (g && TER.nb) TER.nb.forEach(nb => {
     const loc = nb.ring.map(q => toLoc(g, q[0], q[1])), ins = (px, py) => { let o = false; for (let i = 0, j = loc.length - 1; i < loc.length; j = i++) { const a = loc[i], c = loc[j]; if ((a[1] > py) !== (c[1] > py) && px < (c[0] - a[0]) * (py - a[1]) / (c[1] - a[1]) + a[0]) o = !o; } return o; };
-    if (!B.some(b => ins((b.x + b.w / 2) / 1000, (b.y + b.d / 2) / 1000))) return;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; loc.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
-    if (x1 - x0 < 60 && y1 - y0 < 60) R.push([x0 - 0.6, -y1 - 0.6, x1 + 0.6, -y0 + 0.6]);
+    // bâtiment existant = celui qui contient le centre d'un volume du plan, OU dont au moins 25 % de l'emprise tombe sous la maison des plans
+    // (cadastre / BD TOPO un peu décalés : on ne laisse plus dépasser un morceau de la vraie façade)
+    let hit = B.some(b => ins((b.x + b.w / 2) / 1000, (b.y + b.d / 2) / 1000));
+    if (!hit && x1 - x0 < 60 && y1 - y0 < 60) { let nIn = 0, nOv = 0; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) { const px = x0 + (x1 - x0) * i / 12, py = y0 + (y1 - y0) * j / 12; if (!ins(px, py)) continue; nIn++; if (B.some(b => px > b.x / 1000 - 0.3 && px < (b.x + b.w) / 1000 + 0.3 && py > b.y / 1000 - 0.3 && py < (b.y + b.d) / 1000 + 0.3)) nOv++; } hit = nIn > 0 && nOv / nIn >= 0.25; }
+    if (!hit) return;
+    if (x1 - x0 < 60 && y1 - y0 < 60) R.push([x0 - 1, -y1 - 1, x1 + 1, -y0 + 1]);
   });
   const V = G3D.U.hide.value; G3D.U.hideN.value = Math.min(8, R.length); R.slice(0, 8).forEach((r, i) => V[i].set(r[0], r[1], r[2], r[3]));
   G3D.fill = !!(TER.hAt && TER.grp && TER.grp.children.some(o => o.userData.ground));
@@ -613,7 +634,7 @@ function g3dCalib() {
   g3dHide();
 }
 function g3dVis() {   // Google affiché : sol IGN, voisins, arbres et sol plat masqués (la photo 3D les remplace)
-  const on = !!(G3D.tiles && G3D.on && data && data.geo);
+  const on = !!(G3D.tiles && G3D.on && data && data.geo) && !(SV.on && SV.mesh);
   if (G3D.tiles) G3D.tiles.group.visible = on;
   if (TER.grp) { TER.grp.visible = !on || !!G3D.fill; TER.grp.children.forEach(o => { o.visible = o.userData.ground ? true : on ? false : (o.userData.nb ? TER.nbOn : true); if (o.userData.ground) [].concat(o.material).forEach(g3dKeep); }); }
   G3D.U.keep.value = on ? 1 : 0;
@@ -655,6 +676,81 @@ function g3dOnKey(m) {
   if (m.ok && m.cle) { g3dStart(m.cle); return; }
   G3D.err = m.raison === 'plafond' ? 'limite du jour atteinte (' + (m.n || '?') + '/' + (m.plafond || '?') + ') — vue IGN' : m.raison === 'cle_absente' ? 'pas de clé Google sur le serveur QLYGO' : m.raison === 'login' ? 'connexion QLYGO requise' : m.raison === 'serveur' ? 'serveur QLYGO pas encore à jour' : 'serveur QLYGO injoignable';
   g3dSt(); g3dVis();
+}
+
+
+const SVU = 'https://tile.googleapis.com/v1/';
+function svSt(t) { SV.st = t || ''; const el = $('svSt'); if (el) el.textContent = SV.err ? '⚠ ' + SV.err : SV.st; }
+// vecteurs NORD et EST (repère de la vue 3D) au point de la maison
+function svAxes() { const g = data.geo, M = g3dMatrix(g, 0), [phi, lon] = l93ToWgs(g.x0, g.y0), O = new THREE.Vector3(...wgsToEcef(phi, lon, 0)).applyMatrix4(M);
+  const at = (dp, dl) => new THREE.Vector3(...wgsToEcef(phi + dp, lon + dl, 0)).applyMatrix4(M).sub(O).setY(0).normalize();
+  return { N: at(1e-6, 0), E: at(0, 1e-6), M }; }
+function svDir() { const cp = Math.cos(SV.pitch); return new THREE.Vector3(Math.sin(SV.yaw) * cp, Math.sin(SV.pitch), Math.cos(SV.yaw) * cp); }
+function svCam() { camera.fov = SV.fov; camera.near = 0.1; camera.far = 2000; camera.updateProjectionMatrix(); camera.position.copy(SV.pos); camera.lookAt(SV.pos.clone().add(svDir())); dirty = true; }
+function svHeadingNow() { const A = svAxes(), d = svDir().setY(0).normalize(); return (Math.atan2(d.dot(A.E), d.dot(A.N)) * 180 / Math.PI + 360) % 360; }
+function svVis() {
+  const on = SV.on && !!SV.mesh;
+  if (SV.mesh) SV.mesh.visible = on;
+  if (on) { if (G3D.tiles) G3D.tiles.group.visible = false; if (TER.grp) TER.grp.visible = false; ground.visible = false; if (flatPit) flatPit.visible = false; if (scene.fog) { SV.fog = scene.fog; scene.fog = null; } }
+  else if (SV.fog) { scene.fog = SV.fog; SV.fog = null; }
+  root.children.forEach(o => { if (o.userData.gText || o.userData.cotes) o.visible = !on; });
+  $('svHud').style.display = SV.on ? 'flex' : 'none'; const bt = $('bSv'); if (bt) { bt.disabled = !(data && data.geo); bt.classList.toggle('on', SV.on); }
+  const at = $('gAttr'); if (at && on && SV.meta) { at.style.display = 'block'; at.innerHTML = '<b>Google</b> Street View' + (SV.meta.copyright ? ' · ' + String(SV.meta.copyright).replace(/[<>&]/g, '') : '') + (SV.meta.date ? ' · ' + String(SV.meta.date).replace(/[<>&]/g, '') : ''); }
+  svLinks(); dirty = true;
+}
+function svLinks() {   // flèches vers les panoramas voisins, rangées par rapport au regard
+  const el = $('svLinks'); if (!el) return; const L = (SV.on && SV.meta && SV.meta.links) || [], h = SV.mesh ? svHeadingNow() : 0;
+  const rel = a => { let d = (+a.heading || 0) - h; while (d > 180) d -= 360; while (d < -180) d += 360; return d; };
+  el.innerHTML = L.map((a, i) => { const d = rel(a), ar = Math.abs(d) < 35 ? '⬆' : Math.abs(d) > 145 ? '⬇' : d > 0 ? '➡' : '⬅'; return '<button data-sv="' + i + '" title="aller au panorama voisin' + (a.text ? ' (' + String(a.text).replace(/[<>&"]/g, '') + ')' : '') + '">' + ar + '</button>'; }).join('');
+  el.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => svGo(L[+b.dataset.sv]));
+}
+function svGo(link) { if (!link || SV.busy) return; svAsk({ panoId: link.panoId, heading: +link.heading }); }
+function svStep(back) {   // flèche du clavier : le lien le plus proche du regard (ou de l'arrière)
+  const L = (SV.meta && SV.meta.links) || []; if (!L.length) return; const h = (svHeadingNow() + (back ? 180 : 0)) % 360;
+  const df = a => { let d = Math.abs((+a.heading || 0) - h) % 360; return d > 180 ? 360 - d : d; }; const b = L.slice().sort((x, y) => df(x) - df(y))[0]; if (df(b) < 70) svGo(b);
+}
+function svStart() {
+  if (!data || !data.geo) return; SV.on = true; SV.err = '';
+  if (SV.mesh) { svVis(); svCam(); return; }
+  const b = (data.boxes || []).find(o => o.main) || (data.boxes || [])[0]; if (!b) return;
+  const lx = (b.x + b.w / 2) / 1000, ly = b.y / 1000 - 9, [E, N] = toL93(data.geo, lx, ly), [phi, lon] = l93ToWgs(E, N);   // 9 m devant le milieu de la face avant (dans la rue)
+  svAsk({ lat: phi * 180 / Math.PI, lng: lon * 180 / Math.PI, look: new THREE.Vector3((b.x + b.w / 2) / 1000, 2, -(b.y + b.d / 2) / 1000) });
+  svVis();
+}
+function svStop() { SV.on = false; svVis(); if (data) { camera.fov = 45; camera.near = 0.1; camera.updateProjectionMatrix(); } g3dVis(); build(); applyCam(); }
+function svAsk(next) {
+  if (SV.busy) return; SV.busy = true; SV.pend = next; SV.err = ''; svSt('⏳ Street View : autorisation…');
+  send({ t: 'g3d', kind: 'sv' }); clearTimeout(SV.askT); SV.askT = setTimeout(() => { if (SV.busy) { SV.busy = false; SV.err = 'pas de réponse de QlygoCAD'; svSt(); } }, 20000);
+}
+function svOnKey(m) {
+  if (!SV.busy) return; clearTimeout(SV.askT); SV.n = m.n != null ? m.n : null; SV.plafond = m.plafond || null;
+  if (!(m.ok && m.cle)) { SV.busy = false; SV.err = m.raison === 'plafond' ? 'limite Street View du jour atteinte (' + (m.n || '?') + '/' + (m.plafond || '?') + ')' : m.raison === 'cle_absente' ? 'pas de clé Google sur le serveur QLYGO' : m.raison === 'login' ? 'connexion QLYGO requise' : m.raison === 'serveur' ? 'serveur QLYGO pas encore à jour' : 'serveur QLYGO injoignable'; svSt(); return; }
+  SV.key = m.cle; svLoad(SV.pend).catch(e => { SV.err = 'Google Street View : ' + (e && e.message || e); svSt(); }).finally(() => { SV.busy = false; });
+}
+async function svJson(url, body) { const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+async function svLoad(next) {
+  const k = 'key=' + encodeURIComponent(SV.key);
+  if (!SV.sess) { svSt('⏳ Street View : session…'); const j = await svJson(SVU + 'createSession?' + k, { mapType: 'streetview', language: 'fr-FR', region: 'FR' }); SV.sess = j.session; if (!SV.sess) throw new Error('session refusée'); }
+  const q = k + '&session=' + encodeURIComponent(SV.sess);
+  let pid = next.panoId;
+  if (!pid) { svSt('⏳ Street View : recherche du panorama…'); const j = await svJson(SVU + 'streetview/panoIds?' + q, { locations: [{ lat: next.lat, lng: next.lng }], radius: 60 }); pid = (j.panoIds || [])[0]; if (!pid) throw new Error('aucun panorama Street View à moins de 60 m de la maison'); }
+  svSt('⏳ Street View : panorama…');
+  const meta = await svJson(SVU + 'streetview/metadata?' + q + '&panoId=' + encodeURIComponent(pid));
+  const tw = +meta.tileWidth || 512, th = +meta.tileHeight || 512, zmax = Math.max(SV.z, Math.round(Math.log2((+meta.imageWidth || 16384) / tw))), Wz = Math.round((+meta.imageWidth || 16384) / Math.pow(2, zmax - SV.z)), Hz = Math.round(Wz / 2);
+  const cols = Math.min(8, Math.ceil(Wz / tw)), rows = Math.min(4, Math.ceil(Hz / th)), cv2 = document.createElement('canvas'); cv2.width = Wz; cv2.height = Hz; const cx = cv2.getContext('2d');
+  const jobs = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) jobs.push((async () => { const r = await fetch(SVU + 'streetview/tiles/' + SV.z + '/' + x + '/' + y + '?' + q + '&panoId=' + encodeURIComponent(pid)); if (!r.ok) throw new Error('tuile HTTP ' + r.status); const bm = await createImageBitmap(await r.blob()); cx.drawImage(bm, x * tw, y * th); })());
+  await Promise.all(jobs);
+  const tex = new THREE.CanvasTexture(cv2); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (!SV.mesh) { const gm = new THREE.SphereGeometry(500, 96, 48); gm.scale(-1, 1, 1); SV.mesh = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ map: tex, fog: false, depthWrite: false })); SV.mesh.renderOrder = -10; scene.add(SV.mesh); }
+  else { SV.mesh.material.map.dispose(); SV.mesh.material.map = tex; SV.mesh.material.needsUpdate = true; }
+  // position (repère de la vue 3D) et cap : le centre de l'image regarde le cap « heading » du panorama
+  const A = svAxes(), P = new THREE.Vector3(...wgsToEcef(meta.lat * Math.PI / 180, meta.lng * Math.PI / 180, 0)).applyMatrix4(A.M), hy = TER.hAt ? TER.hAt(P.x, -P.z) : 0;
+  SV.pos.set(P.x, (isFinite(hy) ? hy : 0) + 2.5, P.z); SV.mesh.position.copy(SV.pos);
+  const hd = (+meta.heading || 0) * Math.PI / 180, D = A.N.clone().multiplyScalar(Math.cos(hd)).add(A.E.clone().multiplyScalar(Math.sin(hd)));
+  SV.mesh.rotation.set(0, Math.atan2(D.z, -D.x), 0);
+  if (next.look) { const v = next.look.clone().sub(SV.pos); SV.yaw = Math.atan2(v.x, v.z); SV.pitch = 0; }
+  SV.meta = meta; SV.err = ''; svSt('📍 ' + (meta.date ? 'prise de vue ' + meta.date : 'Street View') + (SV.n != null ? ' · ' + SV.n + '/' + (SV.plafond || '?') + ' panoramas aujourd’hui' : '') + ' · ⬆⬇ ou flèches = avancer');
+  svVis(); svCam();
 }
 
 function build() {
@@ -710,6 +806,24 @@ function build() {
       });
     }
   });
+  // BÂTIMENTS VOISINS collés devant une partie d'une façade (garage du voisin…) : volumes GRIS (data.vois[face] = [{ x, w, h, h2, d }] mm)
+  { const b0 = B.find(o => o.main) || B[0]; if (b0 && data.vois) SIDES.forEach(s => (data.vois[s] || []).forEach(o => {
+    const sd = sideOf(b0, s), u0 = o.x, u1 = o.x + o.w, P = [[u0, 0], [u1, 0], [u1, o.d], [u0, o.d]].map(([u, n]) => [sd.O[0] + sd.e[0] * u + sd.n[0] * n, sd.O[1] + sd.e[1] * u + sd.n[1] * n]);
+    const x0 = Math.min(...P.map(q => q[0])), x1 = Math.max(...P.map(q => q[0])), y0 = Math.min(...P.map(q => q[1])), y1 = Math.max(...P.map(q => q[1])), h = (o.h + o.h2) / 2000;
+    const m = boxM((x1 - x0) / 1000, h + 1, (y1 - y0) / 1000, MAT.voisin, (x0 + x1) / 2000, (h - 1) / 2, -(y0 + y1) / 2000); m.userData.voisin = true; root.add(m);
+    if (showLbl) { const sp = label(o.nom || 'bâtiment voisin', 0.32, '#1a1d22', 'rgba(200,204,210,.95)'); sp.position.set((x0 + x1) / 2000, h + 0.35, -(y0 + y1) / 2000); root.add(sp); }
+  })); }
+  // POMPES À CHALEUR (après travaux) : caisson clair + ventilateur sombre, devant la finition de la façade, posées au sol / sur pieds / au mur
+  if (apres && data.objs && data.objs.length) { const b0 = B.find(o => o.main) || B[0], bi0 = B.indexOf(b0); if (b0) data.objs.forEach(o => {
+    const sd = sideOf(b0, o.v), ep = epOf(finOf(bi0, o.v)), g = new THREE.Group(), W = o.w / 1000, H = o.h / 1000, Dp = o.d / 1000, z0 = Math.max(0, o.z0) / 1000;
+    g.add(boxM(W, H, Dp, MAT.pac, W / 2, z0 + H / 2, Dp / 2));
+    const fan = new THREE.Mesh(new THREE.CircleGeometry(H * 0.36, 40), MAT.pacFan); fan.position.set(H * 0.48, z0 + H / 2, Dp + 0.004); g.add(fan);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(H * 0.36, H * 0.4, 40), MAT.porte); ring.position.set(H * 0.48, z0 + H / 2, Dp + 0.005); g.add(ring);
+    for (let x = H * 0.95; x < W - 0.06; x += 0.06) g.add(boxM(0.012, H * 0.7, 0.01, MAT.porte, x, z0 + H / 2, Dp + 0.005));
+    if (o.pose === 'mur') [0.08, W - 0.08].forEach(x => { g.add(boxM(0.04, 0.04, Dp + 0.05, MAT.porte, x, z0 - 0.02, Dp / 2)); g.add(boxM(0.04, 0.25, 0.04, MAT.porte, x, z0 - 0.15, 0.02)); });
+    else if (z0 > 0.01) [0.1, W - 0.1].forEach(x => g.add(boxM(o.pose === 'sol' ? 0.18 : 0.05, z0, o.pose === 'sol' ? Dp : 0.05, MAT.porte, x, z0 / 2, Dp / 2)));
+    g.applyMatrix4(sideMatrix(sd, ep).multiply(new THREE.Matrix4().makeTranslation(o.u / 1000, 0, 0))); root.add(g);
+  }); }
   // encombrement -> centre, lumière, ombres, noms des faces au sol
   const bb = new THREE.Box3().setFromObject(root); if (bb.isEmpty()) return; TER.hb = bb.clone(); bb.getCenter(center); center.y = Math.max(1, (bb.max.y) * 0.4);
   const sz = bb.getSize(new THREE.Vector3()); radius0 = Math.max(8, Math.hypot(sz.x, sz.y, sz.z) / 2 / Math.sin(camera.fov * Math.PI / 360) * 1.02);   // toute la maison dans le cadre
@@ -717,7 +831,7 @@ function build() {
   const sc = sun.shadow.camera, R = Math.max(sz.x, sz.z) * 0.9 + 6; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.5; sc.far = radius0 * 4; sc.updateProjectionMatrix();
   const fs = Math.max(0.7, Math.min(1.6, Math.max(sz.x, sz.z) / 14));
   [['FACE AVANT', center.x, bb.max.z + 1.6 + fs, 0], ['FACE ARRIÈRE', center.x, bb.min.z - 1.6 - fs, Math.PI], ['PIGNON GAUCHE', bb.min.x - 1.6 - fs, center.z, Math.PI / 2], ['PIGNON DROIT', bb.max.x + 1.6 + fs, center.z, -Math.PI / 2]].forEach(([t, x, z, a]) => { const m = groundText(t, fs); m.position.x = x; m.position.z = z; m.rotation.z = a; m.userData.gText = true; root.add(m); });
-  if (showDim) root.add(cotes(B, Hs, D, apres, finOf, epOf));
+  if (showDim) { const cg = cotes(B, Hs, D, apres, finOf, epOf); cg.userData.cotes = true; root.add(cg); }
   terrainSync(B); flatSync(B);
   if (TER.hAt && TER.grp) {   // terrain réel : noms des faces posés sur le sol, et SOCLE sous la maison là où le terrain descend
     const hMax = (x, y, r) => { let m = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) m = Math.max(m, TER.hAt(x + i * r / 2, y + j * r / 2)); return m; };   // plus haut point sous le texte
@@ -727,13 +841,14 @@ function build() {
   }
   if (selKey) { const g = picks.find(p => p.userData.side + ':' + p.userData.m.i === selKey); if (g) setSel(g, false); else selKey = null; }
   g3dHide(); if (G3D.tiles) g3dPlace(); g3dVis(); if (G3D.want && !G3D.test) g3dAsk(); setTerSt();
+  if (SV.on) svVis();
   dirty = true;
 }
 
 // ---------------------------------------------------------------- caméra orbitale
 const cam = { th: -0.6, ph: 1.15, r: 20, tgt: new THREE.Vector3() };
 let anim = null, dirty = true;
-function applyCam() { const { th, ph, r, tgt } = cam; camera.position.set(tgt.x + r * Math.sin(ph) * Math.sin(th), tgt.y + r * Math.cos(ph), tgt.z + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(tgt); dirty = true; }
+function applyCam() { if (SV.on && SV.mesh) { svCam(); return; } const { th, ph, r, tgt } = cam; camera.position.set(tgt.x + r * Math.sin(ph) * Math.sin(th), tgt.y + r * Math.cos(ph), tgt.z + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(tgt); dirty = true; }
 const PRESET = { iso: [-0.62, 1.2], isoar: [Math.PI - 0.62, 1.2], avant: [0, 1.45], arriere: [Math.PI, 1.45], 'pignon-g': [-Math.PI / 2, 1.45], 'pignon-d': [Math.PI / 2, 1.45], top: [0, 0.02] };
 function camTo(k, now) {
   const p = PRESET[k] || PRESET.iso, to = { th: p[0], ph: p[1], r: radius0 * (k === 'top' ? 1.05 : 1), tgt: center.clone() };
@@ -748,13 +863,14 @@ cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dra
 cv.addEventListener('pointermove', e => {
   if (!drag) { hover(e); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true; drag.x = e.clientX; drag.y = e.clientY;
+  if (SV.on && SV.mesh) { const k = 0.0045 * SV.fov / 75; SV.yaw += dx * k; SV.pitch = Math.max(-1.3, Math.min(1.3, SV.pitch + dy * k)); svCam(); svLinks(); return; }   // Street View : on « attrape » la photo
   if (drag.pan) { const s = cam.r * 0.0016, right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1); cam.tgt.addScaledVector(right, -dx * s).addScaledVector(up, dy * s); }
   else { cam.th -= dx * 0.006; cam.ph = Math.max(0.02, Math.min(Math.PI / 2 - 0.02, cam.ph - dy * 0.006)); }
   applyCam();
 });
 cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && !d.moved && e.button === 0) click(e); });
-cv.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.max(2, Math.min(300, cam.r * Math.pow(1.0015, e.deltaY))); anim = null; applyCam(); }, { passive: false });
-cv.addEventListener('dblclick', () => camTo('iso'));
+cv.addEventListener('wheel', e => { e.preventDefault(); if (SV.on && SV.mesh) { SV.fov = Math.max(25, Math.min(95, SV.fov * Math.pow(1.0012, e.deltaY))); svCam(); return; } cam.r = Math.max(2, Math.min(300, cam.r * Math.pow(1.0015, e.deltaY))); anim = null; applyCam(); }, { passive: false });
+cv.addEventListener('dblclick', () => { if (!SV.on) camTo('iso'); });
 
 // ---------------------------------------------------------------- sélection d'une menuiserie
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -787,11 +903,15 @@ $('bG3d').onclick = () => {
   g3dVis(); setTerSt();
 };
 $('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
-window.addEventListener('keydown', e => { if (e.key === 'Escape') setSel(null, true); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (SV.on) svStop(); else setSel(null, true); return; }
+  if (SV.on && SV.mesh && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); svStep(e.key === 'ArrowDown'); }
+  if (SV.on && SV.mesh && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); SV.yaw += e.key === 'ArrowLeft' ? 0.12 : -0.12; svCam(); svLinks(); } });
+$('bSv').onclick = () => { if (SV.on) svStop(); else svStart(); };
+$('svQuit').onclick = () => svStop();
 
 resize(); applyCam();
 (function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (G3D.tiles && G3D.on) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
-window.QCAD_3D = { get data() { return data; }, TER, G3D, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
+window.QCAD_3D = { get data() { return data; }, TER, G3D, SV, svStart, svOnKey, svStop, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
 </script>
 </body>
 </html>

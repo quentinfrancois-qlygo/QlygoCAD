@@ -22,6 +22,9 @@
   .tnt input { width: 30px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
   #wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 15px; padding: 20px; }
   #wait b { color: var(--primary); }
+  .tst { color: var(--muted); padding: 6px 8px 6px 2px; white-space: nowrap; }
+  .tst:empty { display: none; }
+  button:disabled { opacity: .45; cursor: default; }
   #err { position: fixed; right: 10px; bottom: 10px; max-width: 420px; background: #3a1d1d; border: 1px solid #a33; color: #fbb; border-radius: 10px; padding: 8px 12px; display: none; }
 </style>
 </head>
@@ -33,6 +36,7 @@
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
   <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label></div>
+  <div class="grp"><button id="bTer" class="on" title="Maison posée à son emplacement exact : relief réel du terrain (IGN LiDAR HD), photo aérienne et bâtiments voisins à leur vraie hauteur">🌍 Terrain réel</button><button id="bNb" class="on" title="Bâtiments voisins (IGN BD TOPO, à leur vraie hauteur) — ceux qui cachent la maison deviennent transparents">🏘 Voisins</button><span id="tSt" class="tst"></span></div>
   <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE">Cotes</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
 <div id="info">Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · clic sur une menuiserie = la retrouver sur le plan</div>
@@ -308,6 +312,140 @@ function cotes(B, Hs, D, apres, finOf, epOf) {
   });
   return g0;
 }
+// ---------------------------------------------------------------- TERRAIN RÉEL (IGN Géoplateforme, données publiques)
+// La maison est posée à son emplacement EXACT (Lambert 93, calé sur le cadastre) : relief LiDAR HD (secours RGE ALTI),
+// photo aérienne drapée dessus, bâtiments voisins extrudés à leur hauteur BD TOPO. Repère : x le long de la face avant,
+// y vers l'arrière (m) ; niveau 0 = sol devant le milieu de la face avant (comme les plans 2D).
+const GEO_HALF = 200, GEO_N = 257, GEO_PX = 2048, NB_HALF = 120;
+const IGN_WMS = 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&CRS=EPSG:2154';
+const TER = { on: true, nbOn: true, nbMeshes: [], hb: null, grid: null, gridKey: '', loading: '', meshKey: '', grp: null, h0: 0, hAt: null, st: '', alt: null, nb: null, tex: null, geo: null };
+const GROUND_MAT = new THREE.MeshLambertMaterial({ color: '#8ea06f' });
+const NB_GHOST = new THREE.MeshStandardMaterial({ color: '#e2dccf', roughness: 1, transparent: true, opacity: 0.2, depthWrite: false });
+const NB_MAT = [new THREE.MeshStandardMaterial({ color: '#8d8a86', roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: '#e2dccf', roughness: 0.95 })];
+const toL93 = (g, lx, ly) => [g.x0 + g.ex[0] * lx + g.ey[0] * ly, g.y0 + g.ex[1] * lx + g.ey[1] * ly];
+const toLoc = (g, E, N) => { const a = E - g.x0, b = N - g.y0; return [g.ex[0] * a + g.ex[1] * b, g.ey[0] * a + g.ey[1] * b]; };
+async function fetchBil(layer, bb, n) {
+  const r = await fetch(IGN_WMS + '&LAYERS=' + layer + '&BBOX=' + bb.join(',') + '&WIDTH=' + n + '&HEIGHT=' + n + '&FORMAT=image/x-bil;bits=32');
+  if (!r.ok || !/bil/i.test(r.headers.get('content-type') || '')) throw new Error('relief indisponible');
+  const buf = await r.arrayBuffer(); if (buf.byteLength !== n * n * 4) throw new Error('relief incomplet');
+  const h = new Float32Array(buf); let bad = 0; for (let i = 0; i < h.length; i++) if (!(h[i] > -500 && h[i] < 9000)) { h[i] = NaN; bad++; }
+  return { h, bad };
+}
+function fillHoles(h, n) {   // trous (hors couverture) : moyenne des voisins connus, en plusieurs passes
+  for (let pass = 0; pass < 60; pass++) { let left = 0; const nx = h.slice();
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const i = r * n + c; if (!isNaN(h[i])) continue; let s = 0, k = 0;
+      [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dr, dc]) => { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < n && cc >= 0 && cc < n && !isNaN(h[rr * n + cc])) { s += h[rr * n + cc]; k++; } });
+      if (k) nx[i] = s / k; else left++; }
+    h.set(nx); if (!left) return; }
+  for (let i = 0; i < h.length; i++) if (isNaN(h[i])) h[i] = 0;
+}
+async function loadGrid(g, B) {
+  const X0 = Math.min(...B.map(o => o.x)), X1 = Math.max(...B.map(o => o.x + o.w)), Y0 = Math.min(...B.map(o => o.y)), Y1 = Math.max(...B.map(o => o.y + o.d));
+  const C = toL93(g, (X0 + X1) / 2000, (Y0 + Y1) / 2000), bb = [Math.round(C[0] - GEO_HALF), Math.round(C[1] - GEO_HALF), Math.round(C[0] + GEO_HALF), Math.round(C[1] + GEO_HALF)];
+  const key = bb.join(','); if (TER.gridKey === key || TER.loading === key) return; TER.loading = key; setTerSt('⏳ relief IGN…');
+  try {
+    let src = 'LiDAR HD', res;
+    try { res = await fetchBil('IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93', bb, GEO_N); if (res.bad > res.h.length * 0.2) throw 0; }
+    catch (e) { src = 'RGE ALTI'; res = await fetchBil('ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', bb, GEO_N); }
+    if (res.bad > res.h.length * 0.9) throw new Error('relief hors couverture');
+    if (res.bad) fillHoles(res.h, GEO_N);
+    if (TER.loading !== key) return;
+    TER.grid = { bb, n: GEO_N, h: res.h, src }; TER.gridKey = key; TER.meshKey = ''; TER.loading = '';
+    // photo aérienne (chargée à part : le relief s'affiche tout de suite en vert)
+    const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous');
+    tl.load(IGN_WMS + '&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&BBOX=' + key + '&WIDTH=' + GEO_PX + '&HEIGHT=' + GEO_PX + '&FORMAT=image/jpeg', t => {
+      if (TER.gridKey !== key) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (TER.tex) TER.tex.dispose(); TER.tex = t;
+      if (TER.grp) TER.grp.traverse(o => { if (o.userData.ground) { o.material = new THREE.MeshLambertMaterial({ map: t }); } }); TER.photo = true; setTerSt(); dirty = true;
+    }, undefined, () => { TER.photo = false; setTerSt(); });
+    loadNeighbours(bb, key);
+    build();
+  } catch (e) { if (TER.loading === key) TER.loading = ''; TER.err = (e && e.message) || 'hors ligne'; setTerSt(); }
+}
+async function loadNeighbours(bb, key) {
+  const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, b2 = [cx - NB_HALF, cy - NB_HALF, cx + NB_HALF, cy + NB_HALF].map(Math.round).join(',');
+  try {
+    const r = await fetch('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:batiment&OUTPUTFORMAT=application/json&SRSNAME=EPSG:2154&COUNT=1500&BBOX=' + b2 + ',urn:ogc:def:crs:EPSG::2154');
+    if (!r.ok) return; const d = await r.json(); if (TER.gridKey !== key) return;
+    TER.nb = (d.features || []).map(f => { const gm = f.geometry, pl = gm && (gm.type === 'MultiPolygon' ? gm.coordinates[0] : gm.type === 'Polygon' ? gm.coordinates : null); if (!pl || !pl[0]) return null;
+      const p = f.properties || {}, H = +p.hauteur > 0 ? +p.hauteur : +p.nombre_d_etages > 0 ? 3 * p.nombre_d_etages + 1 : 6;
+      return { ring: pl[0].map(q => [q[0], q[1]]), holes: pl.slice(1).map(h => h.map(q => [q[0], q[1]])), H: Math.min(80, H) }; }).filter(Boolean);
+    TER.meshKey = ''; build();
+  } catch (e) { }
+}
+function setTerSt(txt) {
+  const el = $('tSt'), bt = $('bTer'); if (!el) return;
+  $('bNb').disabled = !(data && data.geo && TER.on);
+  if (!data || !data.geo) { bt.disabled = true; bt.classList.remove('on'); const w = data && data.geoWhy;
+    bt.title = w === 'cad' ? 'Terrain réel : charge d’abord le cadastre (commande CADASTRE) puis fais le ① Plan masse sur la maison du cadastre'
+      : w === 'pm' ? 'Terrain réel : fais le ① Plan masse sur la maison du cadastre (Création de plans) — la position et l’orientation en viennent'
+      : w === 'l93' ? 'Terrain réel : calage du cadastre en cours… (sinon recharge le cadastre : commande CADASTRE)'
+      : 'Terrain réel : le plan masse n’est pas posé sur le cadastre chargé — refais le ① Plan masse sur la maison du cadastre';
+    el.textContent = ''; return; }
+  bt.disabled = false; bt.classList.toggle('on', TER.on);
+  bt.title = 'Maison posée à son emplacement exact : relief réel du terrain (IGN LiDAR HD), photo aérienne et bâtiments voisins à leur vraie hauteur — clic = revenir au sol plat';
+  if (!TER.on) { el.textContent = ''; return; }
+  if (txt) { el.textContent = txt; return; }
+  if (TER.grid) { const g = TER.grid; el.textContent = 'alt. ' + (TER.alt != null ? TER.alt.toFixed(1).replace('.', ',') + ' m' : '?') + (TER.span != null ? ' · dénivelé ' + TER.span.toFixed(1).replace('.', ',') + ' m sur 30 m' : '') + ' · ' + g.src + (TER.photo === false ? ' · photo indisponible' : '');
+    el.title = 'Altitude du sol devant la face avant (NGF) et dénivelé du terrain dans un rayon de 30 m autour de la maison — relief ' + g.src + ' (IGN)'; return; }
+  el.textContent = TER.loading ? '⏳ relief IGN…' : TER.err ? '⚠ ' + TER.err : '';
+}
+// voisins ENTRE la caméra et la maison : transparents (la maison reste toujours visible)
+const ghostRay = new THREE.Raycaster();
+function updateGhosts() {
+  if (!TER.nbMeshes.length || !TER.hb) return; const hit = new Set(), b = TER.hb, P = camera.position, tg = [b.getCenter(new THREE.Vector3())];
+  for (let i = 0; i < 8; i++) tg.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : Math.max(b.min.y, 0.3), i & 4 ? b.max.z : b.min.z));
+  tg.forEach(t => { const d = t.clone().sub(P), L = d.length(); if (L < 0.1) return; ghostRay.set(P, d.divideScalar(L)); ghostRay.far = L - 0.2; ghostRay.intersectObjects(TER.nbMeshes, false).forEach(h => hit.add(h.object)); });
+  TER.nbMeshes.forEach(m => { m.material = hit.has(m) ? NB_GHOST : NB_MAT; m.castShadow = !hit.has(m); });
+}
+function inFoot(B, lx, ly, m) { const x = lx * 1000, y = ly * 1000; return B.some(b => x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.d + m); }
+// relief -> maillage, dans le repère de la maison. Rendu seulement si la position, la maison ou le relief ont changé.
+function terrainSync(B) {
+  const g = data && data.geo, want = TER.on && g && TER.grid;
+  ground.visible = !want; scene.fog.near = want ? 70 : 80; scene.fog.far = want ? 190 : 260;
+  if (TER.on && g) loadGrid(g, B);
+  if (!want) { if (TER.grp) { scene.remove(TER.grp); TER.grp = null; TER.meshKey = ''; } TER.hAt = null; TER.nbMeshes = []; setTerSt(); return; }
+  const key = TER.gridKey + '|' + JSON.stringify(g) + '|' + B.map(b => [b.x, b.y, b.w, b.d].join(',')).join(';') + '|' + (TER.nb ? TER.nb.length : -1);
+  if (key === TER.meshKey) return; TER.meshKey = key;
+  if (TER.grp) { scene.remove(TER.grp); TER.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const G = TER.grid, n = G.n, bb = G.bb, dx = (bb[2] - bb[0]) / n, dy = (bb[3] - bb[1]) / n;
+  const raw = (E, N) => { let c = (E - bb[0]) / dx - 0.5, r = (bb[3] - N) / dy - 0.5; c = Math.max(0, Math.min(n - 1.001, c)); r = Math.max(0, Math.min(n - 1.001, r)); const c0 = c | 0, r0 = r | 0, fc = c - c0, fr = r - r0, H = G.h;
+    return (H[r0 * n + c0] * (1 - fc) + H[r0 * n + c0 + 1] * fc) * (1 - fr) + (H[(r0 + 1) * n + c0] * (1 - fc) + H[(r0 + 1) * n + c0 + 1] * fc) * fr; };
+  const m0 = B[0], front = toL93(g, (m0.x + m0.w / 2) / 1000, (m0.y - 1500) / 1000), h0 = raw(front[0], front[1]); TER.h0 = h0; TER.alt = h0;
+  TER.hAt = (lx, ly) => { const p = toL93(g, lx, ly); return raw(p[0], p[1]) - h0; };
+  { let lo = 1e9, hi = -1e9; const c = toL93(g, (m0.x + m0.w / 2) / 1000, (m0.y + m0.d / 2) / 1000); for (let a = 0; a < 64; a++) for (const rr of [10, 20, 30]) { const v = raw(c[0] + rr * Math.cos(a / 64 * 2 * Math.PI), c[1] + rr * Math.sin(a / 64 * 2 * Math.PI)); if (v < lo) lo = v; if (v > hi) hi = v; } TER.span = hi - lo; }
+  const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const i = r * n + c, E = bb[0] + (c + 0.5) * dx, N = bb[3] - (r + 0.5) * dy, L = toLoc(g, E, N); let y = G.h[i] - h0;
+    if (inFoot(B, L[0], L[1], 400)) y = Math.min(y, -0.04);   // sous la maison : jamais au-dessus du plancher
+    pos[i * 3] = L[0]; pos[i * 3 + 1] = y; pos[i * 3 + 2] = -L[1]; uv[i * 2] = (c + 0.5) / n; uv[i * 2 + 1] = 1 - (r + 0.5) / n;
+  }
+  const idx = new Uint32Array((n - 1) * (n - 1) * 6); let k = 0;
+  const up = (() => { const a = new THREE.Vector3(pos[0], pos[1], pos[2]), b = new THREE.Vector3(pos[3], pos[4], pos[5]), c = new THREE.Vector3(pos[n * 3], pos[n * 3 + 1], pos[n * 3 + 2]); return b.sub(a).cross(c.sub(a)).y > 0; })();
+  for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) { const a = r * n + c, b = a + 1, d = a + n, e = d + 1;
+    if (up) { idx[k++] = a; idx[k++] = b; idx[k++] = d; idx[k++] = b; idx[k++] = e; idx[k++] = d; } else { idx[k++] = a; idx[k++] = d; idx[k++] = b; idx[k++] = b; idx[k++] = d; idx[k++] = e; } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals();
+  const grp = new THREE.Group(), mesh = new THREE.Mesh(geo, TER.tex ? new THREE.MeshLambertMaterial({ map: TER.tex }) : GROUND_MAT); mesh.receiveShadow = true; mesh.userData.ground = true; grp.add(mesh);
+  // bâtiments voisins (BD TOPO), sauf ceux de la maison (déjà modélisée)
+  TER.nbMeshes = [];
+  (TER.nb || []).forEach(nb => {
+    const loc = nb.ring.map(q => toLoc(g, q[0], q[1])); let cx = 0, cy = 0; loc.forEach(q => { cx += q[0]; cy += q[1]; }); cx /= loc.length; cy /= loc.length;
+    const inside = (px, py) => { let o = false; for (let i = 0, j = loc.length - 1; i < loc.length; j = i++) { const a = loc[i], b = loc[j]; if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) o = !o; } return o; };
+    if (inFoot(B, cx, cy, 1500) || B.some(b => inside((b.x + b.w / 2) / 1000, (b.y + b.d / 2) / 1000))) return;
+    if (Math.hypot(cx, cy) > NB_HALF + 30) return;
+    let lo = 1e9, hc = 0; loc.forEach(q => { const v = TER.hAt(q[0], q[1]); if (v < lo) lo = v; }); hc = TER.hAt(cx, cy);
+    const sh = new THREE.Shape(loc.map(q => new THREE.Vector2(q[0], q[1]))); nb.holes.forEach(h => sh.holes.push(new THREE.Path(h.map(q => { const L = toLoc(g, q[0], q[1]); return new THREE.Vector2(L[0], L[1]); }))));
+    const base = lo - 0.3, top = Math.max(lo + 2, hc + nb.H), eg = new THREE.ExtrudeGeometry(sh, { depth: top - base, bevelEnabled: false });
+    eg.applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, base, 0, -1, 0, 0, 0, 0, 0, 1));
+    const bm = new THREE.Mesh(eg, NB_MAT); bm.castShadow = true; bm.receiveShadow = true; bm.visible = TER.nbOn; bm.userData.nb = true; grp.add(bm); TER.nbMeshes.push(bm);
+  });
+  // rose des vents : flèche vers le NORD géographique, posée au sol devant la maison
+  { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); q.fillStyle = 'rgba(22,27,39,.55)'; q.beginPath(); q.arc(128, 128, 120, 0, 7); q.fill();
+    q.fillStyle = '#EDA020'; q.beginPath(); q.moveTo(128, 30); q.lineTo(160, 150); q.lineTo(128, 128); q.lineTo(96, 150); q.closePath(); q.fill(); q.fillStyle = '#fff'; q.font = '800 64px system-ui, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('N', 128, 200);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    const X0 = Math.min(...B.map(o => o.x)) / 1000, Y0 = Math.min(...B.map(o => o.y)) / 1000, px = X0 - 3, py = Y0 - 3, nl = [g.ex[1], g.ey[1]];   // nord dans le repère maison
+    pl.rotation.order = 'YXZ'; pl.rotation.y = Math.atan2(-nl[0], nl[1]); pl.rotation.x = -Math.PI / 2; let hc2 = -1e9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) hc2 = Math.max(hc2, TER.hAt(px + i * 1.3, py + j * 1.3)); pl.position.set(px, hc2 + 0.08, -py); pl.renderOrder = 5; grp.add(pl); }
+  TER.grp = grp; scene.add(grp); setTerSt(); dirty = true;
+}
 // ---------------------------------------------------------------- construction de la scène
 const COUV = 50;   // débord restant (mm) en dessous duquel l'isolant n'est plus protégé par le toit -> couvertine
 let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
@@ -350,13 +488,20 @@ function build() {
     root.add(boxM(b.w / 1000, 0.05, b.d / 1000, MAT.murInt, (b.x + b.w / 2) / 1000, 0.025, -(b.y + b.d / 2) / 1000));
   });
   // encombrement -> centre, lumière, ombres, noms des faces au sol
-  const bb = new THREE.Box3().setFromObject(root); if (bb.isEmpty()) return; bb.getCenter(center); center.y = Math.max(1, (bb.max.y) * 0.4);
+  const bb = new THREE.Box3().setFromObject(root); if (bb.isEmpty()) return; TER.hb = bb.clone(); bb.getCenter(center); center.y = Math.max(1, (bb.max.y) * 0.4);
   const sz = bb.getSize(new THREE.Vector3()); radius0 = Math.max(8, Math.hypot(sz.x, sz.y, sz.z) / 2 / Math.sin(camera.fov * Math.PI / 360) * 1.02);   // toute la maison dans le cadre
   sun.position.set(center.x - radius0 * 0.7, radius0 * 1.3, center.z + radius0 * 0.9); sun.target.position.copy(center);
   const sc = sun.shadow.camera, R = Math.max(sz.x, sz.z) * 0.9 + 6; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.5; sc.far = radius0 * 4; sc.updateProjectionMatrix();
   const fs = Math.max(0.7, Math.min(1.6, Math.max(sz.x, sz.z) / 14));
-  [['FACE AVANT', center.x, bb.max.z + 1.6 + fs, 0], ['FACE ARRIÈRE', center.x, bb.min.z - 1.6 - fs, Math.PI], ['PIGNON GAUCHE', bb.min.x - 1.6 - fs, center.z, Math.PI / 2], ['PIGNON DROIT', bb.max.x + 1.6 + fs, center.z, -Math.PI / 2]].forEach(([t, x, z, a]) => { const m = groundText(t, fs); m.position.x = x; m.position.z = z; m.rotation.z = a; root.add(m); });
+  [['FACE AVANT', center.x, bb.max.z + 1.6 + fs, 0], ['FACE ARRIÈRE', center.x, bb.min.z - 1.6 - fs, Math.PI], ['PIGNON GAUCHE', bb.min.x - 1.6 - fs, center.z, Math.PI / 2], ['PIGNON DROIT', bb.max.x + 1.6 + fs, center.z, -Math.PI / 2]].forEach(([t, x, z, a]) => { const m = groundText(t, fs); m.position.x = x; m.position.z = z; m.rotation.z = a; m.userData.gText = true; root.add(m); });
   if (showDim) root.add(cotes(B, Hs, D, apres, finOf, epOf));
+  terrainSync(B);
+  if (TER.hAt && TER.grp) {   // terrain réel : noms des faces posés sur le sol, et SOCLE sous la maison là où le terrain descend
+    const hMax = (x, y, r) => { let m = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) m = Math.max(m, TER.hAt(x + i * r / 2, y + j * r / 2)); return m; };   // plus haut point sous le texte
+    root.children.forEach(o => { if (o.userData.gText) o.position.y = hMax(o.position.x, -o.position.z, fs * 3.2) + 0.1; });
+    B.forEach(b => { let lo = 0; for (let t = 0; t <= 1.0001; t += 0.05) [[b.x + b.w * t, b.y - 300], [b.x + b.w * t, b.y + b.d + 300], [b.x - 300, b.y + b.d * t], [b.x + b.w + 300, b.y + b.d * t]].forEach(([x, y]) => { lo = Math.min(lo, TER.hAt(x / 1000, y / 1000)); });
+      if (lo < -0.05) root.add(boxM(b.w / 1000, -lo + 0.05, b.d / 1000, MAT.soub, (b.x + b.w / 2) / 1000, (lo - 0.05) / 2, -(b.y + b.d / 2) / 1000)); });
+  }
   if (selKey) { const g = picks.find(p => p.userData.side + ':' + p.userData.m.i === selKey); if (g) setSel(g, false); else selKey = null; }
   dirty = true;
 }
@@ -410,12 +555,14 @@ $('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on',
 $('teinte').oninput = e => { teinteSel = e.target.value; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); } build(); };
 $('teinte').onchange = e => { send({ t: 'teinte', hex: e.target.value }); };
 $('bDim').onclick = () => { showDim = !showDim; $('bDim').classList.toggle('on', showDim); build(); };
+$('bNb').onclick = () => { TER.nbOn = !TER.nbOn; $('bNb').classList.toggle('on', TER.nbOn); TER.nbMeshes.forEach(m => { m.visible = TER.nbOn; }); dirty = true; };
+$('bTer').onclick = () => { TER.on = !TER.on; TER.meshKey = ''; build(); };
 $('bTech').onclick = () => { tech = !tech; $('bTech').classList.toggle('on', tech); build(); };
 window.addEventListener('keydown', e => { if (e.key === 'Escape') setSel(null, true); });
 
 resize(); applyCam();
-(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (dirty) { labels.forEach(l => { l.visible = camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
-window.QCAD_3D = { get data() { return data; }, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
+(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); renderer.render(scene, camera); dirty = false; } })(performance.now());
+window.QCAD_3D = { get data() { return data; }, TER, get picks() { return picks; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
 </script>
 </body>
 </html>

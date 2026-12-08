@@ -2003,6 +2003,7 @@
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
       ['📏 Ligne des menuiseries (Création de plans)', 'Grand trait BLANC (calque « AIDE - LIGNE DES MENUISERIES », non imprimé) à la hauteur des linteaux, mesurée depuis le niveau 0 — par défaut la hauteur de la porte d’entrée. Toutes les fenêtres viennent se poser DESSOUS (même haut) ; portes et portes-fenêtres montent jusqu’à elle. Taper une allège (fenêtre) ou une hauteur (porte), ou Maj + glisser, la libère (⤒ dans le tableau = la reposer sur la ligne). Cotes des menuiseries arrondies au dixième (1,35 → 1,40 ; 1,34 → 1,30), comme les blocs de la bibliothèque. Champ en tête du tableau des menuiseries ; 0 = pas de ligne'],
       ['🧊 Vue 3D · VUE3D (ou 3D)', 'Bouton en haut de la Création de plans : la maison en 3D dans une fenêtre à côté (volumes, toits, ITE, menuiseries — chacune = la même que sur le plan, avec son repère M1, M2…). Suit en direct chaque changement. Clic-glisser = tourner · clic droit ou Maj+glisser = déplacer · molette = zoom · double-clic = recentrer · boutons : Avant / Après travaux (le TOIT NE BOUGE PAS, ni les menuiseries, ni le soubassement : SEULE l’épaisseur d’ITE / de D3 s’ajoute, là où il y a un trait bleu / vert sur le plan, à partir du rail de départ — un soubassement non isolé se retrouve en retrait sous l’ITE ; si le débord du toit ne couvre plus l’isolant (moins de 5 cm), une COUVERTINE est posée sur l’ITE à hauteur de la gouttière), vues de face, repères, couleurs du plan (bleu ITE, vert D3). Pastille de couleur = teinte de l’enduit (celle du dossier QLYGO, modifiable). Bouton « Cotes » : largeur, profondeur, égout, faîtage (comme le 2D, ITE comprise après travaux) et sur chaque face l’épaisseur d’ITE + le DÉBORD RESTANT sous le toit (orange = moins de 5 cm ; ⚠ si l’ITE dépasse le toit) ; on ne voit que les cotes des faces tournées vers soi. Clic sur une menuiserie = entourée sur le plan.'],
+      ['🌍 Terrain réel (Vue 3D)', 'La maison est posée à son emplacement EXACT, calé sur le cadastre (comme sur une carte) : relief réel du terrain (IGN LiDAR HD, sinon RGE ALTI), photo aérienne drapée dessus et bâtiments voisins à leur vraie hauteur (BD TOPO). Niveau 0 = sol devant le milieu de la face avant ; là où le terrain descend, un socle apparaît sous la maison. Les voisins qui cachent la maison deviennent transparents. En haut : altitude, dénivelé autour de la maison. « 🌍 Terrain réel » = revenir au sol plat ; « 🏘 Voisins » = masquer les bâtiments voisins. Il faut le cadastre (CADASTRE) et le ① Plan masse fait sur la maison du cadastre, et Internet.'],
       ['Toit 1 pan (monopente)', 'Création de plans › Maison : en « 1 pan », les hauteurs deviennent « Égout avant » et « Égout arrière » (ou pignon gauche / droit selon le sens de la pente), INDÉPENDANTES : la pente descend toute seule vers le côté le plus bas (ex. avant 4,14 / arrière 3,65 → bas à l’arrière) — sur les 4 vues et en 3D. Les égouts de chaque face lus dans le repérage travaux sont repris au passage en 1 pan.'],
       ['＋ Extension collée à GAUCHE / à DROITE (Création de plans)', 'Sur n’importe quelle face : crée un VOLUME (garage en appentis par défaut) collé du côté choisi, vu de cette face. Il apparaît sur TOUTES les vues : de face sur le pignon où il est collé, en miroir derrière, en 3D et sur le plan masse. Une ancienne extension dessinée sur une seule face : bouton « → en faire un volume ».'],
       ['Placer ⇤ · ⇔ · ⇥ (carte d’un volume)', 'Côté face avant / centré / côté face arrière (volume collé sur un pignon) ou côté pignon G / centré / côté pignon D (volume devant ou derrière). Le placement suit la maison si elle change de taille ; taper une distance à la main le libère pour ajuster au mètre près.'],
@@ -8007,12 +8008,33 @@
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+    return { boxes: B, fin, menus: pg3dMenus, Hs: Math.max(0, k(M.Hs)), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', geo: pg3dGeo(), geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+  }
+  // ---- Vue 3D sur le VRAI terrain : repère des volumes -> Lambert 93 (m). Le dessin du cadastre est en L93 décalé
+  // (X = ox + (x - dx) / 1000) ; le repère de la maison (G0.vol.frame) vient du plan masse posé sur ce cadastre.
+  let pgL93Busy = false;
+  function pg3dGeo() {
+    const fr = pgData().vol && pgData().vol.frame, c = scene.cadastre, t = c && c.l93; if (!fr || !t) return null;
+    const z = scene.entities.find(e => e.cadZone);   // le plan masse doit être DANS la zone cadastre (sinon le repère ne vaut rien)
+    if (z) { const b = R._bbox(z); if (fr.o[0] < b[0] - 1 || fr.o[0] > b[2] + 1 || fr.o[1] < b[1] - 1 || fr.o[1] > b[3] + 1) return null; }
+    return { x0: t.ox + (fr.o[0] - t.dx) / 1000, y0: t.oy + (fr.o[1] - t.dy) / 1000, ex: fr.ex, ey: fr.ey };
+  }
+  async function pgL93Ensure() {   // fichiers d'avant v1.1.153 : calage retrouvé avec la parcelle du projet (centre L93 ↔ centre dessiné)
+    const c = scene.cadastre; if (!c || c.l93 || pgL93Busy || !(c.idus || []).length) return;
+    const lay = scene.layers.find(l => l.name === 'CADASTRE PROJET - parcelle'); if (!lay) return;
+    let a = 1e18, b = 1e18, cc = -1e18, d = -1e18; scene.entities.forEach(e => { if (e.layer !== lay.id || !e.points) return; e.points.forEach(q => { if (q.x < a) a = q.x; if (q.x > cc) cc = q.x; if (q.y < b) b = q.y; if (q.y > d) d = q.y; }); });
+    if (a > cc) return; pgL93Busy = true;
+    try {
+      const f = encodeURIComponent('idu IN (' + c.idus.map(i => "'" + String(i).replace(/[^0-9A-Z]/gi, '') + "'").join(',') + ')');
+      const r = await cadJson('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle&OUTPUTFORMAT=application/json&SRSNAME=EPSG:2154&CQL_FILTER=' + f);
+      let x0 = 1e12, y0 = 1e12, x1 = -1e12, y1 = -1e12; (r.features || []).forEach(g => cadRings(g.geometry).forEach(rg => rg.forEach(q => { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; })));
+      if (x0 < x1) { c.l93 = { ox: (x0 + x1) / 2, oy: (y0 + y1) / 2, dx: (a + cc) / 2, dy: (b + d) / 2 }; dirtySinceSave = true; pg3dPush(); }
+    } catch (e) { } finally { pgL93Busy = false; }
   }
   function pg3dPush() { if (pg3dOpen) { try { pg3dSend({ t: 'state', data: pg3dScene() }); } catch (e) { } } }
   function pg3dOnMsg(m) {
     if (!m || m.from !== 'v3d') return; if (m.mid) { if (pg3dSeen[m.mid]) return; pg3dSeen[m.mid] = 1; }
-    if (m.t === 'hello') { pg3dOpen = true; const send = () => pg3dSend({ t: 'state', data: pg3dScene() }); if (pg3dMenus.length || !pgData().vues) send(); else pgGenerate(false).then(send, send); }
+    if (m.t === 'hello') { pg3dOpen = true; pgL93Ensure(); const send = () => pg3dSend({ t: 'state', data: pg3dScene() }); if (pg3dMenus.length || !pgData().vues) send(); else pgGenerate(false).then(send, send); }
     else if (m.t === 'hl') { pgRowHL(m.v, m.i); if (m.v != null) echo('🧊 Vue 3D : ' + (m.lbl || 'menuiserie') + ' (' + (PG_VNAME[m.v] || m.v) + ') entourée sur le plan.'); }
     else if (m.t === 'teinte' && /^#[0-9a-f]{6}$/i.test(m.hex || '')) { pgData().maison.teinte = m.hex.toLowerCase(); dirtySinceSave = true; const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); }
     else if (m.t === 'bye') pg3dOpen = false;
@@ -8155,7 +8177,7 @@
       const lays = [{ name: L.par, color: '#4a4f5c' }, { name: L.bat, color: '#3a3a3a' }, { name: L.fill, color: '#ffcc33' }, { name: L.num, color: '#4a4f5c' },
         { name: L.mine, color: '#e5484d' }, { name: L.pbat, color: '#111111' }, { name: L.pfill, color: '#ffcc33' }, { name: L.pnum, color: '#e5484d' }];
       const used = lays.filter(l => ents.some(e => e.layer === l.name));   // pas de calque vide
-      placeInCadZone(ents, used, geo.label || q);
+      const sh = placeInCadZone(ents, used, geo.label || q);
       // Rangement : un groupe de calques « CADASTRE »
       // Deux groupes : « CADASTRE PROJET » (la parcelle visée + sa maison) et « CADASTRE ALENTOURS » (à masquer d'un clic).
       try {
@@ -8164,7 +8186,8 @@
         scene.layers.forEach(l => { if (/^CADASTRE PROJET - /.test(l.name)) l.group = gp.id; else if (/^CADASTRE - /.test(l.name)) l.group = ga.id; });   // (zone de travail incluse)
         refreshLayers();
       } catch (e) { }
-      scene.cadastre = { at: Date.now(), insee, idus, adresse: geo.label || q };
+      scene.cadastre = { at: Date.now(), insee, idus, adresse: geo.label || q, l93: { ox, oy, dx: sh.dx, dy: sh.dy } };   // dessin (mm) -> Lambert 93 (m) : X = ox + (x - dx) / 1000
+      try { pg3dPush(); } catch (e) { }
       try { if (scene.plansGen && !scene.plansGen.pm && pmInit(false)) { const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() }); } } catch (e) { }
       const nProj = (bat.features || []).filter(onProject).length;
       echo(tout ? '🗺 Cadastre chargé à l’échelle réelle : ' + (par.features || []).length + ' parcelles, ' + (bat.features || []).length + ' bâtiments.' + (idus.length ? ' Projet ' + idus.map(i => i.slice(-6)).join(', ') + ' (' + nProj + ' bâtiment(s)) sur les calques « CADASTRE PROJET » ; le reste dans le groupe « CADASTRE ALENTOURS » (masquable d’un clic sur son œil).' : ' Parcelle du projet non trouvée : tout est dans « CADASTRE ALENTOURS ».')
@@ -8210,6 +8233,7 @@
     t.cadZoneTitle = true; scene.entities.push(t);
     markSceneDirty(); renderLayerSelect(); refreshLayers(); setActivePage('model');
     view.pxPerMm = Math.min(view.canvasW / (W * 1.1), view.canvasH / (H * 1.1)); view.panXmm = (fx0 + fx1) / 2 - view.canvasW / 2 / view.pxPerMm; view.panYmm = (fy0 + fy1) / 2 - view.canvasH / 2 / view.pxPerMm; paint();
+    return { dx, dy };   // décalage appliqué (mm) : sert à retrouver les coordonnées Lambert 93 (Vue 3D sur le vrai terrain)
   }
   function cadastreCmd(tout) {
     if (lastDossierDrp) return loadCadastre(lastDossierDrp, false, tout);

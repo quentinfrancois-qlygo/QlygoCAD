@@ -82,7 +82,7 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshL
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 let root = new THREE.Group(); scene.add(root);
 
-function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); if (typeof G3D !== 'undefined' && G3D.tiles) G3D.tiles.setResolutionFromRenderer(camera, renderer); dirty = true; }
+function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); if (typeof G3D !== 'undefined' && G3D.tiles) g3dRes(G3D.tiles); dirty = true; }
 window.addEventListener('resize', resize);
 
 // textures dessinées (pas de fichier externe)
@@ -531,7 +531,7 @@ let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true
 // plafond commun (30/jour < 1 000 gratuits/mois) ; refus / erreur -> on reste sur la vue IGN. Une fois chargée,
 // la vue Google sert jusqu'à la fermeture de la fenêtre (masquer / réafficher ne recompte pas).
 const G3D = { want: (() => { try { return localStorage.getItem('qlygocad.g3d') !== '0'; } catch (e) { return true; } })(), asked: false, tiles: null, on: false, st: '', err: '', dy: 0, n: null, plafond: null, mat: null, calN: 0, calT: 0, calTimer: 0, test: null,
-  U: { hide: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, hideN: { value: 0 }, hideY: { value: 0.3 }, gnd: { value: new THREE.Vector3(0, 0, 0) } } };
+  U: { hide: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, hideN: { value: 0 }, hideY: { value: 0.3 }, keep: { value: 0 }, gnd: { value: new THREE.Vector3(0, 0, 0) } } };
 function l93ToWgs(E, N) {   // Lambert 93 -> latitude / longitude (rad), ellipsoïde GRS80 (= WGS84 au cm près)
   const n = 0.7256077650532670, C = 11754255.4261, Xs = 700000, Ys = 12655612.0499, e = 0.0818191910428158, lon0 = 3 * Math.PI / 180;
   const dx = E - Xs, dy = N - Ys, R = Math.hypot(dx, dy), lon = lon0 + Math.atan2(dx, -dy) / n, L = -Math.log(R / C) / n;
@@ -558,11 +558,29 @@ function g3dPlace() {   // altitude : sol IGN (NGF) + ~48 m de géoïde, puis re
   if (!G3D.calN) G3D.dy = (TER.h0 != null && TER.h0 !== 0 ? TER.h0 : 30) + 48;   // tant que le maillage Google n'a pas servi au calage
   T.group.matrixAutoUpdate = false; T.group.matrix.copy(new THREE.Matrix4().makeTranslation(0, -G3D.dy, 0).multiply(G3D.m0)); T.group.matrixWorldNeedsUpdate = true; T.group.updateMatrixWorld(true); dirty = true;
 }
-// maison existante MASQUÉE : tout ce qui dépasse du sol dans l'emprise des volumes (+ marge) n'est pas dessiné
+// maison existante MASQUÉE : emprise des volumes des plans + emprise RÉELLE du bâtiment (BD TOPO) qui les contient, + marge.
+// Dans cette emprise, Google n'est pas dessiné du tout et c'est le sol IGN (relief LiDAR + photo aérienne) qui le remplace.
 function g3dHide() {
-  const B = (data && data.boxes) || [], m = 1.0 + ((+data.ite || 140) / 1000), V = G3D.U.hide.value; G3D.U.hideN.value = Math.min(8, B.length);
-  B.slice(0, 8).forEach((b, i) => V[i].set(b.x / 1000 - m, -(b.y + b.d) / 1000 - m, (b.x + b.w) / 1000 + m, -b.y / 1000 + m));
-  G3D.U.hideY.value = G3D.gndOk ? 0.08 : (ssZ() < -50 && SIDES.some(ssOpen) ? ssZ() / 1000 : 0) + 0.3;   // au-dessus du sol réel (plan ajusté) + 15 cm
+  const B = (data && data.boxes) || [], g = data && data.geo, m = 0.6 + ((+data.ite || 140) / 1000), R = B.map(b => [b.x / 1000 - m, -(b.y + b.d) / 1000 - m, (b.x + b.w) / 1000 + m, -b.y / 1000 + m]);
+  if (g && TER.nb) TER.nb.forEach(nb => {
+    const loc = nb.ring.map(q => toLoc(g, q[0], q[1])), ins = (px, py) => { let o = false; for (let i = 0, j = loc.length - 1; i < loc.length; j = i++) { const a = loc[i], c = loc[j]; if ((a[1] > py) !== (c[1] > py) && px < (c[0] - a[0]) * (py - a[1]) / (c[1] - a[1]) + a[0]) o = !o; } return o; };
+    if (!B.some(b => ins((b.x + b.w / 2) / 1000, (b.y + b.d / 2) / 1000))) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; loc.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    if (x1 - x0 < 60 && y1 - y0 < 60) R.push([x0 - 0.6, -y1 - 0.6, x1 + 0.6, -y0 + 0.6]);
+  });
+  const V = G3D.U.hide.value; G3D.U.hideN.value = Math.min(8, R.length); R.slice(0, 8).forEach((r, i) => V[i].set(r[0], r[1], r[2], r[3]));
+  G3D.fill = !!(TER.hAt && TER.grp && TER.grp.children.some(o => o.userData.ground));
+  G3D.U.hideY.value = G3D.fill ? -1000 : G3D.gndOk ? 0.08 : (ssZ() < -50 && SIDES.some(ssOpen) ? ssZ() / 1000 : 0) + 0.3;   // avec le sol IGN en remplacement : tout est masqué
+}
+// sol IGN : en mode Google, dessiné SEULEMENT dans l'emprise masquée (il bouche le trou laissé par la maison existante)
+function g3dKeep(mat) {
+  if (!mat || mat.userData.g3dK) return; mat.userData.g3dK = true;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uHide = G3D.U.hide; sh.uniforms.uHideN = G3D.U.hideN; sh.uniforms.uKeep = G3D.U.keep;
+    sh.vertexShader = 'varying vec3 vG3dW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vG3dW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vG3dW;\nuniform vec4 uHide[8];\nuniform int uHideN;\nuniform int uKeep;\n' + sh.fragmentShader.replace(/void main\(\) \{/, 'void main() {\n  if (uKeep == 1) { bool k = false; for (int i = 0; i < 8; i++) { if (i >= uHideN) break; vec4 b = uHide[i]; if (vG3dW.x > b.x && vG3dW.x < b.z && vG3dW.z > b.y && vG3dW.z < b.w) k = true; } if (!k) discard; }');
+  };
+  mat.customProgramCacheKey = () => 'g3dKeep'; mat.needsUpdate = true;
 }
 function g3dPatch(mat) {
   if (!mat || mat.userData.g3d) return; mat.userData.g3d = true;
@@ -597,13 +615,16 @@ function g3dCalib() {
 function g3dVis() {   // Google affiché : sol IGN, voisins, arbres et sol plat masqués (la photo 3D les remplace)
   const on = !!(G3D.tiles && G3D.on && data && data.geo);
   if (G3D.tiles) G3D.tiles.group.visible = on;
-  if (on) { ground.visible = false; if (TER.grp) TER.grp.visible = false; if (flatPit) flatPit.visible = false; scene.fog.near = 400; scene.fog.far = 2500; camera.far = 4000; }
-  else { if (TER.grp) TER.grp.visible = true; if (flatPit) flatPit.visible = true; camera.far = 1000; }
+  if (TER.grp) { TER.grp.visible = !on || !!G3D.fill; TER.grp.children.forEach(o => { o.visible = o.userData.ground ? true : on ? false : (o.userData.nb ? TER.nbOn : true); if (o.userData.ground) [].concat(o.material).forEach(g3dKeep); }); }
+  G3D.U.keep.value = on ? 1 : 0;
+  if (on) { ground.visible = false; if (flatPit) flatPit.visible = false; scene.fog.near = 400; scene.fog.far = 2500; camera.far = 4000; }
+  else { if (flatPit) flatPit.visible = true; camera.far = 1000; }
   camera.updateProjectionMatrix();
   const bt = $('bG3d'); if (bt) { bt.disabled = !(data && data.geo); bt.classList.toggle('on', on || (!!G3D.want && !G3D.tiles && !G3D.err && G3D.asked)); }
   const at = $('gAttr'); if (at) at.style.display = on ? 'block' : 'none';
   dirty = true;
 }
+function g3dRes(T) { const v = renderer.getDrawingBufferSize(new THREE.Vector2()); T.setResolution(camera, v.x, v.y); }   // en pixels RÉELS de l'écran (écrans haute densité)
 function g3dSt(txt) { G3D.st = txt || ''; setTerSt(); }
 async function g3dStart(key, opt) {
   opt = opt || {}; if (G3D.tiles) return;
@@ -613,10 +634,12 @@ async function g3dStart(key, opt) {
   if (!opt.url) T.registerPlugin(new L.GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: false, useRecommendedSettings: true }));   // jamais de renouvellement automatique : 1 seule session par fenêtre
   const draco = new L.DRACOLoader(); draco.setDecoderPath('./vendor/draco/');
   T.registerPlugin(new L.GLTFExtensionsPlugin({ dracoLoader: draco }));
-  T.registerPlugin(new L.TileCompressionPlugin()); T.registerPlugin(new L.UnloadTilesPlugin());
-  T.errorTarget = 12;   // plus fin que le réglage Google par défaut (20) autour de la maison
-  T.setCamera(camera); T.setResolutionFromRenderer(camera, renderer);
-  T.addEventListener('load-model', ({ scene: s }) => { s.traverse(o => { if (o.material) [].concat(o.material).forEach(g3dPatch); }); dirty = true; clearTimeout(G3D.calTimer); if (performance.now() - G3D.calT < 25000) G3D.calTimer = setTimeout(() => { g3dCalib(); dirty = true; }, 700); });
+  T.registerPlugin(new L.UnloadTilesPlugin());   // PAS de TileCompressionPlugin : il coupe les mipmaps (textures floues / scintillantes) et arrondit les sommets
+  T.errorTarget = 8;   // bien plus fin que le réglage Google (20) : détail maximal autour de la maison
+  T.lruCache.minSize = 3000; T.lruCache.maxSize = 6000;
+  T.setCamera(camera); g3dRes(T);
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  T.addEventListener('load-model', ({ scene: s }) => { s.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { g3dPatch(mt); if (mt.map) { mt.map.anisotropy = aniso; mt.map.needsUpdate = true; } }); }); dirty = true; clearTimeout(G3D.calTimer); if (performance.now() - G3D.calT < 25000) G3D.calTimer = setTimeout(() => { g3dCalib(); dirty = true; }, 700); });
   T.addEventListener('tile-visibility-change', () => { dirty = true; clearTimeout(G3D.attrT); G3D.attrT = setTimeout(g3dAttr, 300); });
   T.addEventListener('load-error', ev => { const u = String(ev && ev.url || ''); if (/root\.json|tileset/.test(u) || !G3D.calN) { G3D.err = 'Google a refusé la connexion (clé, API Map Tiles non activée ou limite Google) — vue IGN'; G3D.on = false; g3dSt(); g3dVis(); } });
   G3D.tiles = T; G3D.on = true; G3D.err = ''; G3D.calT = performance.now(); scene.add(T.group);

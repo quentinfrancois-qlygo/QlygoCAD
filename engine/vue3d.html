@@ -20,6 +20,8 @@
   #info b { color: var(--text); }
   .tnt { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; cursor: pointer; color: var(--muted); }
   .mini { padding: 2px 6px !important; min-width: 0; }
+  .tntB { background: none; border: 0; color: var(--muted); font: inherit; }
+  .tntB i { display: inline-block; width: 26px; height: 22px; border-radius: 4px; border: 1px solid #2A3348; }
   .tnt input { width: 30px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
   #wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 15px; padding: 20px; }
   #wait b { color: var(--primary); }
@@ -62,7 +64,7 @@
   <div class="grp"><span class="ttl">🧊 Vue 3D<small id="nom"></small></span></div>
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
-  <div class="grp"><label class="tnt" title="Teinte de l'enduit après travaux (celle du dossier QLYGO si elle est renseignée) — la changer ici l'enregistre dans le plan"><input type="color" id="teinte" value="#efe5cf"><span id="tNom">teinte</span></label><label class="tnt" title="Couleur de la TOITURE (avant = après travaux). Par défaut : celle du toit actuel lue sur la photo aérienne IGN. La changer ici l'enregistre dans le plan ; ↺ = revenir à la photo aérienne"><input type="color" id="toitC" list="toitL" value="#c45a3c"><span id="toitN">toiture</span></label><button id="toitR" class="mini" title="Toiture : revenir à la couleur de la photo aérienne">↺</button><label class="tnt" title="Couleur des MENUISERIES après travaux (coloris de la page Renseignements du dossier QLYGO si les menuiseries sont changées). La changer ici l'enregistre dans le plan"><input type="color" id="menuC" list="menuL" value="#f5f5f3"><span id="menuN">menuiseries</span></label></div>
+  <div class="grp"><button class="tnt tntB" id="bTeinte" title="Teinte de l'enduit après travaux : celle de la page Renseignements du dossier. Clic = nuancier (STO, Parex, PRB…) pour ESSAYER d'autres teintes sur la maquette"><i id="tSw"></i><span id="tNom">teinte</span></button><button id="tRet" class="mini" style="display:none" title="Revenir à la teinte des plans (celle du dossier)">↺</button><button id="tKeep" class="mini" style="display:none" title="Garder cette teinte dans les plans (à la place de celle du dossier)">📌</button><label class="tnt" title="Couleur de la TOITURE (avant = après travaux). Par défaut : celle du toit actuel lue sur la photo aérienne IGN. La changer ici l'enregistre dans le plan ; ↺ = revenir à la photo aérienne"><input type="color" id="toitC" list="toitL" value="#c45a3c"><span id="toitN">toiture</span></label><button id="toitR" class="mini" title="Toiture : revenir à la couleur de la photo aérienne">↺</button><label class="tnt" title="Couleur des MENUISERIES après travaux (coloris de la page Renseignements du dossier QLYGO si les menuiseries sont changées). La changer ici l'enregistre dans le plan"><input type="color" id="menuC" list="menuL" value="#f5f5f3"><span id="menuN">menuiseries</span></label></div>
   <datalist id="toitL"><option value="#c45a3c"><option value="#9a5a3e"><option value="#7d4a33"><option value="#5d5f63"><option value="#4a5058"><option value="#2e3034"><option value="#b08a63"></datalist>
   <datalist id="menuL"><option value="#f5f5f3"><option value="#efe9dc"><option value="#383e42"><option value="#7b7f83"><option value="#1c1c1e"><option value="#9c6a2f"><option value="#5a3a22"></datalist>
   <div class="grp"><button id="bTer" class="on" title="Maquette 3D de la PARCELLE : maison posée à son emplacement exact sur le vrai relief du terrain (IGN LiDAR HD, 50 cm), courbes de niveau, clôtures sur les limites, distances aux limites séparatives et voirie du ① Plan masse — clic = revenir au sol plat">⛰ Terrain réel</button><button id="bNb" title="Alentours : terrain sur 200 m avec la photo aérienne IGN, bâtiments voisins à leur vraie hauteur (BD TOPO) et arbres (LiDAR) — les bâtiments qui cachent la maison deviennent transparents">🏘 Alentours</button><button id="bG3d" style="display:none">🛰 Google 3D</button><button id="bSv" style="display:none">🚶 Street View</button><button id="bClo" title="Clôtures sur les limites séparatives : grillage, mur / palissade plein, bande de couleur au sol ou rien — couleur et hauteur au choix (enregistré dans le plan)">🧱 Clôtures ▾</button><span id="tSt" class="tst"></span></div>
@@ -97,6 +99,7 @@
 <button data-cal="RL" title="Tourner la photo vers la gauche (Ctrl + ⬅)">⟲</button><button data-cal="RR" title="Tourner la photo vers la droite (Ctrl + ➡)">⟳</button>
 <button id="svPickB" title="Le plus précis : cliquer 2 ou 3 coins de la vraie maison sur la photo, le calage se calcule tout seul">📌 Caler en cliquant</button><button data-cal="0" title="Annuler le calage">↺ 0</button><span id="svCalSt"></span><small>Alt + clic = pas ×5</small></div>
 <div id="svPick"><span id="svPickT"></span><button id="svPickSkip" title="Ce coin est caché (haie, arbre, voiture…) : passer au suivant">⏭ caché</button><button id="svPickOk">✓ Terminer</button><button id="svPickNo" title="Annuler ce calage en cliquant (revenir au calage d’avant)">✕</button></div>
+<script src="teintes-ui.js"></script>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
 
@@ -111,6 +114,7 @@ let data = null, got = false;
 function onMsg(m) {
   if (!m || m.from !== 'main') return; if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
   if (m.t === 'close') { window.close(); return; }   // QlygoCAD se ferme : la Vue 3D (fenêtre liée) aussi
+  if (m.t === 'apiR') { if (apiPend[m.rid]) { apiPend[m.rid](m.json); delete apiPend[m.rid]; } return; }
   if (m.t === 'g3dKey') { if (m.kind === 'sv') svOnKey(m); else g3dOnKey(m); return; }
   if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
 }
@@ -762,6 +766,7 @@ let centerP = null, radiusP = 0, camUser = false;
 // COTES PAR TYPE (menu « Cotes ▾ ») : retenu sur ce poste
 const DT_KEYS = ['dim', 'egout', 'faitage', 'debord', 'lim', 'enlim', 'ngf', 'faces'], DT = {};
 (() => { let o = null; try { o = JSON.parse(localStorage.getItem('qlygocad.3dCotes') || 'null'); } catch (e) { } DT_KEYS.forEach(k => { DT[k] = !o || o[k] !== false; }); })();
+let teinteSelNom = '', teinteSelFour = '';
 let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
 // ---------------------------------------------------------------- VUE GOOGLE 3D (Photorealistic 3D Tiles)
 // La vraie rue en 3D photo (Google), la maison des plans posée À LA PLACE de la maison existante (masquée).
@@ -1125,7 +1130,7 @@ function build() {
     const mc = mode === 'apres' && data.menuCol ? data.menuCol : MENU_DEF; MAT.cadre.color.set(mc); $('menuC').value = data.menuCol || MENU_DEF;
     $('menuN').textContent = data.menuCol ? 'menuiseries' + (data.menuColNom ? ' ' + data.menuColNom : '') + (mode === 'apres' ? '' : ' (après)') : 'menuiseries';
   }
-  const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('teinte').value = tc; $('tNom').textContent = teinteSel ? 'teinte essayée' : data.teinteNom ? data.teinteNom : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
+  const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('tSw').style.background = tc; $('tRet').style.display = $('tKeep').style.display = teinteSel ? '' : 'none'; $('tNom').textContent = teinteSel ? 'essai : ' + (teinteSelNom || tc) : data.teinteNom ? data.teinteNom + (data.teinteSrc === 'plan' ? ' (plans)' : '') : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
   const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? (data.d3 != null ? Math.max(1, +data.d3) : 10) : 0;
   B.forEach((b, bi) => {
@@ -1268,8 +1273,17 @@ function click(e) { setSel(pickAt(e), true); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); build(); });
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camTo(b.dataset.cam));
 $('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on', showLbl); build(); };
-$('teinte').oninput = e => { teinteSel = e.target.value; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); } build(); };
-$('teinte').onchange = e => { send({ t: 'teinte', hex: e.target.value }); };
+// TEINTE : nuancier QLYGO (même que la page Renseignements). Le dossier reste la référence : un choix ici est un ESSAI (↺ = revenir, 📌 = le garder dans les plans) ;
+// si le dossier n'a pas de teinte, le choix est enregistré directement dans les plans.
+const apiPend = {};
+const api3d = path => new Promise(res => { const rid = 'a' + Math.random().toString(36).slice(2); apiPend[rid] = res; send({ t: 'api', rid, path }); setTimeout(() => { if (apiPend[rid]) { delete apiPend[rid]; res(null); } }, 8000); });
+$('bTeinte').onclick = () => { if (!window.QCAD_TEINTES || !data) return; window.QCAD_TEINTES.open({ value: teinteSelNom || data.teinteNom || '', four: teinteSelFour || (data.dosTeinte && data.dosTeinte.four) || 'STO', hex: teinteSel || data.teinte, api: api3d, titre: 'Teinte de l’enduit (Vue 3D)',
+  onPick: t => { if (!t.hex) return; if (mode !== 'apres') { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === 'apres')); }
+    if (!(data.dosTeinte && data.dosTeinte.code)) { teinteSel = ''; data.teinte = t.hex; data.teinteNom = t.code; data.teinteSrc = 'plan'; send({ t: 'teinte', hex: t.hex, code: t.code, four: t.four }); }
+    else { teinteSel = t.hex.toLowerCase(); teinteSelNom = t.code; teinteSelFour = t.four; }
+    build(); } }); };
+$('tRet').onclick = () => { teinteSel = ''; teinteSelNom = ''; build(); };
+$('tKeep').onclick = () => { if (!teinteSel) return; send({ t: 'teinte', hex: teinteSel, code: teinteSelNom, four: teinteSelFour }); data.teinte = teinteSel; data.teinteNom = teinteSelNom; data.teinteSrc = 'plan'; teinteSel = ''; teinteSelNom = ''; build(); };
 $('toitC').oninput = e => { if (data) { data.toitCol = e.target.value; data.toitColNom = ''; build(); } };
 $('toitC').onchange = e => { send({ t: 'coul', k: 'toit', hex: e.target.value }); };
 $('toitR').onclick = () => { if (data) { data.toitCol = ''; TER.roofK = ''; build(); } send({ t: 'coul', k: 'toit', hex: '' }); };

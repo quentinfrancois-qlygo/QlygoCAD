@@ -8,6 +8,7 @@
 <body class="pg-standalone">
 <div id="pgRoot" class="pg-full"></div>
 <script src="plans-ui.js"></script>
+<script src="teintes-ui.js"></script>
 <script>
 /* Fenêtre SÉPARÉE de la création de plans : elle ne dessine rien elle-même ; elle envoie le
    formulaire à l'éditeur QlygoCAD (même application) par un canal interne, qui dessine en direct
@@ -23,6 +24,7 @@
     if (m.t === 'state') { data = m.data; notes = m.notes || {}; got = true; QCAD_PLANS_UI.render(host, bridge); }
     else if (m.t === 'notes') { notes = m.notes || {}; QCAD_PLANS_UI.refreshNotes(host, bridge); }
     else if (m.t === 'previewImg' && pend[m.rid]) { pend[m.rid](m); delete pend[m.rid]; }
+    else if (m.t === 'apiR' && pend[m.rid]) { pend[m.rid](m.json); delete pend[m.rid]; }
     else if (m.t === 'shotImg' && pend[m.rid]) { pend[m.rid](m.shot); delete pend[m.rid]; }
     else if (m.t === 'hot') QCAD_PLANS_UI.hot && QCAD_PLANS_UI.hot(host, m.v, m.i);
     else if (m.t === 'close') window.close();
@@ -50,6 +52,8 @@
     open3d: () => send({ t: 'open3d' }),
     hl: (v, i) => send({ t: 'hl', v, i }),
     notes: tab => notes[tab] || [],
+    api: path => new Promise(res => { const rid = 'a' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'api', rid, path }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 8000); }),
+    teinteDossier: () => send({ t: 'teinteDossier' }),
     preview: m => new Promise(res => { const rid = 'p' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'preview', rid, m }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 2000); }),
     close: () => { send({ t: 'bye' }); window.close(); }
   };

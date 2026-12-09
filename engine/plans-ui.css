@@ -284,3 +284,41 @@ body.pg-standalone .pg-head{cursor:default}
 .pm-mv{flex-wrap:wrap;gap:5px}
 .pm-mv button[data-mv]{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:3px 6px}
 .pm-mv button[data-mv]:hover{border-color:#EDA020}
+/* 🚦 Validation des plans : bouton à part dans la barre des étapes + 2 colonnes (vert = bon, rouge = bloquant) */
+.pg-steps .pg-valid{flex:0 0 auto;min-width:190px;margin-left:10px;font-weight:700;border-width:2px}
+.pg-steps .pg-valid.ok{border-color:#38a169;color:#9ae6b4;background:rgba(56,161,105,.16)}
+.pg-steps .pg-valid.bloc{border-color:#e53e3e;color:#feb2b2;background:rgba(229,62,62,.16)}
+.pg-steps .pg-valid.on.ok{background:#38a169;color:#fff}
+.pg-steps .pg-valid.on.bloc{background:#e53e3e;color:#fff}
+.pg-steps .pg-valid b{margin-left:4px}
+.pg-v2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.pg-vg,.pg-vr{border-radius:12px;padding:12px 14px;min-height:120px}
+.pg-vg{background:rgba(56,161,105,.13);border:2px solid rgba(56,161,105,.7)}
+.pg-vr{background:rgba(229,62,62,.12);border:2px solid rgba(229,62,62,.75)}
+.pg-vr.vide{background:rgba(229,62,62,.05);border-color:rgba(229,62,62,.3)}
+.pg-vg h4,.pg-vr h4{margin:0 0 8px;font-size:14px}
+.pg-vg h4{color:#9ae6b4}.pg-vr h4{color:#feb2b2}
+.pg-vg h4 b,.pg-vr h4 b{display:inline-block;min-width:22px;text-align:center;border-radius:10px;padding:0 7px;margin-left:6px;font-size:12px;color:#fff}
+.pg-vg h4 b{background:#38a169}.pg-vr h4 b{background:#e53e3e}
+.pg-vr h5{margin:12px 0 6px;font-size:12px;color:#f6c066;font-weight:600}
+.pg-v2 ul{list-style:none;margin:0;padding:0}
+.pg-v2 li{padding:6px 10px;margin:3px 0;border-radius:8px;cursor:pointer;background:rgba(13,17,23,.45);display:flex;align-items:center;gap:8px}
+.pg-v2 li:hover{background:rgba(13,17,23,.8)}
+.pg-v2 li .pg-pret-go{margin-left:auto;float:none}
+.pg-v2 li.ok{color:#d7f5e1}.pg-v2 li.bloc{color:#ffe1e1}.pg-v2 li.warn{color:#fbe3b4;border-left:3px solid #f5b041}
+.pg-vst{flex:0 0 auto;color:#8892B0;font-size:13px}
+.pg-vnone{color:#9ae6b4;padding:8px 2px}
+.pg-vbt{flex:0 0 auto;background:#EDA020;color:#1a1205;border:0;border-radius:6px;padding:3px 9px;font-weight:700;cursor:pointer}
+@media (max-width:900px){.pg-v2{grid-template-columns:1fr}}
+/* 🎨 teinte de l'enduit (④) */
+.pg-tnt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pg-tnt>i{width:46px;height:46px;border-radius:8px;border:1px solid var(--border,#2A3348);flex:0 0 auto;background-image:linear-gradient(45deg,transparent 46%,#e53e3e 48%,#e53e3e 52%,transparent 54%)}
+.pg-tnt>i[style*="#"]{background-image:none}
+.pg-tnt>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px}
+.pg-tnt>div b{font-size:15px}.pg-tnt>div .pg-mut{padding-left:0}
+.pg-tnt .pg-add{width:auto}
+.pg-sbl{margin-top:6px}
+.pg-guide.pg-gap{height:2px;background:#EDA020;border-left:2px solid #EDA020;border-right:2px solid #EDA020;box-sizing:border-box}
+.pg-guide.pg-gap::before,.pg-guide.pg-gap::after{content:'';position:absolute;top:-5px;width:2px;height:12px;background:#EDA020}
+.pg-guide.pg-gap::before{left:-2px}.pg-guide.pg-gap::after{right:-2px}
+.pg-guide.pg-gap span{position:absolute;left:50%;top:5px;transform:translateX(-50%);background:#EDA020;color:#1a1205;font:700 11px system-ui,sans-serif;padding:1px 5px;border-radius:4px;white-space:nowrap}

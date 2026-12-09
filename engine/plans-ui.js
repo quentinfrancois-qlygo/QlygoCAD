@@ -79,6 +79,51 @@
     }
     pm.edges[i].cote = v; return true;
   }
+  // POSITION DE LA MAISON SUR LA PARCELLE : le cadastre n'est pas juste au cm près (5 cm entre un mur et la limite alors que tout est
+  // collé). Déplacement / rotation de TOUTE la maison (forme gardée), la parcelle ne bouge pas. pm.adj = { a (rad), t: [x, y] mm } =
+  // déplacement cumulé depuis le cadastre (p' = R(a)·p + t), pour revenir en arrière. Le repère des volumes (Vue 3D) suit.
+  function pmCentroid(P) { let x = 0, y = 0; P.forEach(q => { x += q[0]; y += q[1]; }); return [x / P.length, y / P.length]; }
+  function pmMove(pm, G0, ang, dx, dy, piv) {
+    const c = piv || pmCentroid(pm.poly), co = Math.cos(ang), si = Math.sin(ang), R = (x, y) => [co * x - si * y, si * x + co * y];
+    const tx = c[0] - (co * c[0] - si * c[1]) + dx, ty = c[1] - (si * c[0] + co * c[1]) + dy, T = q => { const r = R(q[0], q[1]); return [r[0] + tx, r[1] + ty]; };
+    const rnd = v => Math.round(v * 10) / 10;
+    pm.poly.forEach(q => { const r = T(q); q[0] = rnd(r[0]); q[1] = rnd(r[1]); });
+    const V = G0 && G0.vol; if (V && V.frame) { const o = T(V.frame.o); V.frame.o = [Math.round(o[0]), Math.round(o[1])]; V.frame.ex = R(V.frame.ex[0], V.frame.ex[1]); V.frame.ey = R(V.frame.ey[0], V.frame.ey[1]); }
+    if (V && V.polyW) V.polyW.forEach(pl => pl.forEach(q => { const r = T(q); q[0] = Math.round(r[0]); q[1] = Math.round(r[1]); }));
+    const A = pm.adj || { a: 0, t: [0, 0] }, t2 = R(A.t[0], A.t[1]); pm.adj = { a: A.a + ang, t: [t2[0] + tx, t2[1] + ty] };
+    if (Math.abs(pm.adj.a) < 1e-9 && Math.hypot(pm.adj.t[0], pm.adj.t[1]) < 0.5) delete pm.adj;
+  }
+  function pmMoveReset(pm, G0) { const A = pm.adj; if (!A) return false; const co = Math.cos(-A.a), si = Math.sin(-A.a), it = [-(co * A.t[0] - si * A.t[1]), -(si * A.t[0] + co * A.t[1])];
+    pmMove(pm, G0, -A.a, it[0], it[1], [0, 0]); delete pm.adj; return true; }
+  // 🧲 COLLER AUX LIMITES : chaque mur presque parallèle (± 6°) à une limite de la parcelle et à moins de 30 cm d'elle est posé DESSUS ;
+  // la maison entière est déplacée / tournée d'un seul bloc (moindres carrés sur les bouts des murs concernés).
+  function pmSnapPairs(pm, maxD) {
+    const P = pm.poly, M = ((pm.ctx || {}).mine || []).filter(pl => pl.length > 2), out = []; maxD = maxD || 300;
+    P.forEach((a, i) => { const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 800) return; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      let best = null; M.forEach(pl => pl.forEach((c, j) => { const d = pl[(j + 1) % pl.length], l2 = Math.hypot(d[0] - c[0], d[1] - c[1]); if (l2 < 300) return; const v = [(d[0] - c[0]) / l2, (d[1] - c[1]) / l2];
+        if (Math.abs(u[0] * v[1] - u[1] * v[0]) > Math.sin(6 * Math.PI / 180)) return; const n = [-v[1], v[0]], dist = Math.abs((m[0] - c[0]) * n[0] + (m[1] - c[1]) * n[1]);
+        const s0 = (a[0] - c[0]) * v[0] + (a[1] - c[1]) * v[1], s1 = (b[0] - c[0]) * v[0] + (b[1] - c[1]) * v[1]; if (Math.max(s0, s1) < 0 || Math.min(s0, s1) > l2) return;   // en face de ce bout de limite
+        if (dist <= maxD && (!best || dist < best.dist)) best = { i, c, n, dist }; }));
+      if (best) out.push(best); });
+    return out;
+  }
+  function pmSnap(pm, G0) {
+    const S = pmSnapPairs(pm); if (!S.length) return null; const c0 = pmCentroid(pm.poly);
+    let a = 0, tx = 0, ty = 0;
+    for (let it = 0; it < 6; it++) {   // Gauss-Newton sur (angle, tx, ty) autour du centre de la maison ; léger rappel pour ne pas glisser le long du mur
+      const A = [[1e-3 * 1e6, 0, 0], [0, 1e-3, 0], [0, 0, 1e-3]], g = [-1e3 * a, -1e-3 * tx, -1e-3 * ty], co = Math.cos(a), si = Math.sin(a);
+      S.forEach(s => { const P = pm.poly, ends = [P[s.i], P[(s.i + 1) % P.length]]; ends.forEach(p => {
+        const x = p[0] - c0[0], y = p[1] - c0[1], px = co * x - si * y + c0[0] + tx, py = si * x + co * y + c0[1] + ty, r = (px - s.c[0]) * s.n[0] + (py - s.c[1]) * s.n[1];
+        const J = [(-si * x - co * y) * s.n[0] + (co * x - si * y) * s.n[1], s.n[0], s.n[1]];
+        for (let k = 0; k < 3; k++) { g[k] -= J[k] * r; for (let l = 0; l < 3; l++) A[k][l] += J[k] * J[l]; } }); });
+      const det = M3 => M3[0][0] * (M3[1][1] * M3[2][2] - M3[1][2] * M3[2][1]) - M3[0][1] * (M3[1][0] * M3[2][2] - M3[1][2] * M3[2][0]) + M3[0][2] * (M3[1][0] * M3[2][1] - M3[1][1] * M3[2][0]), D = det(A); if (Math.abs(D) < 1e-18) break;
+      const sol = [0, 1, 2].map(k => det(A.map((row, r) => row.map((v, l) => l === k ? g[r] : v))) / D); a += sol[0]; tx += sol[1]; ty += sol[2];
+      if (Math.abs(sol[0]) < 1e-9 && Math.hypot(sol[1], sol[2]) < 0.01) break;
+    }
+    if (Math.abs(a) > 6 * Math.PI / 180 || Math.hypot(tx, ty) > 600) return null;   // garde-fou : ce n'est plus un petit recalage
+    pmMove(pm, G0, a, tx, ty, c0);
+    return { n: S.length, walls: S.map(s => s.i), gap: Math.max(...S.map(s => s.dist)), a, d: Math.hypot(tx, ty) };
+  }
   // numéros des traits : T1 = face avant, T2 = face arrière, T3 = pignon gauche, T4 = pignon droit (le plus long de chaque façade),
   // puis les autres traits des façades (décrochés) T5, T6…, puis ceux sans façade
   const PM_RANK = { avant: 0, arriere: 1, 'pignon-g': 2, 'pignon-d': 3 };
@@ -116,6 +161,7 @@
           dm = Math.min(dm, Math.hypot(mx - c[0] - ex * u, my - c[1] - ey * u)); }));
         if (dm < 600) best = { i, p: [mx, my], q: [mx, my], d: 0, edge: true };
       }
+      if (best && !best.edge && best.d < 20) best = { i, p: best.p, q: best.p, d: 0, edge: true };   // à moins de 2 cm = collé (« en limite »)
       if (best) out.push(best);
     });
     const grp = {}; out.forEach(r => { if (r.edge) return; const f = (pm.edges[r.i] || {}).fac || ('#' + r.i); if (!grp[f] || r.d < grp[f].d) grp[f] = r; });
@@ -616,6 +662,14 @@
         '<table class="pg-tab pm-tab"><thead><tr><th>Trait</th><th title="longueur lue sur le cadastre">Cadastre</th><th>Vraie longueur (m)</th><th></th><th>Façade</th><th>Finition</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (hasAv && nof.length ? '<div class="pm-btns"><button data-a="pmProp" class="pg-add" title="Donne une façade aux traits qui n’en ont pas encore, d’après le sens de la face avant (les traits déjà réglés ne bougent pas)">↻ Proposer une façade pour ' + nof.map(i => TL[i]).join(', ') + ' d’après la face avant</button></div>' : '') +
         '<div class="pg-ctl pm-sum"><b>Par façade</b> (ITE ' + cm(M.ite) + ' cm · D3 ' + cm(M.d3) + ' cm)' + sum + (nof.length ? '<div class="ko">⚠ sans façade : ' + nof.map(i => TL[i]).join(', ') + '</div>' : '') + '</div>' +
+        (() => { const SP = pmSnapPairs(pm), A = pm.adj, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+          return '<div class="pg-ctl pm-pos"><b>📍 Position de la maison</b> <span class="pg-mut">le cadastre n’est pas juste au cm près : déplace ou tourne TOUTE la maison (la parcelle ne bouge pas) · Maj + clic = ×10</span>' +
+          '<div class="pm-btns pm-mv"><button data-a="pmMv" data-mv="L" title="Vers l’ouest (gauche du plan) : 1 cm (Maj = 10 cm)">⬅</button><button data-a="pmMv" data-mv="U" title="Vers le nord (haut du plan) : 1 cm (Maj = 10 cm)">⬆</button><button data-a="pmMv" data-mv="D" title="Vers le sud (bas du plan) : 1 cm (Maj = 10 cm)">⬇</button><button data-a="pmMv" data-mv="R" title="Vers l’est (droite du plan) : 1 cm (Maj = 10 cm)">➡</button>' +
+          '<button data-a="pmMv" data-mv="RL" title="Tourner à gauche de 0,1° (Maj = 1°)">⟲</button><button data-a="pmMv" data-mv="RR" title="Tourner à droite de 0,1° (Maj = 1°)">⟳</button>' +
+          '<button data-a="pmSnap" class="pg-add"' + (SP.length ? ' title="Pose sur la limite les murs à moins de 30 cm d’une limite séparative, en déplaçant / tournant toute la maison d’un bloc"' : ' disabled title="Aucun mur presque parallèle à moins de 30 cm d’une limite"') + '>🧲 Coller aux limites' + (SP.length ? ' (' + SP.filter(x => x.dist > 2).length + ')' : '') + '</button>' +
+          (A ? '<button data-a="pmMv0" class="pg-add" title="Remettre la maison à la position du cadastre">↺ Position du cadastre</button>' : '') + '</div>' +
+          (pm.snapMsg ? '<div class="pg-ok">' + esc(pm.snapMsg) + '</div>' : '') + '<div class="pg-mut">' + (A ? 'Décalée de ' + f1((() => { const c = pmCentroid(pm.poly), co = Math.cos(-A.a), si = Math.sin(-A.a), x = c[0] - A.t[0], y = c[1] - A.t[1]; return Math.hypot(c[0] - (co * x - si * y), c[1] - (si * x + co * y)); })() / 10) + ' cm · tournée de ' + f1(A.a * 180 / Math.PI).replace(/^-?0$/, '0') + '° par rapport au cadastre. ' : 'Position du cadastre. ') +
+          (SP.length ? 'Près d’une limite : ' + SP.map(x => TL[x.i] + ' ' + (x.dist < 2 ? 'collé ✓' : 'à ' + f1(x.dist / 10) + ' cm')).join(' · ') : '') + '</div></div>'; })() +
         (() => { const RD = pmRoads(pm); return '<div class="pg-ctl pm-voi"><b>🛣 Voirie</b> <span class="pg-mut">bord de rue : 3 traits à 1, 2 et 3 m de la limite (le 2e en pointillés) + le nom de la rue · aussi en DP2</span>' +
           RD.map((rd, k) => '<div class="pm-vrow"><span>Rue ' + (k + 1) + ' (' + rd.segs.length + ' trait' + (rd.segs.length > 1 ? 's' : '') + ')</span><input type="text" data-vn="' + k + '" value="' + esc(rd.nom) + '" placeholder="nom de la rue"><button data-a="vdel" data-k="' + k + '" title="Ce n’est plus la voirie">✕</button></div>').join('') +
           '<div class="pm-btns"><button data-a="pmVMode" class="pg-add' + (pmVMode ? ' on' : '') + '" title="Clique sur le plan les traits ROUGES de la parcelle qui bordent la rue (un ou plusieurs) ; re-clic = retirer">' + (pmVMode ? '✔ Terminé — choix de la voirie' : '🛣 Choisir la voirie (traits de limite sur rue)') + '</button></div></div>'; })() +
@@ -709,6 +763,10 @@
     on('[data-a="cad"]', () => bridge.cadastre && bridge.cadastre());
     if (pm) {
       const pmChg = () => { pm.dirty = true; chg(true); };
+      host.querySelectorAll('[data-a="pmMv"]').forEach(el => el.addEventListener('click', ev => { const k = ev.shiftKey ? 10 : 1, m = el.dataset.mv, d = 10 * k, a = 0.1 * k * Math.PI / 180;
+        delete pm.snapMsg; pmMove(pm, G0, m === 'RL' ? a : m === 'RR' ? -a : 0, m === 'L' ? -d : m === 'R' ? d : 0, m === 'U' ? d : m === 'D' ? -d : 0); pmChg(); }));
+      on('[data-a="pmMv0"]', () => { delete pm.snapMsg; if (pmMoveReset(pm, G0)) pmChg(); });
+      on('[data-a="pmSnap"]', () => { const r = pmSnap(pm, G0); pm.snapMsg = r ? '' : '🧲 rien à coller (aucun mur parallèle à moins de 30 cm d’une limite, ou correction > 60 cm / 6°)'; if (r) { pm.snapMsg = '🧲 ' + r.n + ' mur' + (r.n > 1 ? 's' : '') + ' posé' + (r.n > 1 ? 's' : '') + ' sur la limite (écart max corrigé ' + String(Math.round(r.gap) / 10).replace('.', ',') + ' cm)'; } pmChg(); });
       const pick = i => { pmSel = i; render(host, bridge); const inp = host.querySelector('[data-pc="' + i + '"]'); if (inp) { inp.focus(); inp.select(); } };
       q('.pm-sec [data-pe]').forEach(el => el.addEventListener('click', () => pick(+el.dataset.pe)));
       q('.pm-r').forEach(r => { const i = r.dataset.r, hl = v => q('.pm-el[data-i="' + i + '"]').forEach(l => l.classList.toggle('hl', v)); r.addEventListener('mouseenter', () => hl(true)); r.addEventListener('mouseleave', () => hl(false)); });
@@ -837,5 +895,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { dpCheck, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
+  root.QCAD_PLANS_UI = { pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
 })(typeof window !== 'undefined' ? window : globalThis);

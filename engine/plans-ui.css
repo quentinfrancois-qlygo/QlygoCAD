@@ -279,3 +279,8 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-pret-go { float: right; color: var(--primary, #EDA020); }
 .pg-pret-act { margin-top: 14px; }
 .pg-pret-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pg-ok { color: #5fc77a; font-size: 12px; margin: 3px 0; }
+.pm-mv button[data-mv] { min-width: 30px; font-size: 14px; }
+.pm-mv{flex-wrap:wrap;gap:5px}
+.pm-mv button[data-mv]{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:3px 6px}
+.pm-mv button[data-mv]:hover{border-color:#EDA020}

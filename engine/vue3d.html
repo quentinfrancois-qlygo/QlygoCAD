@@ -1211,10 +1211,11 @@ function build() {
       else { const wall = wallMesh(prof, 0, sd.L, 0, holes, TH, MAT.mur); wall.applyMatrix4(sideMatrix(sd, -TH)); root.add(wall); }
       // soubassement : bandeau gris en pied de mur, au nu du mur. Il NE BOUGE PAS avant / après : s'il n'est pas isolé,
       // l'ITE du dessus le dépasse (décroché visible) — seule l'ITE / le D3 (traits bleus / verts du plan) ajoute de l'épaisseur
-      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, [], SB, MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
+      const IB = (data.iteBas || {})[s] || {}, sbD3 = apres && IB.sb === 'd3';   // ITE au niveau du RDC (défaut) ou jusqu'au sol ; soubassement enduit D3
+      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, [], SB, sbD3 ? (tech ? MAT.d3Tech : MAT.enduit) : MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
       if (ep > 0 && !ver) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
-        const z0 = RAIL;   // départ au RAIL, mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
+        const z0 = IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs);   // départ au niveau du RAIL (ITE jusqu'au sol) ou du RDC (haut du soubassement), mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
         const skin = wallMesh(prof, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
         skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
         if (Db - ep < COUV) { const cv = couvMesh(prof, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière

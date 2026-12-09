@@ -364,3 +364,12 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-opp{pointer-events:none}
 .pg-shw.pg-oplace{cursor:crosshair;outline:2px dashed var(--primary);outline-offset:-2px}
 .pg-shw.pg-oplace .pg-shb{pointer-events:none}
+
+/* v1.1.170 — zoom de l'aperçu de façade, choix du trait d'une barrière */
+.pg-shot{position:relative;overflow:hidden}
+.pg-shw .pg-ohd,.pg-shw .pg-knee{scale:var(--iz,1)}
+.pg-zbt{position:absolute;right:10px;top:10px;z-index:8;background:rgba(16,20,29,.9);color:#fff;border:1px solid var(--primary);border-radius:6px;font:700 12px system-ui,sans-serif;padding:3px 8px;cursor:pointer}
+.pg-hzl{position:absolute;height:0;z-index:6;pointer-events:none;border-top:calc(4px * var(--iz,1)) solid #4aa3ff;margin-top:calc(-2px * var(--iz,1));box-shadow:0 0 calc(8px * var(--iz,1)) #4aa3ff}
+.pg-hzl span{position:absolute;left:50%;bottom:calc(6px * var(--iz,1));transform:translateX(-50%) scale(var(--iz,1));transform-origin:50% 100%;background:#4aa3ff;color:#06121f;font:700 11px system-ui,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.pg-hzmiss{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;background:rgba(229,62,62,.95);color:#fff;font:700 12px system-ui,sans-serif;padding:5px 10px;border-radius:6px;pointer-events:none}
+.pg-iteb{margin-top:6px}

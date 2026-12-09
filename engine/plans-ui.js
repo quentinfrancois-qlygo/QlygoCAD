@@ -159,22 +159,65 @@
     const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, h = (v * 1000 - L) / 2, r = x => Math.round(x * 10) / 10;
     a[0] = r(a[0] - ux * h); a[1] = r(a[1] - uy * h); b[0] = r(b[0] + ux * h); b[1] = r(b[1] + uy * h);
   }
-  // cote tapée sur le trait i : on l'applique, puis le jumeau (façade opposée parallèle) prend la même cote s'il n'en a pas
-  // (ou s'il n'avait qu'une cote reprise automatiquement). S'il a sa propre cote différente : alerte ⚠ (pmIncoh).
+  // VRAIES LONGUEURS = LA RÉFÉRENCE : toutes les cotes tapées sont tenues EN MÊME TEMPS. La forme est recalculée (moindres carrés,
+  // Levenberg-Marquardt) : chaque cote tapée exacte (poids fort), angles du cadastre gardés — un angle à ±8° de l'équerre devient
+  // un vrai angle droit, un alignement à ±8° devient droit —, traits non cotés gardant leur longueur, plan qui ne glisse pas.
+  // Si des cotes sont impossibles ensemble, les angles cèdent un peu et l'écart restant est signalé (pmBad).
+  function pmTurn(P, v) { const n = P.length, a = P[(v - 1 + n) % n], b = P[v], c = P[(v + 1) % n], ux = b[0] - a[0], uy = b[1] - a[1], wx = c[0] - b[0], wy = c[1] - b[1]; return Math.atan2(ux * wy - uy * wx, ux * wx + uy * wy); }
+  function pmSolve(pm) {
+    const P = pm.poly, n = P.length, E = pm.edges; if (n < 3 || !E.some(e => e.cote > 0)) return;
+    const B = pm.base && pm.base.length === n ? pm.base : P, R90 = Math.PI / 2, tol = 8 * Math.PI / 180;
+    const tgt = P.map((q, v) => { const t = pmTurn(B, v); for (const c of [0, R90, -R90, Math.PI, -Math.PI]) if (Math.abs(t - c) < tol) return c; return t; });
+    const X0 = P.map(q => [q[0] / 1000, q[1] / 1000]), L0 = P.map((q, i) => pmLen(P, i) / 1000), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const res = x => { const Q = []; for (let v = 0; v < n; v++) Q.push([x[2 * v], x[2 * v + 1]]); const r = [];
+      for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); r.push(E[i].cote > 0 ? (L - E[i].cote) * 100 : (L - L0[i]) * 0.5); }
+      for (let v = 0; v < n; v++) r.push(wrap(pmTurn(Q, v) - tgt[v]) * 20);
+      for (let v = 0; v < n; v++) r.push((Q[v][0] - X0[v][0]) * 0.03, (Q[v][1] - X0[v][1]) * 0.03);
+      return r; };
+    let x = []; X0.forEach(q => x.push(q[0], q[1])); const m = x.length, cost = r => r.reduce((a, v) => a + v * v, 0);
+    let r = res(x), f = cost(r), lam = 1e-3;
+    for (let it = 0; it < 80; it++) {
+      const J = []; for (let j = 0; j < m; j++) { const x2 = x.slice(); x2[j] += 1e-6; const r2 = res(x2); J.push(r2.map((v, i) => (v - r[i]) / 1e-6)); }
+      const A = []; for (let a = 0; a < m; a++) { A.push(new Array(m + 1).fill(0)); for (let b = 0; b <= a; b++) { let t = 0; const Ja = J[a], Jb = J[b]; for (let i = 0; i < r.length; i++) t += Ja[i] * Jb[i]; A[a][b] = t; } let g = 0; for (let i = 0; i < r.length; i++) g -= J[a][i] * r[i]; A[a][m] = g; }
+      for (let a = 0; a < m; a++) for (let b = a + 1; b < m; b++) A[a][b] = A[b][a];
+      let ok = false;
+      for (let t = 0; t < 10 && !ok; t++) {
+        const M = A.map((row, a) => row.map((v, b) => b === a ? v * (1 + lam) + 1e-12 : v));
+        for (let c = 0; c < m; c++) { let pv = c; for (let r2 = c + 1; r2 < m; r2++) if (Math.abs(M[r2][c]) > Math.abs(M[pv][c])) pv = r2; [M[c], M[pv]] = [M[pv], M[c]]; const d = M[c][c]; if (Math.abs(d) < 1e-18) continue;
+          for (let r2 = 0; r2 < m; r2++) if (r2 !== c && M[r2][c]) { const q2 = M[r2][c] / d; for (let k2 = c; k2 <= m; k2++) M[r2][k2] -= q2 * M[c][k2]; } }
+        const x2 = x.map((v, a) => v + (Math.abs(M[a][a]) > 1e-18 ? M[a][m] / M[a][a] : 0)), r2 = res(x2), f2 = cost(r2);
+        if (isFinite(f2) && f2 < f) { const gain = f - f2; x = x2; r = r2; f = f2; lam = Math.max(1e-9, lam / 4); ok = true; if (gain < 1e-14) it = 1e9; } else lam *= 6;
+      }
+      if (!ok) break;
+    }
+    P.forEach((q, v) => { q[0] = Math.round(x[2 * v] * 10000) / 10; q[1] = Math.round(x[2 * v + 1] * 10000) / 10; });
+  }
+  // cote tapée sur le trait i. 1re cote (ou trait 📏) : tout le plan est mis à l'échelle. Le jumeau (façade opposée parallèle, un seul
+  // trait de chaque côté) prend la même cote s'il n'en a pas (cote « reprise »). Puis la forme est recalculée pour tenir TOUTES les cotes.
   function pmSetCoteTw(pm, i, v) {
-    const j = pmTwin(pm, i), t = j >= 0 && pm.edges[j], scale = pm.ref === i || !pm.edges.some((e, k) => k !== i && e.cote > 0);
-    if (t && t.cote > 0 && !t.coteAuto && !scale) { if (!(v > 0)) return false; pmFit(pm, i, v); pm.edges[i].cote = v; }   // jumeau déjà coté à la main : on ne touche pas sa longueur (l'alerte montrera l'écart)
-    else if (!pmSetCote(pm, i, v)) return false;
-    pm.edges[i].coteAuto = false; if (t && (!(t.cote > 0) || t.coteAuto)) { pmFit(pm, j, v); t.cote = v; t.coteAuto = true; }
-    return true;
+    if (!(v > 0)) return false; const j = pmTwin(pm, i), t = j >= 0 && pm.edges[j], scale = pm.ref === i || !pm.edges.some((e, k) => k !== i && e.cote > 0 && !e.coteAuto);
+    if (scale) { if (!pmSetCote(pm, i, v)) return false; } else pm.edges[i].cote = v;
+    pm.edges[i].coteAuto = false; if (t && (!(t.cote > 0) || t.coteAuto)) { t.cote = v; t.coteAuto = true; }
+    pmSolve(pm); return true;
   }
   function pmClearCote(pm, i) { const e = pm.edges[i]; e.cote = null; e.coteAuto = false; const j = pmTwin(pm, i); if (j >= 0 && pm.edges[j].coteAuto) { pm.edges[j].cote = null; pm.edges[j].coteAuto = false; } }
-  // paires de traits jumeaux (façades opposées parallèles) dont les cotes tapées ne sont pas égales (écart > 1 cm)
+  // ALERTE ⚠ : façades opposées (avant / arrière, pignon gauche / droit) dont les longueurs totales (traits parallèles à la façade,
+  // cotes tapées) diffèrent d'un PEU (0,5 à 30 cm) : ça ressemble à une erreur de mesure (10 m devant, 10,05 m derrière).
+  // Un grand écart avec des façades en plusieurs traits (décroché, aile plus étroite) est normal : pas d'alerte ; avec UN trait de
+  // chaque côté (maison simple), tout écart de plus de 0,5 cm est signalé.
   function pmIncoh(pm) {
-    const out = []; pm.edges.forEach((e, i) => { const j = pmTwin(pm, i); if (j > i && e.cote > 0 && pm.edges[j].cote > 0 && Math.abs(e.cote - pm.edges[j].cote) > 0.01) out.push([i, j]); });
+    const E = pm.edges, P = pm.poly, out = [], u = k => { const a = P[k], b = P[(k + 1) % P.length], l = pmLen(P, k) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    [['avant', 'arriere'], ['pignon-g', 'pignon-d']].forEach(([fa, fb]) => {
+      const A = [], B = []; E.forEach((e, k) => { if (e.fac === fa) A.push(k); else if (e.fac === fb) B.push(k); }); if (!A.length || !B.length) return;
+      const prim = A.reduce((x, y) => pmLen(P, y) > pmLen(P, x) ? y : x), d = u(prim), par = k => { const w = u(k); return Math.abs(d[0] * w[1] - d[1] * w[0]) < 0.17; };
+      const SA = A.filter(par), SB = B.filter(par); if (!SA.length || !SB.length || !SA.every(k => E[k].cote > 0) || !SB.every(k => E[k].cote > 0)) return;
+      if (SA.every(k => E[k].coteAuto) || SB.every(k => E[k].coteAuto)) return;   // une façade n'a que la cote reprise de l'autre
+      const sa = SA.reduce((t, k) => t + E[k].cote, 0), sb = SB.reduce((t, k) => t + E[k].cote, 0), df = Math.abs(sa - sb);
+      if (df > 0.005 && (df <= 0.30 || (SA.length === 1 && SB.length === 1))) out.push({ fa, fb, A: SA, B: SB, sa, sb });
+    });
     return out;
   }
-  const pmBad = (pm, i) => pm.edges[i].cote > 0 && Math.abs(pmLen(pm.poly, i) - pm.edges[i].cote * 1000) > 15;   // cote tapée mais modifiée depuis par une autre
+  const pmBad = (pm, i) => pm.edges[i].cote > 0 && Math.abs(pmLen(pm.poly, i) - pm.edges[i].cote * 1000) > 15;   // cote tapée que la forme n'arrive pas à tenir (cotes impossibles ensemble)
   // ---- géométrie commune (m) : volumes vus de chaque façade + correspondance avec une cote du repérage ----
   function boxesOf(M, A) { return [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, main: true, nom: 'Maison' }].concat((A || []).filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)) }))); }
   function facesOf(B, vk) {   // faces vues depuis la façade vk : u de gauche à droite (0 = bord gauche de toute la façade), dep = recul
@@ -491,11 +534,11 @@
       const pm = G0.pm, fm = v => (Math.round((+v || 0) * 100) / 100).toFixed(2).replace('.', ',');
       if (!pm) return '<section class="pg-s pg-c-masse"><h3>① Plan masse</h3><div class="pg-note">Pas encore de cadastre dans ce dessin : il se charge tout seul à l’ouverture d’un dossier QLYGO (ou commande CADASTRE). Le bâtiment jaune de la parcelle du projet devient alors le plan masse à corriger ici.</div><div class="pg-vbtn">' +
         (bridge.cadastre ? '<button data-a="cad" class="pg-add">🗺 Charger le cadastre du dossier</button>' : '') + (bridge.masse ? '<button data-a="masse" class="pg-add">📐 Lire le plan masse à la main (clic sur le dessin)</button>' : '') + '<button data-a="pmSkip" class="pg-add">Continuer sans plan masse →</button></div></section>';
-      const E = pm.edges, P = pm.poly, by = {}, TL = pmLabels(pm), ORD = pmOrder(pm), INCP = pmIncoh(pm), INC = {}; INCP.forEach(([a, b]) => { INC[a] = b; INC[b] = a; }); E.forEach((e, i) => { if (e.fac) (by[e.fac] = by[e.fac] || []).push(i); });
+      const E = pm.edges, P = pm.poly, by = {}, TL = pmLabels(pm), ORD = pmOrder(pm), INCP = pmIncoh(pm), INC = {}; INCP.forEach(g => { g.A.forEach(k => { INC[k] = g.B[0]; }); g.B.forEach(k => { INC[k] = g.A[0]; }); }); E.forEach((e, i) => { if (e.fac) (by[e.fac] = by[e.fac] || []).push(i); });
       const cm = v => String(Math.round((+v || 0) * 1000) / 10).replace('.', ','), finT = e => e.fin === 'ite' ? 'ITE' : e.fin === 'd3' ? 'enduit D3' : 'rien';
       const rows = ORD.map(i => { const e = E[i]; return '<tr class="pm-r' + (i === pmSel ? ' on' : '') + '" data-r="' + i + '"><td class="pg-ref" data-pe="' + i + '">' + TL[i] + (pm.ref === i ? ' <span title="trait qui a mis tout le plan à l’échelle">📏</span>' : '') + '</td><td class="pg-mut">' + fm((pm.raw ? pm.raw[i] : pmLen(pm.base, i)) / 1000) + '</td>' +
         '<td><input type="text" inputmode="decimal" data-pc="' + i + '" value="' + (e.cote > 0 ? fm(e.cote) : '') + '" placeholder="' + fm(pmLen(P, i) / 1000) + '" title="vraie longueur mesurée (m) — Entrée pour appliquer"></td>' +
-        '<td>' + (INC[i] != null ? '<span class="pm-bad" title="Attention : ' + TL[i] + ' et ' + TL[INC[i]] + ' sont deux façades opposées parallèles, elles devraient avoir la même longueur">⚠ ≠ ' + TL[INC[i]] + '</span>' : pmBad(pm, i) ? '<span class="pm-bad" title="cette cote a bougé quand tu en as réglé une autre : retape-la (ou corrige l’autre)">⚠ ' + fm(pmLen(P, i) / 1000) + '</span>' : e.cote > 0 ? '<span class="pm-okc"' + (e.coteAuto ? ' title="reprise automatiquement de la façade opposée (même longueur)">✓ =' + TL[pmTwin(pm, i)] : '>✓') + '</span>' : '') + '</td>' +
+        '<td>' + (INC[i] != null ? '<span class="pm-bad" title="Attention : façades opposées de longueurs presque égales mais pas tout à fait — erreur de mesure ?">⚠ ≠ ' + TL[INC[i]] + '</span>' : pmBad(pm, i) ? '<span class="pm-bad" title="les cotes tapées sont impossibles ensemble (la forme ne peut pas toutes les tenir) : vérifie-les">⚠ ' + fm(pmLen(P, i) / 1000) + '</span>' : e.cote > 0 ? '<span class="pm-okc"' + (e.coteAuto ? ' title="reprise automatiquement de la façade opposée (même longueur)">✓ =' + TL[pmTwin(pm, i)] : '>✓') + '</span>' : '') + '</td>' +
         '<td><select data-pf="' + i + '" class="' + (e.fac ? '' : 'pg-todo') + '">' + opt(PM_FAC, e.fac) + '</select></td><td><select data-pn="' + i + '" class="pm-fin-' + e.fin + '">' + opt(PM_FIN, e.fin) + '</select></td></tr>'; }).join('');
       const sum = PG_VIEWS.map(([k, n]) => { const L = (by[k] || []).sort((x, y) => ORD.indexOf(x) - ORD.indexOf(y)); if (!L.length) return '<div class="ko">⚠ ' + n + ' : aucun trait</div>';
         const fins = [...new Set(L.map(i => finT(E[i])))]; return '<div><b>' + n + '</b> : ' + L.map(i => TL[i]).join(' + ') + ' · ' + fm(L.reduce((t, i) => t + pmLen(P, i), 0) / 1000) + ' m de murs · ' + fins.join(' / ') + '</div>'; }).join('');
@@ -503,9 +546,11 @@
       const nof = ORD.filter(i => !E[i].fac), nCot = E.filter(e => e.cote > 0).length, hasAv = E.some(e => e.fac === 'avant');
       return '<section class="pg-s pg-c-masse pm-sec"><h3>① Plan masse <small>le cadastre récupéré à l’ouverture du dossier · nord en haut · c’est CE plan (corrigé) qui part en DP2</small></h3>' +
         '<div class="pm-grid"><div class="pm-map">' + pmSvg(pm, pmSel) + '<div class="pm-leg"><span><i style="background:#ffcc33"></i>maison (copie corrigée)</span><span><i style="border:2px solid #e5484d"></i>parcelle du projet (limites séparatives)</span><span><i style="border-top:2px dashed #ff6b6b;height:0;margin-top:5px"></i>distance aux limites (clic = afficher / masquer)</span><span><i style="background:#363d4d"></i>voisins</span><span><i style="background:' + PM_COL.ite + '"></i>ITE</span><span><i style="background:' + PM_COL.d3 + '"></i>enduit D3</span><span><i style="background:' + PM_COL.non + '"></i>rien</span><span><i style="border:1px dashed #ffcc33"></i>contour d’origine</span></div></div>' +
-        '<div class="pm-side">' + (weird ? '<div class="pg-note pm-warn">⚠ Le bâtiment repris du cadastre a l’air faux (un trait de ' + fm(rawMax) + ' m). <b>Clique la vraie maison</b> sur le plan (bâtiment gris, 2 clics) ou <b>recharge le cadastre</b> (bouton en bas).</div>' : '') + '<div class="pg-note pm-how"><b>1. Échelle</b> : clique le trait le plus long et tape sa vraie longueur → <b>tout le plan</b> (maison, parcelle, voisins) est remis à l’échelle, sans déformer la maison (📏). <b>2.</b> Ajuste ensuite les autres traits si besoin (ils s’allongent dans leur sens). <b>3.</b> Pour chaque trait, choisis sa <b>façade</b> (T1 = face avant, T2 = arrière, T3 = pignon gauche, T4 = pignon droit ; T5, T6… = décrochés) et sa <b>finition</b>. <i>Mauvais bâtiment ?</i> clique le bon (gris) sur le plan, 2 fois.</div>' +
+        '<div class="pm-side">' + (weird ? '<div class="pg-note pm-warn">⚠ Le bâtiment repris du cadastre a l’air faux (un trait de ' + fm(rawMax) + ' m). <b>Clique la vraie maison</b> sur le plan (bâtiment gris, 2 clics) ou <b>recharge le cadastre</b> (bouton en bas).</div>' : '') + '<div class="pg-note pm-how"><b>1. Échelle</b> : clique le trait le plus long et tape sa vraie longueur → <b>tout le plan</b> (maison, parcelle, voisins) est remis à l’échelle, sans déformer la maison (📏). <b>2.</b> Tape ensuite la vraie longueur des autres traits : <b>chaque longueur tapée est respectée</b>, la forme se recalcule (angles droits gardés). <b>3.</b> Pour chaque trait, choisis sa <b>façade</b> (T1 = face avant, T2 = arrière, T3 = pignon gauche, T4 = pignon droit ; T5, T6… = décrochés) et sa <b>finition</b>. <i>Mauvais bâtiment ?</i> clique le bon (gris) sur le plan, 2 fois.</div>' +
         '<div class="pg-fields pm-eps"><label class="pg-f"><span>Épaisseur de l’ITE</span><div><input type="number" step="0.5" min="0" data-pme="ite" value="' + cm(M.ite) + '"><em>cm</em></div></label><label class="pg-f"><span>Épaisseur enduit D3</span><div><input type="number" step="0.5" min="0" data-pme="d3" value="' + cm(M.d3) + '"><em>cm</em></div></label></div>' +
-        INCP.map(([a, b]) => '<div class="pg-note pm-warn pm-inc">⚠ <b>Attention</b> : ' + TL[a] + ' (' + (PM_FAC.find(x => x[0] === E[a].fac) || ['', ''])[1].toLowerCase() + ') = <b>' + fm(E[a].cote) + ' m</b> mais ' + TL[b] + ' (' + (PM_FAC.find(x => x[0] === E[b].fac) || ['', ''])[1].toLowerCase() + ') = <b>' + fm(E[b].cote) + ' m</b>. Ces deux façades sont parallèles : elles devraient avoir la même longueur — vérifie tes cotes.</div>').join('') +
+        INCP.map(g => { const nm = f => (PM_FAC.find(x => x[0] === f) || ['', ''])[1].toLowerCase(), ls = K => K.map(k => TL[k]).join(' + ');
+          return '<div class="pg-note pm-warn pm-inc">⚠ <b>Attention</b> : ' + nm(g.fa) + ' = <b>' + fm(g.sa) + ' m</b> (' + ls(g.A) + ') mais ' + nm(g.fb) + ' = <b>' + fm(g.sb) + ' m</b> (' + ls(g.B) + '), soit ' + String(Math.round(Math.abs(g.sa - g.sb) * 1000) / 10).replace('.', ',') + ' cm d’écart : ça ne semble pas logique pour deux façades opposées — vérifie tes cotes.</div>'; }).join('') +
+        (E.some((e, k) => pmBad(pm, k)) ? '<div class="pg-note pm-warn">⚠ <b>Cotes impossibles ensemble</b> : la forme ne peut pas tenir toutes les vraies longueurs tapées (traits en rouge, longueur atteinte affichée). Vérifie-les.</div>' : '') +
         '<table class="pg-tab pm-tab"><thead><tr><th>Trait</th><th title="longueur lue sur le cadastre">Cadastre</th><th>Vraie longueur (m)</th><th></th><th>Façade</th><th>Finition</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (hasAv && nof.length ? '<div class="pm-btns"><button data-a="pmProp" class="pg-add" title="Donne une façade aux traits qui n’en ont pas encore, d’après le sens de la face avant (les traits déjà réglés ne bougent pas)">↻ Proposer une façade pour ' + nof.map(i => TL[i]).join(', ') + ' d’après la face avant</button></div>' : '') +
         '<div class="pg-ctl pm-sum"><b>Par façade</b> (ITE ' + cm(M.ite) + ' cm · D3 ' + cm(M.d3) + ' cm)' + sum + (nof.length ? '<div class="ko">⚠ sans façade : ' + nof.map(i => TL[i]).join(', ') + '</div>' : '') + '</div>' +

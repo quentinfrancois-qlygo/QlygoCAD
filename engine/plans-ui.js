@@ -218,6 +218,51 @@
     return out;
   }
   const pmBad = (pm, i) => pm.edges[i].cote > 0 && Math.abs(pmLen(pm.poly, i) - pm.edges[i].cote * 1000) > 15;   // cote tapée que la forme n'arrive pas à tenir (cotes impossibles ensemble)
+  // ---- ⑤ CONTRÔLE « PRÊT DP » : tout ce qui manque avant d'exporter DP2 / DP3 / DP4. k = 'bloc' (export impossible) ou 'warn' (à vérifier),
+  // step / vk = où aller le régler. Bloquant comme le repérage travaux : tant qu'il reste un ⛔, pas d'export DP.
+  const DP_COUV = 0.05;   // débord restant (m) sous lequel l'isolant n'est plus protégé par le toit (couvertine), comme la Vue 3D
+  function finOfView(V) { const o = V && V.fin && V.fin.m; return o === 'ite' || o === 'd3' || o === 'non' ? o : V && V.ite ? 'ite' : 'non'; }
+  function dpCheck(G0) {
+    const out = [], add = (k, step, txt, vk) => out.push({ k, step, txt, vk: vk || '' }), M = (G0 && G0.maison) || {}, pm = G0 && G0.pm, VS = ['avant', 'arriere', 'pignon-g', 'pignon-d'];
+    const nm = vk => (PG_VIEWS.find(x => x[0] === vk) || [vk, vk])[1], f2 = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ','), cm = v => Math.round(v * 100) + ' cm';
+    if (!G0 || !G0.vues) { add('bloc', 'maison', 'Plans pas encore créés'); return out; }
+    // ① plan masse (DP2)
+    if (!pm) add('bloc', 'masse', 'Plan masse pas fait : il faut le cadastre (commande CADASTRE) puis la maison sur la parcelle (DP2)');
+    else if (!pm.ok) add('bloc', 'masse', 'Plan masse pas validé (bouton ✔ en bas du tableau des traits)');
+    else {
+      const L = pmLabels(pm), E = pm.edges;
+      const noFac = VS.filter(f => !E.some(e => e.fac === f)); if (noFac.length) add('bloc', 'masse', 'Façade' + (noFac.length > 1 ? 's' : '') + ' pas attribuée' + (noFac.length > 1 ? 's' : '') + ' à un trait du plan masse : ' + noFac.map(nm).join(', '));
+      const byT = (a, b) => (+String(L[a]).slice(1) || 0) - (+String(L[b]).slice(1) || 0), miss = E.map((e, i) => i).filter(i => pmLen(pm.poly, i) >= 500 && !(E[i].cote > 0)).sort(byT); if (miss.length) add('bloc', 'masse', 'Cote manquante sur le plan masse : ' + miss.map(i => L[i]).join(', ') + ' (taper la vraie longueur de chaque trait)');
+      const bad = E.map((e, i) => i).filter(i => pmBad(pm, i)).sort(byT); if (bad.length) add('bloc', 'masse', 'Cotes impossibles ensemble : ' + bad.map(i => L[i]).join(', ') + ' — la forme ne peut pas tenir toutes ces longueurs');
+      pmIncoh(pm).forEach(o => add('warn', 'masse', nm(o.fa) + ' ' + f2(o.sa) + ' m / ' + nm(o.fb) + ' ' + f2(o.sb) + ' m : façades opposées différentes, à vérifier'));
+      if (!((pm.ctx || {}).mine || []).length) add('bloc', 'masse', 'Pas de parcelle du projet sur le plan masse (limites séparatives) : recharger le cadastre');
+      if (!(pm.voirie || []).length) add('warn', 'masse', 'Voirie pas indiquée sur le plan masse (bord de rue + nom)');
+    }
+    // ② maison & toiture (DP3 / DP4)
+    if (!(+M.L > 0) || !(+M.P > 0)) add('bloc', 'maison', 'Longueur / profondeur de la maison manquante');
+    if (!(+M.He > 0)) add('bloc', 'maison', 'Hauteur à l’égout manquante');
+    if (M.toit !== 'plat' && M.toit !== '1pan' && !(+M.Hf > +M.He)) add('bloc', 'maison', 'Hauteur au faîtage manquante (ou pas plus haute que l’égout)');
+    if (M.toit === '1pan' && !(+M.Hf > 0)) add('bloc', 'maison', 'Monopente : 2e hauteur d’égout manquante');
+    if (!G0.rep && +M.He === 2.7 && +M.Hf === 6) add('warn', 'maison', 'Égout 2,70 m et faîtage 6,00 m = valeurs par défaut : à vérifier');
+    // ③ menuiseries & ④ isolation, par façade
+    let iteAny = false, finAny = false;
+    VS.forEach(vk => {
+      const V = G0.vues[vk] || {}, ms = V.menus || [], n = nm(vk);
+      const noDim = ms.map((m, i) => (m.ref || 'M' + (i + 1))).filter((r, i) => !(+ms[i].w > 0) || !(+ms[i].h > 0)); if (noDim.length) add('bloc', 'menu', n + ' : largeur ou hauteur manquante — ' + noDim.join(', '), vk);
+      if (!ms.length) add('warn', 'menu', n + ' : aucune menuiserie (façade aveugle ?)', vk);
+      (V.objs || []).forEach((o, i) => { if (o.type !== 'pac') return; if (o.x === '' || o.x == null || !isFinite(+o.x)) add('bloc', 'fin', n + ' : pompe à chaleur pas posée (taper sa position depuis le bord gauche)', vk); else if (!(+o.w > 0) || !(+o.h > 0)) add('bloc', 'fin', n + ' : taille de la pompe à chaleur manquante', vk); });
+      const f = finOfView(V); if (f === 'ite') iteAny = true; if (f !== 'non') finAny = true;
+    });
+    if (iteAny && !(+M.ite > 0)) add('bloc', 'fin', 'Épaisseur d’ITE manquante');
+    if (finAny && !M.teinte) add('bloc', 'fin', 'Teinte de l’enduit pas renseignée (page Renseignements du dossier, ou pastille de la Vue 3D)');
+    if (iteAny && +M.ite > 0 && M.toit !== 'plat') { const D = +M.D || 0, r = D - +M.ite;
+      if (r < DP_COUV) add('warn', 'fin', 'ITE ' + cm(+M.ite) + ' pour un débord de toit de ' + cm(D) + (r < 0 ? ' : l’isolant DÉPASSE le toit de ' + cm(-r) : ' : il ne reste que ' + cm(r)) + ' → couvertine à prévoir (possible, à vérifier)'); }
+    return out;
+  }
+  // empreinte des données des plans : une modification APRÈS la validation demande de revalider
+  function pretSig(G0) { const pm = G0.pm || {}, t = JSON.stringify([G0.maison, G0.vues, G0.vol && G0.vol.annexes, pm.poly, pm.edges, pm.voirie]); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  // 'bloc' = points bloquants · 'final' = plans finalisés (validés, pas modifiés depuis) · 'modif' = modifiés après validation · 'todo' = à valider
+  function pretState(G0) { if (dpCheck(G0).some(x => x.k === 'bloc')) return 'bloc'; return !G0.pret ? 'todo' : G0.pret.sig && G0.pret.sig !== pretSig(G0) ? 'modif' : 'final'; }
   // ---- géométrie commune (m) : volumes vus de chaque façade + correspondance avec une cote du repérage ----
   function boxesOf(M, A) { return [{ x: 0, y: 0, w: +M.L || 0, d: +M.P || 0, main: true, nom: 'Maison' }].concat((A || []).filter(a => +a.w > 0 && +a.d > 0).map((a, i) => ({ x: +a.x || 0, y: +a.y || 0, w: +a.w, d: +a.d, nom: a.nom || ('Volume ' + (i + 2)) }))); }
   function facesOf(B, vk) {   // faces vues depuis la façade vk : u de gauche à droite (0 = bord gauche de toute la façade), dep = recul
@@ -460,11 +505,28 @@
   }
   let curView = 'avant'; try { const v = localStorage.getItem('qlygocad.plansView'); if (v && OPP[v]) curView = v; } catch (e) { }
   // étapes : 1 Plan masse (commun) → 2 Maison & toiture → 3 Menuiseries → 4 Isolation & finitions (2 à 4 : par façade)
-  const STEPS = [['masse', '① Plan masse'], ['maison', '② Maison & toiture'], ['menu', '③ Menuiseries & objets'], ['fin', '④ Isolation & finitions']];
+  const STEPS = [['masse', '① Plan masse'], ['maison', '② Maison & toiture'], ['menu', '③ Menuiseries & objets'], ['fin', '④ Isolation & finitions'], ['pret', '⑤ Prêt DP']];
   let curStep = 'masse', pmSel = -1, pmNext = false, stepPicked = false; try { const v = localStorage.getItem('qlygocad.plansStep'); if (v && STEPS.some(x => x[0] === v)) curStep = v; } catch (e) { }
   const vName = vk => (PG_VIEWS.find(x => x[0] === vk) || [vk, vk])[1];
   // SOUS-SOL (niveau -1) : M.ss = { on, h (m sous le niveau 0), f: { avant: true… } = faces où il est APPARENT (terrain au niveau du sous-sol) }
   const ssOf = M => (M && M.ss && M.ss.on && +M.ss.h > 0) ? M.ss : null;
+  // ⑤ PRÊT DP : la liste de contrôle, rangée par étape ; clic sur une ligne = aller la régler
+  function pretSec(G0, CK, nBloc) {
+    const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const PS = pretState(G0), fin = PS === 'final', nW = CK.length - nBloc, when = G0.pret ? new Date(G0.pret.at) : null;
+    let h = '<section class="pg-s pg-pret"><h3>✅ Contrôle « prêt DP » <small>avant d’exporter DP2 (plan masse), DP3 (coupe) et DP4 (façades) · ⛔ = bloquant, ⚠ = à vérifier · clic sur une ligne = y aller</small></h3>';
+    h += '<div class="pg-pret-sum ' + (nBloc ? 'bloc' : 'ok') + '">' + (nBloc ? '⛔ <b>' + nBloc + ' point' + (nBloc > 1 ? 's' : '') + ' bloquant' + (nBloc > 1 ? 's' : '') + '</b> — l’export DP2 / DP3 / DP4 est impossible tant qu’il' + (nBloc > 1 ? 's ne sont pas réglés' : ' n’est pas réglé')
+      : fin ? '✅ <b>Plans finalisés</b>' + (when && !isNaN(when) ? ' le ' + when.toLocaleDateString('fr-FR') + ' à ' + when.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '') + ' — prêts pour la DP'
+      : PS === 'modif' ? '✎ <b>Plans modifiés depuis la validation</b> — revalide-les' + (nW ? ' (' + nW + ' point' + (nW > 1 ? 's' : '') + ' à vérifier ci-dessous)' : '')
+      : '✓ <b>Tout est renseigné</b>' + (nW ? ' — ' + nW + ' point' + (nW > 1 ? 's' : '') + ' à vérifier ci-dessous, puis valide' : ' — il reste à valider') ) + '</div>';
+    STEPS.filter(x => x[0] !== 'pret').forEach(([k, n]) => {
+      const L = CK.filter(x => x.step === k);
+      h += '<div class="pg-pret-g"><h4>' + n + (L.length ? '' : ' <span class="pg-pret-ok">✓ rien à signaler</span>') + '</h4>' + (L.length ? '<ul>' + L.sort((a, b) => (a.k === 'bloc' ? 0 : 1) - (b.k === 'bloc' ? 0 : 1)).map(x => '<li class="' + x.k + '" data-go="' + k + '|' + x.vk + '" title="Aller le régler">' + (x.k === 'bloc' ? '⛔ ' : '⚠ ') + esc2(x.txt) + ' <span class="pg-pret-go">→</span></li>').join('') + '</ul>' : '') + '</div>';
+    });
+    h += '<div class="pg-pret-act">' + (fin ? '<button data-a="pretNo" class="pg-add" title="Les plans ne sont plus marqués finalisés (ils le redeviennent en revalidant)">↺ Rouvrir les plans</button>'
+      : '<button data-a="pretOk" class="pg-add pg-pret-btn"' + (nBloc ? ' disabled title="Règle d’abord les points ⛔"' : ' title="Marque les plans comme FINALISÉS : export DP autorisé (et, plus tard, affichage dans l’aperçu du dossier QLYGO)"') + '>✔ Valider : plans finalisés pour la DP</button>') + '</div></section>';
+    return h;
+  }
   function render(host, bridge) {
     if (!host) return; hidePreview();
     const G0 = bridge.data(); if (!G0) { host.innerHTML = '<div class="pg-wait">Connexion à l’éditeur QlygoCAD…</div>'; return; }
@@ -576,18 +638,19 @@
     const shotSec = row => '<section class="pg-s pg-c-shot"><h3>' + (row ? '🟦 Plan APRÈS travaux — ' : '🪟 Plan AVANT travaux — ') + vName(vk) + ' <small>' + (row ? 'ITE en bleu, enduit D3 en vert · ' : '') + 'le plan tel qu’il part en DP4 · glisser une menuiserie = gauche / droite · Maj + glisser = haut / bas · survol = sa ligne du tableau</small></h3><div class="pg-shot" data-shot="' + vk + '|' + row + '"><div class="pg-wait">Plan en cours…</div></div></section>';
     const pm = G0.pm, locked = !!(pm && !pm.ok && !pm.free);
     if (pm && pm.ok && pmNext) { curStep = 'maison'; pmNext = false; }
-    if (locked && curStep !== 'masse') curStep = 'masse';   // les façades s'ouvrent une fois le plan masse validé
+    if (locked && curStep !== 'masse' && curStep !== 'pret') curStep = 'masse';   // les façades s'ouvrent une fois le plan masse validé
     if (!pm && curStep === 'masse' && !stepPicked) curStep = 'maison';   // pas de cadastre : directement la maison (le ① reste accessible)
-    const st = curStep, repN = G0.rep ? (G0.rep.notes || []).length : 0;
+    const st = curStep, repN = G0.rep ? (G0.rep.notes || []).length : 0, CK = dpCheck(G0), nBloc = CK.filter(x => x.k === 'bloc').length, nWarn = CK.length - nBloc;
+    const lk = k => locked && k !== 'masse' && k !== 'pret';   // ⑤ toujours ouvert : il dit ce qui manque
     host.innerHTML =
       '<div class="pg-head"><b>🏗 Création de plans</b>' + (G0.rep ? '<span class="pg-repchip" title="' + esc(['Repris du repérage travaux du dossier ' + (G0.rep.numero || '')].concat(G0.rep.notes || []).join('\n')) + '">📥 ' + esc(G0.rep.numero || 'repérage') + (repN ? ' · ' + repN + ' remarque' + (repN > 1 ? 's' : '') : '') + '</span>' : '') + '<span style="flex:1"></span>' +
       (bridge.importRep ? '<button data-a="rep" title="Reprendre les cotes, menuiseries et l’ITE du repérage travaux du dossier QLYGO (remplace les largeurs, menuiseries et ITE ; garde les extensions)">📥 Repérage travaux</button>' : '') +
       (bridge.open3d ? '<button data-a="open3d" title="La maison en 3D, dans une fenêtre à côté (suit en direct)">🧊 Vue 3D</button>' : '') + '<button data-a="see" title="Centrer la vue de l’éditeur sur les façades">🎯 Voir les plans</button>' + (bridge.detach ? '<button data-a="detach" title="Ouvrir dans une fenêtre séparée (2e écran)">↗ Fenêtre séparée</button>' : '') + '<button data-a="x" title="Fermer">✕</button></div>' +
-      '<div class="pg-steps">' + STEPS.map(([k, n]) => '<button data-step="' + k + '" class="' + (k === st ? 'on' : '') + (locked && k !== 'masse' ? ' lock' : '') + '"' + (locked && k !== 'masse' ? ' title="Valide d’abord le plan masse (bouton ✔ en bas du tableau des traits)"' : '') + '>' + n + (locked && k !== 'masse' ? ' 🔒' : '') + '</button>').join('') + '</div>' +
-      (st === 'masse' ? '' : '<div class="pg-tabs">' + PG_VIEWS.map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === vk ? 'on' : '') + '">' + n + (G0.vues[k].mirror && !G0.vues[OPP[k]].mirror ? ' <small>⇄</small>' : '') + '</button>').join('') +
+      '<div class="pg-steps">' + STEPS.map(([k, n]) => '<button data-step="' + k + '" class="' + (k === st ? 'on' : '') + (lk(k) ? ' lock' : '') + (k === 'pret' ? (nBloc ? ' pg-st-bloc' : ' pg-st-ok') : '') + '"' + (lk(k) ? ' title="Valide d’abord le plan masse (bouton ✔ en bas du tableau des traits)"' : k === 'pret' ? ' title="Contrôle avant export DP2 / DP3 / DP4 : ' + (nBloc ? nBloc + ' point(s) bloquant(s)' : 'rien de bloquant') + (nWarn ? ', ' + nWarn + ' à vérifier' : '') + '"' : '') + '>' + n + (lk(k) ? ' 🔒' : '') + (k === 'pret' ? (nBloc ? ' <b class="pg-nb">⛔ ' + nBloc + '</b>' : pretState(G0) === 'final' ? ' ✅' : nWarn ? ' <b class="pg-nw">⚠ ' + nWarn + '</b>' : ' ✓') : '') + '</button>').join('') + '</div>' +
+      (st === 'masse' || st === 'pret' ? '' : '<div class="pg-tabs">' + PG_VIEWS.map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === vk ? 'on' : '') + '">' + n + (G0.vues[k].mirror && !G0.vues[OPP[k]].mirror ? ' <small>⇄</small>' : '') + '</button>').join('') +
       '<span style="flex:1"></span><button data-a="mir" class="pg-mirb' + (mir ? ' on' : '') + '" title="Cette vue reprend en MIROIR les extensions de ' + esc(vName(op)) + ' (menuiseries et ITE restent propres à chaque vue). Re-clic = annuler.">⇄ Miroir de ' + vName(op) + (mir ? ' ✓' : '') + '</button></div>') +
       '<div class="pg-scroll' + (st === 'menu' || st === 'fin' ? ' pg-noscr' : '') + '">' +
-      (st === 'masse' ? pmSec() : st === 'maison' ? '<div class="pg-top">' +
+      (st === 'masse' ? pmSec() : st === 'pret' ? pretSec(G0, CK, nBloc) : st === 'maison' ? '<div class="pg-top">' +
       '<section class="pg-s pg-c-maison"><h3>🏠 Maison <small>corps principal · commun aux 4 vues</small></h3><div class="pg-cols">' +
       '<div class="pg-col"><h4>Dimensions</h4>' + num('L', 'Longueur (face avant)') + num('P', 'Profondeur (pignons)') + '</div>' +
       '<div class="pg-col"><h4>Hauteurs</h4>' + (M.toit === '1pan' ? hts1() : num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit')) + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (vide sanitaire, marches…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + '</div>' +
@@ -637,8 +700,11 @@
     on('[data-a="x"]', () => bridge.close());
     on('[data-a="see"]', () => bridge.focus());
     // étapes
-    on('[data-step]', el => { const k = el.dataset.step; if (locked && k !== 'masse') { const n = host.querySelector('.pm-go'); if (n) { n.classList.add('pm-flash'); n.scrollIntoView({ block: 'center' }); setTimeout(() => n.classList.remove('pm-flash'), 1200); } return; }
+    on('[data-step]', el => { const k = el.dataset.step; if (locked && k !== 'masse' && k !== 'pret') { const n = host.querySelector('.pm-go'); if (n) { n.classList.add('pm-flash'); n.scrollIntoView({ block: 'center' }); setTimeout(() => n.classList.remove('pm-flash'), 1200); } return; }
       curStep = k; stepPicked = true; try { localStorage.setItem('qlygocad.plansStep', k); } catch (e) { } render(host, bridge); });
+    on('[data-go]', el => { const [k, v] = el.dataset.go.split('|'); curStep = k; stepPicked = true; if (v && OPP[v]) { curView = v; try { localStorage.setItem('qlygocad.plansView', v); } catch (e) { } } render(host, bridge); const sc = host.querySelector('.pg-scroll'); if (sc) sc.scrollTop = 0; });
+    on('[data-a="pretOk"]', () => { if (dpCheck(G0).some(x => x.k === 'bloc')) return; G0.pret = { at: new Date().toISOString(), warn: dpCheck(G0).length, sig: pretSig(G0) }; chg(true); });
+    on('[data-a="pretNo"]', () => { delete G0.pret; chg(true); });
     on('[data-a="pmSkip"]', () => { curStep = 'maison'; render(host, bridge); });
     on('[data-a="cad"]', () => bridge.cadastre && bridge.cadastre());
     if (pm) {
@@ -771,5 +837,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
+  root.QCAD_PLANS_UI = { dpCheck, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2016,11 +2016,12 @@
       ['Placer ⇤ · ⇔ · ⇥ (carte d’un volume)', 'Côté face avant / centré / côté face arrière (volume collé sur un pignon) ou côté pignon G / centré / côté pignon D (volume devant ou derrière). Le placement suit la maison si elle change de taille ; taper une distance à la main le libère pour ajuster au mètre près.'],
       ['Débord de toit d’un volume', 'Chaque volume a SON débord (indépendant de celui de la maison). Un appentis (toit 1 pan) collé descend en s’éloignant de la maison.'],
       ['🗺 Plan masse du cadastre (Volumes)', 'Bouton dans Volumes : reprend automatiquement le bâtiment JAUNE du cadastre (parcelle du projet) et cherche, avec les cotes du repérage, quel mur est la face avant, l’arrière et les pignons. Le croquis montre alors le VRAI contour (jaune) avec la longueur de chaque mur. Lire le plan masse présélectionne aussi ce bâtiment.'],
-      ['Petit décroché du plan masse (≤ 1,20 m)', 'Une bande étroite collée à un mur (cage d’escalier, renfoncement…) n’est plus prise pour une moitié de maison : la MAISON reste le grand volume (le toit en croupe / 2 pans couvre toute la grande zone) et la bande devient un volume « Décroché » sous le pan du toit PROLONGÉ (même pente, égout plus bas, débord de chaque partie : double débord visible en vue de dessus). Hauteurs modifiables dans « Volumes ».'],
+      ['Petit décroché du plan masse (≤ 1,20 m)', 'Une bande étroite collée à un mur (cage d’escalier, renfoncement…) n’est plus prise pour une moitié de maison : la MAISON reste le grand volume et la bande devient « Décroché de la maison » (Toit = « Toit de la maison ») : MÊME hauteur d’égout et même débord, le pan du toit est avancé jusqu’à son mur et relié au faîtage ; la croupe (4 pans) ou le pignon (2 pans) s’élargit là où il affleure la maison, sinon un petit pan le referme. Ce choix « Toit de la maison » existe aussi pour tout volume accolé côté gouttière (② Volumes).'],
       ['Clic sur un mur du croquis (Volumes)', 'Si l’orientation trouvée n’est pas la bonne : clique le mur qui est la FACE AVANT (bleu = face avant actuelle) → les volumes et toutes les vues sont recalculés.'],
       ['2 hauteurs d’égout sur une façade (repérage)', 'Si le repérage porte 2 cotes verticales différentes (ex. 2,50 m à gauche, 3,50 m à droite), la façade est coupée en 2 parties : « Partie à 3,50 m d’égout » est créée dans Volumes, la limite est prise sur le décroché de la zone ITE (sinon au milieu).'],
       ['┆ Trait séparateur (glisser)', 'Trait blanc pointillé (non imprimé) entre deux parties au même nu (maison / partie à autre hauteur, garage…). Le curseur devient ⟷ : GLISSER à gauche / droite = la partie d’un côté rétrécit, l’autre s’élargit ; au relâché toutes les vues sont redessinées.'],
       ['＋ Ajouter un étage (ligne des menuiseries)', 'Ajoute un 2e trait blanc = ligne du dessous + 2,80 m (modifiable, ✕ = retirer). Le tableau gagne une colonne « Niveau » (RDC / Étage 1…) : chaque fenêtre se cale sous la ligne de SON niveau ; une porte-fenêtre d’étage part du plancher de l’étage (ligne − hauteur de porte). Une porte de garage reste au RDC'],
+      ['Niveau de chaque menuiserie (③ Menuiseries)', 'Colonne « Niveau » : Sous-sol, Soubassement, RDC, Étage 1, 2… pour TOUTES les menuiseries, portes de garage comprises (une porte de garage en Soubassement part du sol ; à un étage, du plancher de cet étage).'],
       ['Niveau « Soubassement » (③ Menuiseries)', 'Quand la maison a un soubassement (② Maison) : le tableau des menuiseries propose le niveau « Soubassement » (en plus de RDC / Étage / Sous-sol) et un champ « 📏 Soubassement : trait SOUS le niveau 0 à … m » (0,20 m par défaut). Un trait blanc « Soubassement » (non imprimé) est tracé à cette hauteur sur les plans : les fenêtres de ce niveau (soupiraux, vide sanitaire…) se posent dessous, leur allège est comptée depuis le sol.'],
       ['Écarts égaux (glisser une menuiserie)', 'En glissant une menuiserie sur le plan (③ / ④), sur la même rangée : elle se cale à la MÊME distance d’une voisine qu’un écart déjà présent entre deux menuiseries (ex. une au milieu, une à droite → la 3e se pose à gauche au même écart). Deux barres orange « = 1,20 m » montrent les écarts égaux. Alt = pas de calage.'],
       ['🅢 Sous-sol (niveau -1)', 'Création de plans › ② Maison : « Ajouter un sous-sol », sa profondeur sous le niveau 0 (le sol / la route) et les faces où il est APPARENT (terrain au niveau du sous-sol : accès garage…). Le sous-sol est SOUS le niveau 0 (sous la route) : sur ces faces il est dessiné sous le trait de sol ; ailleurs il est enterré (invisible). Le soubassement, lui, reste au-dessus du niveau 0 (il surélève la maison) : on peut avoir les deux. En ③, colonne Niveau = « Sous-sol » : la menuiserie (porte de garage, fenêtre, porte…) part du sol du sous-sol ; une porte de garage ajoutée sur une face apparente y va directement. En rouge = face où il est enterré (non dessinée). En 3D : murs du sous-sol + terrain creusé devant les faces apparentes. PARTIE VISIBLE : sous chaque face cochée, « depuis le bord gauche » / « depuis le bord droit » + distance (m), ou « centrée, décalée de » + décalage du milieu (m, + = vers la droite, 0 = au milieu) — maison vue de face — et « largeur … m » = seule cette partie est apparente (ex. descente de garage de 3 m) ; vide = toute la façade (⚠ tant que ce n’est pas précisé). Les menuiseries du sous-sol sans position s’y répartissent ; en 3D seule cette partie est creusée.'],
@@ -6700,7 +6701,7 @@
       L(it, roof, 'toit', true, true); if (hatch) Hh(it, roof);   // hachure AU-DESSUS de la gouttière
       return { hl: he, hr: he };
     }
-    function pignonVol(it, x0, w, he, hf, tt, lowLeft0) {
+    function pignonVol(it, x0, w, he, hf, tt, lowLeft0, el, er) {   // el / er : pignon ÉLARGI à gauche / à droite (décroché au même nu, maison 2 pans)
       if (tt === 'plat') return facadeVol(it, x0, w, he, hf, 'plat', false);
       if (tt === '4pans') {   // croupe vue de face : triangle de toit hachuré au-dessus de la gouttière
         L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0, he]], 'murs', true, true);
@@ -6715,10 +6716,10 @@
         L(it, [[ax, ay], [bx, by], [bx, by + T], [ax, ay + T]], 'toit', true, true);
         return { hl: yl, hr: yr };
       }
-      const t = (hf - he) / (w / 2);   // 2 pans : mur en triangle + rives de profil
-      L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0 + w / 2, hf], [x0, he]], 'murs', true, true);
-      L(it, [[x0 - D, he - D * t], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [x0 - D, he - D * t + T]], 'toit', true, true);
-      L(it, [[x0 + w + D, he - D * t], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [x0 + w + D, he - D * t + T]], 'toit', true, true);
+      el = el || 0; er = er || 0; const tl = (hf - he) / (w / 2 + el), tr = (hf - he) / (w / 2 + er), xl = x0 - el, xr = x0 + w + er;   // 2 pans : mur en triangle + rives de profil
+      L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he]].concat(er ? [[xr, he]] : []).concat([[x0 + w / 2, hf]]).concat(el ? [[xl, he]] : []).concat([[x0, he]]), 'murs', true, true);
+      L(it, [[xl - D, he - D * tl], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [xl - D, he - D * tl + T]], 'toit', true, true);
+      L(it, [[xr + D, he - D * tr], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [xr + D, he - D * tr + T]], 'toit', true, true);
       return { hl: he, hr: he };
     }
     // ---- maison = VOLUMES RECTANGULAIRES (le corps principal + les annexes : garage, aile en L…) ----
@@ -6741,14 +6742,41 @@
       else { if (Math.abs(b.y + b.d - mb.y) < 30) ext.av = Math.max(ext.av || 0, b.d * len); else if (Math.abs(b.y - mb.y - mb.d) < 30) ext.ar = Math.max(ext.ar || 0, b.d * len); } });
     if (mb.ridge === 'x') { if (vk === 'avant') { ext.l = ext.g || 0; ext.r = ext.d || 0; } else if (vk === 'arriere') { ext.l = ext.d || 0; ext.r = ext.g || 0; } }
     else { if (vk === 'pignon-g') { ext.l = ext.ar || 0; ext.r = ext.av || 0; } else if (vk === 'pignon-d') { ext.l = ext.av || 0; ext.r = ext.ar || 0; } }
+    // DÉCROCHÉ de la maison (toit « maison ») collé côté gouttière : murs à la même hauteur d'égout, même débord ; le pan
+    // de la maison est AVANCÉ jusqu'au mur du décroché et relié au faîtage (croupe / pignon élargis au bout où il affleure)
+    function stepVol(it, b, p, u0) {
+      const sd = pgStepSide(mb, b), he = mb.he, hf = mb.hf, y0 = he + T, mu0 = mp.u0 - sh, mW = mp.w, four = mb.toit === '4pans';
+      L(it, [[u0, 0], [u0 + p.w, 0], [u0 + p.w, he], [u0, he]], 'murs', true, true);
+      if (vk === PG_OPP[sd]) return { hl: he, hr: he };   // de l'autre côté : caché derrière la maison
+      const roofP = poly => { L(it, poly, 'toit', true, true); Hh(it, poly); };
+      if (vk === sd) {   // vu de face : pan avancé, de la gouttière du décroché jusqu'au faîtage
+        const eL = u0 - D, eR = u0 + p.w + D, fl = Math.abs(u0 - mu0) < 30, fr = Math.abs(u0 + p.w - mu0 - mW) < 30;
+        const ins = four ? Math.min(mW / 2, mp.size / 2) : -D, rA = mu0 + ins, rB = mu0 + mW - ins, cl = v => Math.max(rA, Math.min(rB, v));
+        L(it, [[eL, he], [eR, he], [eR, y0], [eL, y0]], 'toit', true, true);
+        if (hf > y0) roofP([[eL, y0], [eR, y0], [fr ? rB : cl(u0 + p.w), hf], [fl ? rA : cl(u0), hf]]);
+        return { hl: he, hr: he };
+      }
+      // vue de bout (croupe / pignon) : le décroché dépasse à gauche ou à droite de la maison
+      const left = u0 < mu0 - 1, out = left ? u0 : u0 + p.w, inn = left ? mu0 : mu0 + mW, ax = mu0 + mW / 2, sg = left ? -1 : 1, flush = Math.abs(p.dep - mp.dep) < 30;
+      if (!four && flush) {   // pignon élargi : mur jusqu'au rampant prolongé + rive
+        // pignon élargi : dessiné par la maison (pignonVol, gext)
+      } else {
+        L(it, [[out + sg * D, he], [inn + sg * D, he], [inn + sg * D, y0], [out + sg * D, y0]], 'toit', true, true);   // gouttière du décroché (dans le prolongement)
+        if (hf > y0) roofP([[out + sg * D, y0], [inn + sg * D, y0], [ax, hf]]);   // croupe élargie / pan de fermeture
+      }
+      return { hl: he, hr: he };
+    }
+    const gext = { l: 0, r: 0 };   // pignon de la maison ÉLARGI par un décroché au même nu (2 pans)
+    if (mb.toit === '2pans') boxes.slice(1).forEach(b => { if (b.toit !== 'maison') return; const sd = pgStepSide(mb, b); if (!sd || vk === sd || vk === PG_OPP[sd]) return; const p = pj(b); if (Math.abs(p.dep - mp.dep) >= 30) return; if (p.u0 < mp.u0 - 1) gext.l = Math.max(gext.l, p.w); else gext.r = Math.max(gext.r, p.w); });
     boxes.forEach((b, bi) => {
       const p = pj(b), u0 = p.u0 - sh, it = bi === 0 ? main : mk(1 + (mp.dep - p.dep) / 1e6), tt = b.toit;
       let h; D = b.D != null ? b.D : D0;
-      if (p.gut && tt === '1pan' && p.low === 'high') {   // monopente vue du côté HAUT : mur jusqu'en haut + rive
+      if (bi > 0 && tt === 'maison' && pgStepSide(mb, b)) h = stepVol(it, b, p, u0);   // DÉCROCHÉ : même égout, pan relié au faîtage de la maison
+      else if (p.gut && tt === '1pan' && p.low === 'high') {   // monopente vue du côté HAUT : mur jusqu'en haut + rive
         L(it, [[u0, 0], [u0 + p.w, 0], [u0 + p.w, b.hf], [u0, b.hf]], 'murs', true, true);
         L(it, [[u0 - D, b.hf], [u0 + p.w + D, b.hf], [u0 + p.w + D, b.hf + T], [u0 - D, b.hf + T]], 'toit', true, true); h = { hl: b.hf, hr: b.hf };
       } else if (p.gut) h = facadeVol(it, u0, p.w, b.he, b.hf, tt === '1pan' ? '2pans' : tt, true, p.size, bi === 0 ? ext.l : 0, bi === 0 ? ext.r : 0);
-      else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null);
+      else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null, bi === 0 ? gext.l : 0, bi === 0 ? gext.r : 0);
       if (bi === 0) { hl = h.hl; hr = h.hr; }
       faces.push({ b, u0, u1: u0 + p.w, dep: p.dep, it });
     }); D = D0;
@@ -6842,10 +6870,20 @@
     return a;
   }
   // Volumes de la maison (mm) : corps principal (Maison) + annexes (page « Volumes » ou lecture du plan masse).
+  // côté de la maison où un volume est collé, s'il peut être un DÉCROCHÉ sous le toit de la maison (côté gouttière, maison à 2 ou 4 pans)
+  function pgStepSide(mb, b) {
+    if (!mb || (mb.toit !== '2pans' && mb.toit !== '4pans')) return null; const t = 30, inY = b.y >= mb.y - t && b.y + b.d <= mb.y + mb.d + t, inX = b.x >= mb.x - t && b.x + b.w <= mb.x + mb.w + t;
+    const sd = Math.abs(b.x + b.w - mb.x) < t && inY ? 'pignon-g' : Math.abs(b.x - mb.x - mb.w) < t && inY ? 'pignon-d' : Math.abs(b.y + b.d - mb.y) < t && inX ? 'avant' : Math.abs(b.y - mb.y - mb.d) < t && inX ? 'arriere' : null;
+    if (!sd) return null; return (mb.ridge === 'y') === (sd.indexOf('pignon') === 0) ? sd : null;
+  }
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
     const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true, low1: M.toit === '1pan' && PUI.low1 ? PUI.low1(M) : null }];   // monopente : côté BAS choisi (égouts avant / arrière différents)
-    ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M); const he = Math.max(500, k(a.he || M.He)); out.push({ sousToit: !!a.sousToit, x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai, D: a.D != null && a.D !== '' && isFinite(+a.D) ? Math.max(0, k(a.D)) : null, low1: a.toit === '1pan' ? ({ g: 'pignon-g', d: 'pignon-d', av: 'avant', ar: 'arriere' })[a.attach] || null : null });
+    ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M);
+      if (a.step && a.toit === '1pan' && !a.stepOk) { a.toit = 'maison'; a.nature = a.nature === 'extension' ? 'maison' : a.nature; a.nom = a.nom === 'Décroché' ? 'Décroché de la maison' : a.nom; }   // décroché v1.1.165 (appentis) -> toit de la maison
+      if (a.step) a.stepOk = true;
+      if (a.toit === 'maison') { a.he = M.He; a.hf = M.Hf; }   // décroché : même égout / faîtage que la maison
+      const he = Math.max(500, k(a.he || M.He)); out.push({ sousToit: !!a.sousToit, x: k(a.x), y: k(a.y), w: k(a.w), d: k(a.d), he, hf: Math.max(he, k(a.hf || M.Hf)), toit: a.toit || '2pans', ridge: a.faitage === 'y' ? 'y' : 'x', ite: a.ite !== false, nom: a.nom, ai, D: a.D != null && a.D !== '' && isFinite(+a.D) ? Math.max(0, k(a.D)) : null, low1: a.toit === '1pan' ? ({ g: 'pignon-g', d: 'pignon-d', av: 'avant', ar: 'arriere' })[a.attach] || null : null });
       const b = out[out.length - 1]; if (b.low1) b.ridge = b.low1.indexOf('pignon') === 0 ? 'y' : 'x'; });   // appentis collé : la pente DESCEND en s'éloignant de la maison
     return out;
   }
@@ -6999,7 +7037,8 @@
           // SOUS-SOL : posée depuis le sol du sous-sol ; pas dessinée là où il est enterré
           const SSm = +m.niv < 0 ? pgSS(M) : null, SB = !SSm && m.niv === 'sb', sbLine = Hs - Math.round((M.sb == null ? 0.2 : Math.max(0, +M.sb || 0)) * 1000);   // SOUBASSEMENT : posée sous le trait à −sb du niveau 0, allège depuis le sol
           if (SSm && !SSm.f[vk]) { m._lib = 'enterrée — sous-sol non apparent sur cette face'; return; }
-          const nv = SSm || SB || m.type === 'garage' ? 0 : Math.max(0, Math.min(HL.length - 1, +m.niv || 0)), ln = HL[nv] || hm, base = SSm ? -SSm.h : SB ? 0 : Hs;
+          const nv = SSm || SB ? 0 : Math.max(0, Math.min(HL.length - 1, +m.niv || 0)), ln = HL[nv] || hm, base = SSm ? -SSm.h : SB ? 0 : Hs;
+          if (m.type === 'garage' && !SSm && !SB && !m.allLibre) m.all = nv > 0 ? Math.round((ln - (HL[0] || hm)) * 100) / 100 : 0;   // porte de garage : posée au sol de SON niveau (RDC, étage…)
           if (SSm) { if (m.type !== 'fenetre' && !m.allLibre) m.all = 0; }
           else if (SB) { if (m.type !== 'fenetre' && !m.allLibre) m.all = 0; }
           else if (hm > 0 && (m.type === 'pf' || m.type === 'porte') && !m.allLibre) { m.h = hm; m.all = Math.round((ln - hm) * 100) / 100; }
@@ -7331,15 +7370,15 @@
     G0.vol = { annexes: R0.slice(1).map((r, i) => { const small = r.w * r.d < 0.45 * m.w * m.d, o0 = old[i] || {}, o = /^Volume/.test(o0.nom || '') && !o0.nature ? {} : o0;
       const att = Math.abs(r.x + r.w) < 0.03 ? 'g' : Math.abs(r.x - m.w) < 0.03 ? 'd' : Math.abs(r.y + r.d) < 0.03 ? 'av' : Math.abs(r.y - m.d) < 0.03 ? 'ar' : 'libre', side = M.faitage === 'y' ? (att === 'av' || att === 'ar') : (att === 'g' || att === 'd');
       // petit DÉCROCHÉ (≤ 1,20 m) collé côté gouttière : le pan de la maison est PROLONGÉ dessus (appentis dans le même plan)
-      const dep = att === 'g' || att === 'd' ? r.w : r.d, He = +M.He || 2.5, half = (M.faitage === 'y' ? m.w : m.d) / 2, slope = (+M.Hf > He && half > 0) ? (+M.Hf - He) / half : 0;
-      const step = !o.toit && att !== 'libre' && !side && dep <= 1.2 && M.toit !== 'plat' && M.toit !== '1pan' && slope > 0, r2 = v => Math.round(v * 100) / 100;
-      if (step) return { nom: o.nom || 'Décroché', nature: o.nature || 'extension', step: true, attach: att, sousToit: false, x: r.x, y: r.y, w: r.w, d: r.d, he: r2(Math.max(1.8, He - dep * slope)), hf: r2(He), toit: '1pan', faitage: r.w >= r.d ? 'x' : 'y', ite: o.ite != null ? o.ite : true };
+      const dep = att === 'g' || att === 'd' ? r.w : r.d;
+      const step = !o.toit && att !== 'libre' && !side && dep <= 1.2 && M.toit !== 'plat' && M.toit !== '1pan';
+      if (step) return { nom: o.nom || 'Décroché de la maison', nature: o.nature || 'maison', step: true, stepOk: true, attach: att, sousToit: false, x: r.x, y: r.y, w: r.w, d: r.d, he: M.He, hf: M.Hf, toit: 'maison', faitage: r.w >= r.d ? 'x' : 'y', ite: o.ite != null ? o.ite : true };
       return { nom: o.nom || 'Volume à préciser (garage, véranda, perron…)', nature: o.nature || '', attach: att, sousToit: o.sousToit != null ? o.sousToit : small && side, x: r.x, y: r.y, w: r.w, d: r.d, he: o.he || (small ? Math.min(+M.He || 2.5, 2.5) : M.He), hf: o.hf || (small ? Math.min(+M.Hf || 3.5, 3.6) : M.Hf), toit: o.toit || '2pans', faitage: r.w >= r.d ? 'x' : 'y', ite: o.ite != null ? o.ite : !small }; }), src, at: Date.now() };
     if (R0.frame) G0.vol.frame = R0.frame;
     if (info && R0.polys) { G0.vol.poly = R0.polys; G0.vol.polyW = info.polys.map(pl => pl.map(q => [Math.round(q.x), Math.round(q.y)])); if (info.manual) G0.vol.manual = true; }
     const X0 = Math.min(...R0.map(r => r.x)), X1 = Math.max(...R0.map(r => r.x + r.w)), Y0 = Math.min(...R0.map(r => r.y)), Y1 = Math.max(...R0.map(r => r.y + r.d));
     const fm = v => fmtM(v * 1000);
-    const msg = ('📐 Plan masse lu : maison ' + fm(m.w) + ' × ' + fm(m.d) + ' m' + (R0.length > 1 ? ' + ' + (R0.length - 1) + ' volume(s) accolé(s) : ' + R0.slice(1).map((r, i) => fm(r.w) + ' × ' + fm(r.d) + ((G0.vol.annexes[i] || {}).step ? ' (décroché : pan du toit prolongé dessus)' : '')).join(', ') : '') + ' · face avant totale ' + fm(X1 - X0) + ' m · pignons ' + fm(Y1 - Y0) + ' m — vérifie les hauteurs dans « Volumes ».');
+    const msg = ('📐 Plan masse lu : maison ' + fm(m.w) + ' × ' + fm(m.d) + ' m' + (R0.length > 1 ? ' + ' + (R0.length - 1) + ' volume(s) accolé(s) : ' + R0.slice(1).map((r, i) => fm(r.w) + ' × ' + fm(r.d) + ((G0.vol.annexes[i] || {}).step ? ' (décroché : même égout, toit de la maison relié au faîtage)' : '')).join(', ') : '') + ' · face avant totale ' + fm(X1 - X0) + ' m · pignons ' + fm(Y1 - Y0) + ' m — vérifie les hauteurs dans « Volumes ».');
     if (G0.rep && G0.rep.map) { pgRepMap(G0); pgSplitHeights(G0); }
     return msg;
   }

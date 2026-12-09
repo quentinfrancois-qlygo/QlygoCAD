@@ -249,8 +249,42 @@ function roofSlab(poly, mat, ep, eave) {   // poly = [[x,y,z]...] (mm), sens que
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pe, 3)); ge.setIndex(ie); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: '#efefec', roughness: 0.7, side: THREE.DoubleSide })); me.castShadow = true; grp.add(me);
   return grp;
 }
-function roofOf(b, Hs, D) {
+// DÉCROCHÉ de la maison (toit « maison ») : collé côté gouttière d'une maison à 2 / 4 pans -> côté, sinon null
+function stepSide(mb, b) {
+  if (!mb || (mb.toit !== '2pans' && mb.toit !== '4pans')) return null; const t = 30, inY = b.y >= mb.y - t && b.y + b.d <= mb.y + mb.d + t, inX = b.x >= mb.x - t && b.x + b.w <= mb.x + mb.w + t;
+  const sd = Math.abs(b.x + b.w - mb.x) < t && inY ? 'pignon-g' : Math.abs(b.x - mb.x - mb.w) < t && inY ? 'pignon-d' : Math.abs(b.y + b.d - mb.y) < t && inX ? 'avant' : Math.abs(b.y - mb.y - mb.d) < t && inX ? 'arriere' : null;
+  if (!sd) return null; return (mb.ridge === 'y') === (sd.indexOf('pignon') === 0) ? sd : null;
+}
+// pans du décroché : même égout (ze) et même débord que la maison ; pan avancé jusqu'au mur du décroché et relié au faîtage ;
+// au bout où il affleure la maison : croupe élargie (4 pans) ou pignon élargi (2 pans) ; ailleurs : petit pan de fermeture
+function stepRoof(g, mb, sb, sd, Hs, D, ep, ze, hf, half, ra, rb, mat) {
+  const four = mb.toit === '4pans', gy = sd.indexOf('pignon') === 0, e = gy ? sb.w : sb.d;
+  const S0 = gy ? mb.y : mb.x, S1 = gy ? mb.y + mb.d : mb.x + mb.w, sa = gy ? sb.y : sb.x, sbb = gy ? sb.y + sb.d : sb.x + sb.w;
+  const P = (s, n, z) => sd === 'pignon-g' ? [mb.x + n, s, z] : sd === 'pignon-d' ? [mb.x + mb.w - n, s, z] : sd === 'avant' ? [s, mb.y + n, z] : [s, mb.y + mb.d - n, z];
+  const RA = four ? ra : S0 - D, RB = four ? rb : S1 + D, cl = v => Math.max(RA, Math.min(RB, v)), fl = Math.abs(sa - S0) < 30, fr = Math.abs(sbb - S1) < 30;
+  const eA = (fl ? S0 : sa) - D, eB = (fr ? S1 : sbb) + D, tA = fl ? RA : cl(sa), tB = fr ? RB : cl(sbb), ev = gy ? [0, 1] : [1, 0], en = gy ? [1, 0] : [0, 1];
+  const pan = [P(eA, -e - D, ze), P(eB, -e - D, ze), P(tB, half, hf)]; if (Math.abs(tB - tA) > 1) pan.push(P(tA, half, hf));
+  g.add(roofSlab(pan, mat, ep, ev));
+  [[fl, eA, tA, sa - D], [fr, eB, tB, sbb + D]].forEach(([flush, eE, tE, sE]) => {
+    if (flush && four) g.add(roofSlab([P(eE, -e - D, ze), P(eE, -D, ze), P(tE, half, hf)], mat, ep, en));   // croupe élargie
+    else if (!flush) g.add(roofSlab([P(sE, -e - D, ze), P(sE, -D, ze), P(tE, half, hf)], mat, ep, en));   // pan de fermeture (vers la maison)
+  });
+}
+// pignon ÉLARGI (maison 2 pans, décroché au même nu que le pignon) : remplissage du mur sous le rampant prolongé
+function stepGable(root, mb, sb, sd, Hs) {
+  if (mb.toit !== '2pans') return; const gy = sd.indexOf('pignon') === 0, e = gy ? sb.w : sb.d;
+  [[gy ? Math.abs(sb.y - mb.y) < 30 : Math.abs(sb.x - mb.x) < 30, gy ? 'avant' : 'pignon-g'], [gy ? Math.abs(sb.y + sb.d - mb.y - mb.d) < 30 : Math.abs(sb.x + sb.w - mb.x - mb.w) < 30, gy ? 'arriere' : 'pignon-d']].forEach(([ok, gs]) => {
+    if (!ok) return; const sdg = sideOf(mb, gs), L = sdg.L, half = L / 2, he = Hs + mb.he, hf = Hs + mb.hf;
+    // côté du décroché dans le repère du pignon (u = 0 à gauche vu de dehors)
+    const atStart = (gs === 'avant' && sd === 'pignon-g') || (gs === 'arriere' && sd === 'pignon-d') || (gs === 'pignon-g' && sd === 'arriere') || (gs === 'pignon-d' && sd === 'avant');
+    const pts = atStart ? [[-e, he], [0, he], [half, hf]] : [[L, he], [L + e, he], [half, hf]];
+    const sh = new THREE.Shape(); sh.moveTo(pts[0][0] / 1000, pts[0][1] / 1000); pts.slice(1).forEach(q => sh.lineTo(q[0] / 1000, q[1] / 1000)); sh.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }), MAT.enduit); m.applyMatrix4(sideMatrix(sdg, -200)); m.castShadow = true; m.receiveShadow = true; root.add(m);
+  });
+}
+function roofOf(b, Hs, D, B) {
   const ep = 160, g = new THREE.Group(), x0 = b.x - D, x1 = b.x + b.w + D, y0 = b.y - D, y1 = b.y + b.d + D, flat = b.toit === 'plat' || b.hf <= b.he + 1, he = Hs + b.he + (flat ? 0 : ep), hf = Hs + b.hf + (flat ? 0 : ep), rx = b.ridge !== 'y';   // toit posé SUR les murs (dessous = haut du mur)
+  if (b.toit === 'maison' && B && stepSide(B.find(o => o.main) || B[0], b)) return g;   // décroché : couvert par le toit de la maison
   if (flat) {   // toit plat : dalle grise + couvertine sur les murs
     g.add(boxM(b.w / 1000 - 0.1, 0.12, b.d / 1000 - 0.1, MAT.plat, (b.x + b.w / 2) / 1000, (he - 150) / 1000, -(b.y + b.d / 2) / 1000));
     const c = MAT.rive; [[b.x + b.w / 2, b.y, b.w + 60, 60], [b.x + b.w / 2, b.y + b.d, b.w + 60, 60], [b.x, b.y + b.d / 2, 60, b.d], [b.x + b.w, b.y + b.d / 2, 60, b.d]].forEach(([cx, cy, sx, sy]) => g.add(boxM(sx / 1000, 0.05, sy / 1000, c, cx / 1000, (he + 25) / 1000, -cy / 1000)));
@@ -263,6 +297,9 @@ function roofOf(b, Hs, D) {
     return g;
   }
   const half = (rx ? b.d : b.w) / 2, s = (hf - he) / half, ze = he - s * D;
+  const steps = b.main && B ? B.filter(o => o !== b && o.toit === 'maison').map(o => [o, stepSide(b, o)]).filter(q => q[1]) : [];
+  if (steps.length) { const four = b.toit === '4pans', ra0 = rx ? Math.min(b.x + b.w / 2, b.x + half) : Math.min(b.y + b.d / 2, b.y + half), rb0 = rx ? Math.max(b.x + b.w / 2, b.x + b.w - half) : Math.max(b.y + b.d / 2, b.y + b.d - half);
+    steps.forEach(([o, sd]) => stepRoof(g, b, o, sd, Hs, D, ep, ze, hf, half, four ? ra0 : null, four ? rb0 : null, MAT.toit)); }
   if (b.toit === '4pans') {
     if (rx) { const ym = b.y + b.d / 2, ra = Math.min(b.x + b.w / 2, b.x + half), rb = Math.max(b.x + b.w / 2, b.x + b.w - half);
       g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [rb, ym, hf], [ra, ym, hf]], MAT.toit, ep, [1, 0]));
@@ -1159,7 +1196,8 @@ function build() {
         if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(237,160,32,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
       });
     });
-    const r = roofOf(b, Hs, b.D != null ? +b.D : D); root.add(r);   // le TOIT NE BOUGE PAS avant / après : seule l'ITE s'ajoute sur les murs
+    const r = roofOf(b, Hs, b.D != null ? +b.D : D, B); root.add(r);
+    if (b.toit === 'maison') { const mb = B.find(o => o.main) || B[0], sd = stepSide(mb, b); if (sd) stepGable(root, mb, b, sd, Hs); }   // le TOIT NE BOUGE PAS avant / après : seule l'ITE s'ajoute sur les murs
     // dalle basse (plancher vu par les baies)
     root.add(boxM(b.w / 1000, 0.05, b.d / 1000, MAT.murInt, (b.x + b.w / 2) / 1000, 0.025, -(b.y + b.d / 2) / 1000));
     // SOUS-SOL (niveau -1) sous la maison : murs du sol du sous-sol jusqu'au sol, percés de ses menuiseries (porte de garage…)

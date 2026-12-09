@@ -178,7 +178,20 @@ const MAT = {
   gc: new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: 0.4, metalness: 0.6 }),
   pierre: new THREE.MeshStandardMaterial({ color: '#cbb894', roughness: 1 }),
   objLib: new THREE.MeshStandardMaterial({ color: '#b7b0a3', roughness: 0.8 }),
+  alu: new THREE.MeshStandardMaterial({ color: '#3b4048', roughness: 0.35, metalness: 0.55 }),
+  toitVer: new THREE.MeshStandardMaterial({ color: '#cfe3ee', roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
+  bois: new THREE.MeshStandardMaterial({ color: '#8a6a4a', roughness: 0.8 }),
 };
+// VÉRANDA : soubassement maçonné bas + vitrage toute hauteur + montants / traverses alu (repère du côté : x = u, y = haut, z = vers dehors)
+function verandaWall(prof, L, Hs) {
+  const g = new THREE.Group(), z0 = Hs + 100, prof2 = prof.map(q => [q[0], q[1] - 60]);
+  g.add(wallMesh([[0, z0], [L, z0]], 0, L, 0, [], 160, MAT.mur).translateZ(-0.08));
+  g.add(wallMesh(prof2, 0, L, z0, [], 16, MAT.vitre).translateZ(-0.008));
+  const bar = (u1, z1, u2, z2) => { const len = Math.hypot(u2 - u1, z2 - z1) / 1000, m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.09), MAT.alu); m.position.set((u1 + u2) / 2000, (z1 + z2) / 2000, 0); m.rotation.z = Math.atan2(z2 - z1, u2 - u1); m.castShadow = true; g.add(m); };
+  const n = Math.max(1, Math.round(L / 1100)); for (let i = 0; i <= n; i++) { const u = Math.max(30, Math.min(L - 30, L * i / n)); bar(u, z0, u, topAt(prof, u) - 30); }
+  bar(0, z0, L, z0); for (let i = 0; i < 8; i++) { const a = L * i / 8, c = L * (i + 1) / 8; bar(a, topAt(prof, a) - 30, c, topAt(prof, c) - 30); }
+  return g;
+}
 const HL = new THREE.MeshStandardMaterial({ color: '#EDA020', emissive: '#EDA020', emissiveIntensity: 0.55, roughness: 0.5 });
 
 // ---------------------------------------------------------------- repères : plan (x droite, y vers l'arrière, mm) -> 3D (X, Y haut, Z = -y), en m
@@ -1163,7 +1176,7 @@ async function svLoad(next) {
 function build() {
   if (!data) return;
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
-  const B = data.boxes || [], Hs = +data.Hs || 0, D = +data.D || 0, apres = mode === 'apres', TH = 250, SB = 10, RAIL = Math.max(0, +data.rail || 0);
+  const apres = mode === 'apres', B = (data.boxes || []).filter(b => apres || !b.projet), Hs = +data.Hs || 0, D = +data.D || 0, TH = 250, SB = 10, RAIL = Math.max(0, +data.rail || 0);
   $('nom').textContent = data.nom ? ' · ' + data.nom : '';
   {   // toiture (avant = après) et menuiseries (après travaux : coloris du dossier / choisi ; avant : blanc)
     const ph = data.toitCol ? null : roofFromPhoto(), rc = data.toitCol || ph || TOIT_DEF; MAT.toit.color.set(rc); $('toitC').value = rc;
@@ -1175,16 +1188,30 @@ function build() {
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
   const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? (data.d3 != null ? Math.max(1, +data.d3) : 10) : 0;
   B.forEach((b, bi) => {
-    const key = b.main ? -1 : b.ai, Db = b.D != null ? +b.D : D;
+    const key = b.main ? -1 : b.ai, Db = b.D != null ? +b.D : D, nat = b.main ? '' : (b.nature || ''), ver = nat === 'veranda';
+    if (nat === 'terrasse' || nat === 'perron') { const t = Math.max(30, Hs + (+b.he || 0)); root.add(boxM(b.w / 1000, t / 1000, b.d / 1000, MAT.beton, (b.x + b.w / 2) / 1000, t / 2000, -(b.y + b.d / 2) / 1000)); return; }   // une DALLE
+    if (nat === 'carport' || nat === 'pergola') {   // OUVERT : poteaux (+ toit pour le carport, poutres et chevrons pour la pergola)
+      const ps = 140, top = Hs + b.he, post = (x, y) => root.add(boxM(ps / 1000, top / 1000, ps / 1000, nat === 'pergola' ? MAT.bois : MAT.alu, (x + ps / 2) / 1000, top / 2000, -(y + ps / 2) / 1000));
+      const nx = Math.max(1, Math.ceil(b.w / 3500)), ny = Math.max(1, Math.ceil(b.d / 3500));
+      for (let i = 0; i <= nx; i++) { const x = b.x + (b.w - ps) * i / nx; post(x, b.y); post(x, b.y + b.d - ps); }
+      for (let j = 1; j < ny; j++) { const y = b.y + (b.d - ps) * j / ny; post(b.x, y); post(b.x + b.w - ps, y); }
+      if (nat === 'carport') root.add(roofOf(b, Hs, Db, B));
+      else { const bt = 220, z = top - bt / 2, W2 = b.w + 500, D2 = b.d + 500;
+        root.add(boxM(W2 / 1000, bt / 1000, 0.08, MAT.bois, (b.x + b.w / 2) / 1000, z / 1000, -(b.y + 40) / 1000)); root.add(boxM(W2 / 1000, bt / 1000, 0.08, MAT.bois, (b.x + b.w / 2) / 1000, z / 1000, -(b.y + b.d - 40) / 1000));
+        const along = b.w >= b.d, n = Math.max(2, Math.round((along ? b.w : b.d) / 600));
+        for (let i = 0; i <= n; i++) { const t = i / n; root.add(along ? boxM(0.06, 0.16, D2 / 1000, MAT.bois, (b.x + b.w * t) / 1000, (top + 80) / 1000, -(b.y + b.d / 2) / 1000) : boxM(W2 / 1000, 0.16, 0.06, MAT.bois, (b.x + b.w / 2) / 1000, (top + 80) / 1000, -(b.y + b.d * t) / 1000)); } }
+      return;
+    }
     SIDES.forEach(s => {
       const sd = sideOf(b, s), prof = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
       const ms = (data.menus || []).filter(m => m.v === s && m.box === key && !m.ss);
       const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2), bb = Math.max(20, m.z0), t = Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30); if (c - a > 50 && t - bb > 50 && !holes.some(h => a < h.c && c > h.a && bb < h.t && t > h.b)) { holes.push({ a, b: bb, c, t, m }); } });
-      const wall = wallMesh(prof, 0, sd.L, 0, holes, TH, MAT.mur); wall.applyMatrix4(sideMatrix(sd, -TH)); root.add(wall);
+      if (ver) { const vw = verandaWall(prof, sd.L, Hs); vw.applyMatrix4(sideMatrix(sd, -TH / 2)); root.add(vw); }
+      else { const wall = wallMesh(prof, 0, sd.L, 0, holes, TH, MAT.mur); wall.applyMatrix4(sideMatrix(sd, -TH)); root.add(wall); }
       // soubassement : bandeau gris en pied de mur, au nu du mur. Il NE BOUGE PAS avant / après : s'il n'est pas isolé,
       // l'ITE du dessus le dépasse (décroché visible) — seule l'ITE / le D3 (traits bleus / verts du plan) ajoute de l'épaisseur
-      if (Hs > 0) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, [], SB, MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
-      if (ep > 0) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
+      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, [], SB, MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
+      if (ep > 0 && !ver) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
         const z0 = RAIL;   // départ au RAIL, mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
         const skin = wallMesh(prof, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
@@ -1201,6 +1228,7 @@ function build() {
       });
     });
     const r = roofOf(b, Hs, b.D != null ? +b.D : D, B); root.add(r);
+    if (ver) r.traverse(o => { if (!o.isMesh) return; const sw = m => m === MAT.toit || m === MAT.toitDessous ? MAT.toitVer : m; o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); });   // toit VITRÉ
     if (b.toit === 'maison') { const mb = B.find(o => o.main) || B[0], sd = stepSide(mb, b); if (sd) stepGable(root, mb, b, sd, Hs); }   // le TOIT NE BOUGE PAS avant / après : seule l'ITE s'ajoute sur les murs
     // dalle basse (plancher vu par les baies)
     root.add(boxM(b.w / 1000, 0.05, b.d / 1000, MAT.murInt, (b.x + b.w / 2) / 1000, 0.025, -(b.y + b.d / 2) / 1000));

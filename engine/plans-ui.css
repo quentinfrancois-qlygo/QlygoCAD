@@ -328,8 +328,27 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-osvg{width:100%;max-width:560px;display:block;margin:0 auto}
 .pg-osvg.pg-omode{cursor:crosshair;outline:2px dashed var(--primary);outline-offset:-3px;border-radius:6px}
 .pg-ohint{color:var(--primary);font-weight:600}
+.pg-osvg:not(.pg-omode) .pg-oskit{cursor:move}
+.pg-osvg{touch-action:none}
+.pg-osvg .pg-oh{cursor:grab}
+.pg-gcask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;padding:8px 10px;border:1px solid var(--primary);border-radius:8px;background:rgba(237,160,32,.1);font-size:12.5px}
+.pg-gcask small{color:var(--muted)}
 .pg-onum{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#10141d;font-size:11px;margin-right:6px}
 .pg-add.on{border-color:var(--primary);color:var(--primary);border-style:solid}
 .pg-hsf{margin:4px 0 8px}.pg-hsf summary{cursor:pointer;color:var(--primary);font-size:12px}
 .pg-hsfg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 4px}.pg-hsfg label{display:flex;flex-direction:column;font-size:11px;color:var(--muted)}
 .pg-hsfg input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px}
+.pg-addann{margin-top:14px;border-top:1px solid var(--border);padding-top:10px}.pg-addann h4{margin:0 0 8px}.pg-addann h4 small{font-weight:400;color:var(--muted);font-size:11px}
+.pg-addg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.pg-addg .pg-add{width:auto;padding:6px 4px;font-size:12px}
+.pg-anncards{display:flex;flex-direction:column;gap:8px}
+
+/* soubassement par façade : cassures de pente du terrain */
+.pg-hsfk{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px}
+.pg-hsfk>b,.pg-hsfk>small{grid-column:1/-1}
+.pg-hsfk label{display:flex;flex-direction:column;font-size:11.5px;color:var(--muted)}
+.pg-hsfk label span{display:flex;align-items:center;gap:4px}
+.pg-hsfk input{width:64px}
+.pg-knee{position:absolute;width:0;height:0;z-index:4;cursor:ew-resize}
+.pg-knee i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;background:var(--primary);border:2px solid #fff;transform:rotate(45deg);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pg-knee span{position:absolute;left:-30px;top:10px;width:60px;text-align:center;font-size:10.5px;font-weight:700;color:var(--primary);text-shadow:0 0 3px #000;pointer-events:none}
+.pg-knee.drag i{background:#fff}

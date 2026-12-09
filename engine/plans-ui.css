@@ -322,3 +322,14 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-guide.pg-gap::before,.pg-guide.pg-gap::after{content:'';position:absolute;top:-5px;width:2px;height:12px;background:#EDA020}
 .pg-guide.pg-gap::before{left:-2px}.pg-guide.pg-gap::after{right:-2px}
 .pg-guide.pg-gap span{position:absolute;left:50%;top:5px;transform:translateX(-50%);background:#EDA020;color:#1a1205;font:700 11px system-ui,sans-serif;padding:1px 5px;border-radius:4px;white-space:nowrap}
+
+/* ③ Création d'objets */
+.pg-c-obj .pg-osk{background:#10141d;border:1px solid var(--border);border-radius:8px;margin:6px 0 10px;padding:4px}
+.pg-osvg{width:100%;max-width:560px;display:block;margin:0 auto}
+.pg-osvg.pg-omode{cursor:crosshair;outline:2px dashed var(--primary);outline-offset:-3px;border-radius:6px}
+.pg-ohint{color:var(--primary);font-weight:600}
+.pg-onum{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#10141d;font-size:11px;margin-right:6px}
+.pg-add.on{border-color:var(--primary);color:var(--primary);border-style:solid}
+.pg-hsf{margin:4px 0 8px}.pg-hsf summary{cursor:pointer;color:var(--primary);font-size:12px}
+.pg-hsfg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 4px}.pg-hsfg label{display:flex;flex-direction:column;font-size:11px;color:var(--muted)}
+.pg-hsfg input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px}

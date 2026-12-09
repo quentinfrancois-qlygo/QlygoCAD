@@ -176,6 +176,7 @@ const MAT = {
   appui: new THREE.MeshStandardMaterial({ color: '#d9d5cc', roughness: 0.8 }),
   beton: new THREE.MeshStandardMaterial({ color: '#c3beb4', roughness: 0.95 }),
   gc: new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: 0.4, metalness: 0.6 }),
+  grillage: new THREE.MeshStandardMaterial({ color: '#2f5a3a', roughness: 0.7, transparent: true, opacity: 0.45 }),
   pierre: new THREE.MeshStandardMaterial({ color: '#cbb894', roughness: 1 }),
   objLib: new THREE.MeshStandardMaterial({ color: '#b7b0a3', roughness: 0.8 }),
   alu: new THREE.MeshStandardMaterial({ color: '#3b4048', roughness: 0.35, metalness: 0.55 }),
@@ -1268,18 +1269,36 @@ function build() {
   }); }
   // ③ OBJETS (balcon, palier, escalier, pierre, bloc de la bibliothèque) : les MÊMES pièces que les élévations (mm, hauteurs depuis le sol)
   if (data.objets && data.objets.length) { const bx = (x, y, w, d, z0, z1, mat) => boxM(Math.max(1, w) / 1000, Math.max(1, z1 - z0) / 1000, Math.max(1, d) / 1000, mat, (x + w / 2) / 1000, (z0 + z1) / 2000, -(y + d / 2) / 1000);
+    const quad3 = (pts, mat) => { const g = new THREE.BufferGeometry(), V = pts.map(p => P3(p[0], p[1], p[2])); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap(i => [V[i].x, V[i].y, V[i].z]), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat.clone()); m.material.side = THREE.DoubleSide; return m; };
     const bar = (a, b, r, mat) => { const A = P3(a[0], a[1], a[2]), Bv = P3(b[0], b[1], b[2]), d = Bv.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
       m.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; return m; };
     data.objets.forEach(q0 => { if (q0.role === 'lib' && q0.apres && !apres) return;
       const dz = (+data.Hs || 0) - (+q0.hg || 0); let q = Object.assign({}, q0); if (dz) { ['z0', 'z1'].forEach(c => { if (q[c] != null) q[c] += dz; }); if (q.a) { q.a = [q.a[0], q.a[1], q.a[2] + dz]; q.b = [q.b[0], q.b[1], q.b[2] + dz]; } }   // hauteurs depuis le sol au pied de l'objet
-      if (q.role === 'gcs') { root.add(bar(q.a, q.b, 0.022, MAT.gc)); root.add(bar([q.a[0], q.a[1], dz], q.a, 0.025, MAT.gc)); root.add(bar([q.b[0], q.b[1], q.b[2] - 900], q.b, 0.025, MAT.gc)); return; }
+      if (q.role === 'gcs') { const gh = q.gh || 900, st = q.st || 'rampe', lo = p => [p[0], p[1], p[2] - gh + 100];
+        root.add(bar(q.a, q.b, 0.022, MAT.gc)); root.add(bar([q.a[0], q.a[1], dz], q.a, 0.025, MAT.gc)); root.add(bar([q.b[0], q.b[1], q.b[2] - gh], q.b, 0.025, MAT.gc));
+        if (st !== 'rampe') { root.add(bar(lo(q.a), lo(q.b), 0.015, MAT.gc));
+          if (st === 'barreaux') { const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), n = Math.max(1, Math.round(L / 110)); for (let i = 1; i < n; i++) { const t = i / n, P = [0, 1, 2].map(c => q.a[c] + (q.b[c] - q.a[c]) * t); root.add(bar(lo(P), P, 0.009, MAT.gc)); } }
+          else root.add(quad3([lo(q.a), lo(q.b), q.b, q.a], st === 'verre' ? MAT.vitre : MAT.beton)); }
+        return; }
       if (q.role === 'esc') { const ax = q.up[0] === 'x', neg = q.up[1] === '-', run = ax ? q.w : q.d, g = run / q.n, h = q.z / q.n;
+        if (q.plein === false) {   // marches seules sur 2 limons : dessous libre
+          for (let i = 1; i <= q.n; i++) { const a = (i - 1) * g, z1 = dz + i * h; root.add(ax ? bx(neg ? q.x + q.w - a - g : q.x + a, q.y, g, q.d, z1 - 45, z1, MAT.beton) : bx(q.x, neg ? q.y + q.d - a - g : q.y + a, q.w, g, z1 - 45, z1, MAT.beton)); }
+          const s0 = ax ? (neg ? q.x + q.w : q.x) : (neg ? q.y + q.d : q.y), s1 = ax ? (neg ? q.x : q.x + q.w) : (neg ? q.y : q.y + q.d);
+          [30, (ax ? q.d : q.w) - 30].forEach(c => { const A = ax ? [s0, q.y + c, dz + 120] : [q.x + c, s0, dz + 120], Bv = ax ? [s1, q.y + c, dz + q.z - 100] : [q.x + c, s1, dz + q.z - 100]; root.add(bar(A, Bv, 0.04, MAT.beton)); });
+          return; }
         for (let i = 1; i <= q.n; i++) { const a = (i - 1) * g, len = run - a, z0 = dz + (i - 1) * h, z1 = dz + i * h;
           root.add(ax ? bx(neg ? q.x : q.x + a, q.y, len, q.d, z0, z1, MAT.beton) : bx(q.x, neg ? q.y : q.y + a, q.w, len, z0, z1, MAT.beton)); }
         return; }
-      if (q.role === 'gc') { const along = q.w >= q.d, L = along ? q.w : q.d, n = Math.max(1, Math.round(L / 110));
-        root.add(along ? bx(q.x, q.y, q.w, q.d, q.z1 - 40, q.z1, MAT.gc) : bx(q.x, q.y, q.w, q.d, q.z1 - 40, q.z1, MAT.gc)); root.add(bx(q.x, q.y, q.w, q.d, q.z0 + 50, q.z0 + 80, MAT.gc));
-        for (let i = 0; i <= n; i++) { const t = Math.min(L - 15, Math.max(0, L * i / n - 7)); root.add(along ? bx(q.x + t, q.y, 15, q.d, q.z0, q.z1 - 40, MAT.gc) : bx(q.x, q.y + t, q.w, 15, q.z0, q.z1 - 40, MAT.gc)); }
+      if (q.role === 'gc' || q.role === 'bar') { const along = q.w >= q.d, L = along ? q.w : q.d, st = q.st || 'barreaux', Hh = q.z1 - q.z0, seg = (t0, t1, z0, z1, mat) => root.add(along ? bx(q.x + t0, q.y, t1 - t0, q.d, z0, z1, mat) : bx(q.x, q.y + t0, q.w, t1 - t0, z0, z1, mat));
+        const posts = sp => { const n = Math.max(1, Math.ceil(L / sp)); for (let i = 0; i <= n; i++) { const t = Math.min(L - 50, Math.max(0, L * i / n - 25)); seg(t, t + 50, q.z0, q.z1, st === 'bois' ? MAT.bois : MAT.gc); } };
+        if (st === 'plein') { seg(0, L, q.z0, q.z1, MAT.beton); return; }
+        if (st === 'verre') { seg(0, L, q.z0 + 60, q.z1 - 50, MAT.vitre); seg(0, L, q.z1 - 50, q.z1, MAT.gc); posts(1500); return; }
+        if (st === 'rampe') { seg(0, L, q.z1 - 45, q.z1, MAT.gc); seg(0, L, q.z0 + Hh * 0.45 - 15, q.z0 + Hh * 0.45 + 15, MAT.gc); posts(1200); return; }
+        if (st === 'lisses') { [0.2, 0.55, 0.9].forEach(t => seg(0, L, q.z0 + Hh * t - 30, q.z0 + Hh * t + 30, MAT.bois)); posts(2000); return; }
+        if (st === 'bois') { for (let y = q.z0 + 10; y < q.z1 - 20; y += 140) seg(0, L, y, Math.min(q.z1, y + 120), MAT.bois); posts(1800); return; }
+        if (st === 'grillage') { seg(0, L, q.z0, q.z1, MAT.grillage); posts(2500); seg(0, L, q.z1 - 30, q.z1, MAT.gc); return; }
+        seg(0, L, q.z1 - 40, q.z1, MAT.gc); seg(0, L, q.z0 + 50, q.z0 + 80, MAT.gc);   // barreaudé
+        const n = Math.max(1, Math.round(L / 110)); for (let i = 0; i <= n; i++) { const t = Math.min(L - 15, Math.max(0, L * i / n - 7)); seg(t, t + 15, q.z0, q.z1 - 40, MAT.gc); }
         return; }
       if (q.role === 'pierre' && apres) { const e = (+data.ite || 140) + 10; if (q.out === 'y-') { q = Object.assign({}, q, { y: q.y - e, d: q.d + e }); } else if (q.out === 'y+') q = Object.assign({}, q, { d: q.d + e }); else if (q.out === 'x-') q = Object.assign({}, q, { x: q.x - e, w: q.w + e }); else q = Object.assign({}, q, { w: q.w + e }); }   // la pierre reste apparente devant l'isolant
       const m = bx(q.x, q.y, q.w, q.d, q.z0, q.z1, q.role === 'pierre' ? MAT.pierre : q.role === 'lib' ? MAT.objLib : MAT.beton); m.castShadow = true; m.receiveShadow = true; root.add(m);

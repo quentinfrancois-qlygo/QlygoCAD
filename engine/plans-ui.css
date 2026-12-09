@@ -352,3 +352,15 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-knee i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;background:var(--primary);border:2px solid #fff;transform:rotate(45deg);box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .pg-knee span{position:absolute;left:-30px;top:10px;width:60px;text-align:center;font-size:10.5px;font-weight:700;color:var(--primary);text-shadow:0 0 3px #000;pointer-events:none}
 .pg-knee.drag i{background:#fff}
+
+.pm-svg .pm-ann{cursor:move}
+.pm-svg .pm-ann:hover{fill:rgba(255,204,51,.5)}
+
+/* ③ poignées des objets sur le plan de façade + pose par clics */
+.pg-ohd{position:absolute;width:0;height:0;z-index:5;cursor:grab}
+.pg-ohd i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pg-ohd span{position:absolute;left:10px;top:-22px;white-space:nowrap;font-size:10.5px;font-weight:700;color:#fff;background:rgba(16,20,29,.85);padding:1px 5px;border-radius:4px;pointer-events:none}
+.pg-ohd.drag i{background:#fff}
+.pg-opp{pointer-events:none}
+.pg-shw.pg-oplace{cursor:crosshair;outline:2px dashed var(--primary);outline-offset:-2px}
+.pg-shw.pg-oplace .pg-shb{pointer-events:none}

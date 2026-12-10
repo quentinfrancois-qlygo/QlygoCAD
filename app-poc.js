@@ -2030,6 +2030,8 @@
       ['🚧 Barrière dans le vide (④ Objets)', 'Une barrière posée au-dessus du sol sans rien dessous déclenche une question : ＋ Terrasse maçonnée dessous (proposée d’abord si elle est basse, ≤ 1,20 m), ＋ Balcon dessous, la poser au sol, ou « c’est voulu ». La dalle créée est à la hauteur de la barrière et sur toute sa longueur.'],
       ['🏠 Toiture : velux, cheminée, chien assis, pignon en façade (④ Objets)', 'Ligne « Toiture » : ＋ Velux, ＋ Cheminée, ＋ Chien assis (lucarne), ＋ Pignon en façade. Clique ensuite sur le TOIT dans le plan de façade (côté pente) là où il se trouve, ou sur un mur du croquis. Toutes les cotes se règlent dans sa carte (position, largeur, recul du mur ou distance depuis la gouttière le long de la pente, dépassement de la cheminée, hauteur de façade et pente de la lucarne, sommet du pignon, matériau). Sur le plan : glisser = gauche / droite et monter / descendre dans la pente (vu de côté : avancer / reculer) ; pignon en façade : glisser vers le haut = sommet plus haut. Vu des autres façades, ce qui dépasse du toit (souche de cheminée, lucarne de profil, pignon) est dessiné et le reste est caché derrière la toiture. Aussi en 3D.'],
       ['🔺 Façade divisée (pignon en façade)', '« ＋ Pignon en façade » : une partie de la façade monte en pignon avec son petit toit qui rejoint la toiture (ex. 10 m : façade, 3 m de pignon, façade). Largeur et sommet dans la carte. Matériau au choix (enduit, pierre, brique, bardage…) ; « matériau jusqu’en bas » l’applique aussi à la partie de mur sous le pignon (bords tracés, menuiseries épargnées). Après travaux avec ITE, le pignon passe en enduit.'],
+      ['↶ Ctrl+Z / Ctrl+Y dans Création de plans', 'Panneau (ou fenêtre séparée) de Création de plans ouvert : Ctrl+Z annule la dernière modification des PLANS (cote, menuiserie, objet, ITE, toit…, ou un objet glissé sur le plan), Ctrl+Y ou Ctrl+Maj+Z la rétablit — jusqu’à 80 pas. Boutons ↶ ↷ en haut du panneau. Pendant la frappe dans un champ, Ctrl+Z annule d’abord ce que tu tapes (comme d’habitude). Panneau fermé : Ctrl+Z annule le dessin comme avant.'],
+      ['🌧 Gouttières et descentes EP (④ Objets)', 'Ligne « Eaux pluviales » : case Gouttières (sous chaque bord de toit côté pente, en 3D ; la bande de gouttière reste sur les plans) et matériau (zinc, PVC blanc, alu anthracite, cuivre). ＋ Descente EP puis clic sur le plan de façade (ou sur un mur du croquis) : tuyau du sol jusqu’à la gouttière, avec colliers, dauphin et naissance ; vu de côté, col de cygne jusqu’au bord du débord. « ＋ Descentes aux 2 bouts » en pose une à chaque extrémité de la façade affichée. Glisser la descente sur le plan = la déplacer ; « Haut à » vide = égout de la maison.'],
       ['🎨 Façade existante (⑤ Isolation & finitions)', 'Pour chaque façade : matériau AVANT travaux (enduit, pierre, brique, bardage bois, béton) + couleur, ou un préréglage (pierre rouge, blonde, grise, brique rouge, bardage, enduit sable). Hachuré sur la rangée AVANT (menuiseries épargnées) et sur l’APRÈS si la façade n’est ni isolée ni enduite ; texturé dans la Vue 3D : on voit ce que devient une façade en pierre après travaux.'],
       ['🛡 Garde-corps : hauteur et type', 'Balcon, palier ET escalier : case « garde-corps », hauteur (m) et Type : barreaudé (traits verticaux), main courante simple, plein, vitré. Escalier : case « plein (maçonné) » — décochée = marches seules sur 2 limons, dessous LIBRE (2D et 3D).'],
       ['🔗 Relier les garde-corps escalier + palier / balcon', 'Quand le HAUT d’un escalier arrive sur un palier ou un balcon, une bannière propose « relier leurs garde-corps ? ». Oui : rampe sur l’escalier, garde-corps sur le palier / balcon à la MÊME hauteur et du même type, OUVERT seulement au droit de l’escalier. La question apparaît dès que le haut de l’escalier arrive (à 60 cm près, même hauteur) sur un palier / balcon dont le garde-corps n’est pas relié. Non : la question ne revient plus pour cet escalier.'],
@@ -5923,7 +5925,7 @@
     scene.emprise = (d.emprise && typeof d.emprise === 'object') ? d.emprise : null;
     scene.rue = typeof d.rue === 'string' ? d.rue : '';
     scene.cadastre = (d.cadastre && typeof d.cadastre === 'object') ? d.cadastre : null;
-    scene.plansGen = (d.plansGen && typeof d.plansGen === 'object') ? d.plansGen : null;
+    scene.plansGen = (d.plansGen && typeof d.plansGen === 'object') ? d.plansGen : null; pgTLReset();
     scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
@@ -6038,7 +6040,7 @@
   }
   function newPlan() {
     setBaseMode(false);
-    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null; scene.plansGen = null;
+    const fresh = G.createScene(); scene.layers = fresh.layers; scene.entities = []; pages = []; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null; scene.plansGen = null; pgTLReset();
     currentLayer = scene.layers[0].id; baseLayer = currentLayer; history = []; redoStack = []; selected = []; draft = []; op = null; currentDocId = null;
     setDocName('Sans titre'); renderLayerSelect(); renderPageTabs(); hideHome(); activePage = 'model'; setTool('select'); resize(); fit();
     markClean();
@@ -6137,7 +6139,7 @@
   // Désérialise le format compact v2 (pool de points partagés + entités légères).
   function applyCompact(doc) {
     scene.layers = (doc.layers || []).map((L, i) => ({ id: 'l' + i, name: L.name || ('Calque ' + i), color: L.color || '#9fb0d0', penMm: (L.pen != null ? L.pen : 0.25), visible: L.v !== false, locked: !!L.lk, frozen: !!L.fz }));
-    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null; scene.plansGen = null;
+    if (!scene.layers.length) scene.layers = G.createScene().layers; scene.layerGroups = []; scene.layerOrder = null; scene.emprise = null; scene.rue = ''; scene.cadastre = null; scene.plansGen = null; pgTLReset();
     const byName = {}; scene.layers.forEach(l => { byName[l.name] = l.id; });
     const P = doc.pool || [], pool = new Array(P.length / 2);
     for (let i = 0; i < pool.length; i++) pool[i] = { x: P[i * 2], y: P[i * 2 + 1] };
@@ -6664,6 +6666,26 @@
   const pgDefault = () => PUI.defaults();
   const pgData = () => scene.plansGen || (scene.plansGen = pgDefault());
   let pgTimer = null, pgWinOpen = false;
+  // ---- ANNULER / RÉTABLIR des formulaires de plans (Ctrl+Z / Ctrl+Y) : une photo des données à chaque génération ----
+  const pgTL = { s: [], i: -1, busy: false };
+  const pgSnap = () => { try { return JSON.stringify(scene.plansGen || null, (k, v) => (k === 'surf' || k[0] === '_') ? undefined : v); } catch (e) { return null; } };
+  function pgTLBtn() { const pan = $('plansPanel'); if (!pan) return; const u = pan.querySelector('[data-a="undo"]'), r = pan.querySelector('[data-a="redo"]'); if (u) u.disabled = !(pgTL.i > 0); if (r) r.disabled = !(pgTL.i < pgTL.s.length - 1); }
+  function pgTLReset() { pgTL.s = []; pgTL.i = -1; pgTLBtn(); }
+  function pgTLRec() {
+    if (pgTL.busy || !scene.plansGen) return; const j = pgSnap(); if (!j || j === pgTL.s[pgTL.i]) return;
+    pgTL.s.length = pgTL.i + 1; pgTL.s.push(j); if (pgTL.s.length > 80) pgTL.s.shift(); pgTL.i = pgTL.s.length - 1; pgTLBtn();
+  }
+  async function pgUndo(dir) {
+    clearTimeout(pgTimer);
+    const cur = pgSnap(); if (cur && cur !== pgTL.s[pgTL.i]) pgTLRec();   // modif pas encore générée : on la garde (Ctrl+Y la remet)
+    const k = pgTL.i + (dir < 0 ? -1 : 1);
+    if (k < 0 || k >= pgTL.s.length) { echo(dir < 0 ? '↶ Plans : rien à annuler.' : '↷ Plans : rien à rétablir.'); return false; }
+    pgTL.i = k; pgTL.busy = true;
+    try { scene.plansGen = JSON.parse(pgTL.s[k]); dirtySinceSave = true; await pgGenerate(false); } finally { pgTL.busy = false; }
+    const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender(); if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo(dir < 0 ? '↶ Plans : modification annulée (' + k + ' de plus possible' + (k > 1 ? 's' : '') + ').' : '↷ Plans : modification rétablie.');
+    return true;
+  }
   function facPickLib(type, w, h, vt) {   // vt = nombre de vantaux voulu (vide = le plus proche en taille)
     let best = null, bd = Infinity; vt = +vt || 0;
     for (const it of (libData || [])) { if (it.type !== type) continue; const d = Math.abs(it.w - w * 1000) + Math.abs(it.h - h * 1000) + (vt && it.v !== vt ? 1e7 : 0); if (d < bd) { bd = d; best = it; } }
@@ -6937,7 +6959,7 @@
     const out = []; OB.forEach((o, oi) => { let P = []; try { P = PUI.objParts(o, B, OB, M || G0.maison); } catch (e) { P = []; }
       P.forEach(q => { const r = Object.assign({}, q, { oi, otype: o.type }); ['x', 'y', 'w', 'd', 'z0', 'z1', 'z', 'gh', 'lep'].forEach(c => { if (q[c] != null) r[c] = k(q[c]); }); if (q.a) { r.a = q.a.map(k); r.b = q.b.map(k); } if (q.pts) { r.pts = q.pts.map(p => p.map(k)); if (q.fo) { r.fo = q.fo.map(k); r.ua = k(q.ua); r.ub = k(q.ub); } r.hg = 0; out.push(r); return; }   // toiture : z depuis le NIVEAU 0
         const MM = M || G0.maison, f = o.face || 'avant', BM = B.filter(b => !b.indep), Wf = k(f === 'avant' || f === 'arriere' ? Math.max(...BM.map(b => b.x + b.w)) - Math.min(...BM.map(b => b.x)) : Math.max(...BM.map(b => b.y + b.d)) - Math.min(...BM.map(b => b.y)));
-        r.hg = o ? pgHsProf(pgHsFace(MM, f), pgHsKnee(MM, f, Wf), k((+o.u || 0) + (o.type === 'escalier' && o.dir && o.dir !== 'mur' ? (+o.run || 0) : Math.max(0.3, +o.L || 1)) / 2)) : 0; out.push(r); }); });   // soubassement sous l'objet : profil de SA façade (pente réglable)
+        r.hg = o ? pgHsProf(pgHsFace(MM, f), pgHsKnee(MM, f, Wf), k((+o.u || 0) + (o.type === 'escalier' && o.dir && o.dir !== 'mur' ? (+o.run || 0) : o.type === 'descente' ? 0.08 : Math.max(0.3, +o.L || 1)) / 2)) : 0; if (q.zn1 != null) { r.z1 = k(q.zn1) + r.hg; r.deb = k(q.deb); r.drop = k(q.drop); } out.push(r); }); });   // soubassement sous l'objet : profil de SA façade (pente réglable)
     return out;
   }
   // ---- RENDU SELON LA NATURE d'un volume accolé (sur l'élévation, AVANT la levée du soubassement : y depuis le niveau 0) ----
@@ -7050,6 +7072,7 @@
         items.push(it); return; }
       const p = pr(q), u0 = p.u0 - sh, u1 = u0 + p.w; it.z = zOf(p.dep) + (q.role === 'gc' ? 1e-7 : 0);
       if (u1 - u0 < 1) return;
+      if (q.role === 'dp') { pgDpDraw(it, Lp, rect, q, u0, u1, vk, opp, pu); items.push(it); return; }
       if (q.role === 'gc' || q.role === 'bar') { pgRailDraw(it, Lp, rect, u0, u1, q.z0, q.z1, q.role === 'bar' ? q.st || 'barreaux' : q.st || 'barreaux', q.face === vk || q.face === opp[vk]); items.push(it); return; }   // garde-corps / barrière (types)
       if (q.role === 'esc') {   // escalier MASSIF : profil en marches vu de côté, contremarches vues de face
         const h = q.z / q.n, ax = q.up[0], sideOn = ax !== depAx, z0 = q.dz || 0; let poly;
@@ -7076,6 +7099,23 @@
           const w = u1 - u0, hh = q.z1 - q.z0, sx = w / Math.max(1, c - a), sy = hh / Math.max(1, d - b), mir = q.face !== vk; sg.forEach(z => Lp(z.points.map(t => [mir ? u1 - (t.x - a) * sx : u0 + (t.x - a) * sx, q.z0 + (t.y - b) * sy]), 'menu', z.closed)); } }
       items.push(it);
     });
+  }
+  // DESCENTE EP sur une élévation (mm) : vue de face = tuyau + colliers tous les 2 m + dauphin (1 m) + naissance évasée sous la gouttière ;
+  //   vue de côté = tuyau contre le mur puis COL DE CYGNE jusqu'au bord du débord (gouttière)
+  function pgDpDraw(it, Lp, rect, q, u0, u1, vk, opp, pu) {
+    const z0 = q.z0, zt = q.z1 - (q.drop || 0), face = q.face === vk || q.face === opp[vk], w = u1 - u0, poly = (pl) => { Lp(pl, 'menu', true); it.polys.push(pl); };
+    if (face || !q.deb) {
+      const zc = q.z1; poly(rect(u0, u1, z0, zc));   // vue de face : jusqu'au bas de la bande de gouttière Lp([[u0, z0 + 1000], [u1, z0 + 1000]], 'menu');   // dauphin (pied, 1 m)
+      for (let z = z0 + 2000; z < zc - 400; z += 2000) poly(rect(u0 - 12, u1 + 12, z - 20, z + 20));   // colliers
+      poly([[u0, zc - 140], [u1, zc - 140], [u1 + 30, zc], [u0 - 30, zc]]);   // naissance (cône sous la gouttière)
+      return; }
+    // vue de côté : le mur est à pu(mur) ; le tuyau à 2 cm devant ; le col de cygne part 45 cm sous la gouttière et rejoint le bord du débord
+    const out = { 'y-': [0, -1], 'y+': [0, 1], 'x-': [-1, 0], 'x+': [1, 0] }[q.out] || [0, -1], c = [q.x + q.w / 2, q.y + q.d / 2], sg = Math.sign(pu(c[0] + out[0] * 100, c[1] + out[1] * 100) - pu(c[0], c[1])) || 1;
+    const uc = (u0 + u1) / 2, ug = uc + sg * Math.max(0, q.deb - 60), zs = zt - 450, zg = zt - 150, r = w / 2;
+    poly(rect(u0, u1, z0, zs)); Lp([[u0, z0 + 1000], [u1, z0 + 1000]], 'menu');
+    for (let z = z0 + 2000; z < zs - 300; z += 2000) poly(rect(u0 - 12, u1 + 12, z - 20, z + 20));
+    if (Math.abs(ug - uc) > 20) poly([[uc - r, zs], [uc + r, zs], [ug + r, zg], [ug - r, zg]]);
+    poly(rect(ug - r, ug + r, zg, zt));
   }
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
@@ -7351,6 +7391,7 @@
     if (G0.pm && G0.pm.ok && scene.entities.some(e => e.pm2)) try { pm2Place(G0); } catch (e) { }   // DP2 à jour (véranda, garage, balcon… ajoutés)
     markSceneDirty(); renderLayerSelect(); refreshLayers(); paint();
     if (miss.length) echo('ℹ Création de plans : tableau « DPC04 - PLANS FACADES » (ou colonne ' + miss.map(v => PG_VIEWS.find(x => x[0] === v)[1]).join(', ') + ') introuvable dans l’Objet — vues posées à droite du dessin.');
+    pgTLRec();
     pgNotify();
   }
   // ---- LIRE LE PLAN MASSE : la maison = des VOLUMES RECTANGULAIRES (corps principal + garage, aile en L…) ----
@@ -8093,6 +8134,7 @@
         if (pn && (op.type === 'cheminee' || op.type === 'lucarne')) o.s = r2(Math.max(0, sh - (op.type === 'cheminee' ? (+o.A || 0.5) / 2 : 0)));
         PUI.roofDefaults && (o.u = r05(Math.max(PUI.roofFrame(B, vk).u0, Math.min(o.u, PUI.roofFrame(B, vk).u0 + PUI.roofFrame(B, vk).W - L))));
         OB.push(o); msg = (PUI.OBJ_K || {})[op.type] + ' posé à ' + fmtM(o.u * 1000) + ' m du bord gauche' + (o.s != null ? ' · ' + fmtM(o.s * 1000) + ' m ' + (op.type === 'velux' ? 'depuis la gouttière (le long de la pente)' : 'du mur') : '') + ' — règle ses cotes dans sa carte ou glisse-le sur le plan.'; }
+      else if (op.type === 'descente') { const o = PUI.objNew('descente', M, vk, 0); o.u = r2(Math.max(0, P[0].u - 0.04)); OB.push(o); msg = '🌧 Descente EP posée à ' + fmtM(o.u * 1000) + ' m du bord gauche (du sol à la gouttière) — glisse-la sur le plan pour l’ajuster'; }
       else if (op.type === 'escalier' && P.length >= 2) { const o = PUI.objNew('escalier', M, vk, 0); o.off = 0; o.L = 1; const l = stairSet(o, P[0].u, P[0].z, P[1].u); if (l) { o.land = OB.indexOf(l); PUI.stairOnto && PUI.stairOnto(o, l); } OB.push(o); msg = '🪜 Escalier posé : ' + fmtM(o.z * 1000) + ' m à monter sur ' + fmtM(o.run * 1000) + ' m' + (l ? ' — arrive sur le ' + l.type : ''); }
       else if (op.type === 'barriere' && op.line) {   // posée SUR le trait choisi : tout le trait s'il est court (terrasse, muret…), sinon 2 m autour du clic
         const o = PUI.objNew('barriere', M, vk, 0), A = pgShotPick(tag, op.line.x0, op.line.y), B2 = pgShotPick(tag, op.line.x1, op.line.y); if (!A || !B2) return;
@@ -8150,6 +8192,7 @@
     if (RO && Math.abs(dn) > 1e-4 && o.type !== 'fronton') o.s = r2(Math.max(0, (+o.s || 0) - dn / (o.type === 'velux' && pn ? pn.cos : 1)));   // vu de côté : glisser = avancer / reculer dans la pente
     if (RO && dy && vk === f) { const z = dy / 1000; if (o.type === 'fronton') o.hf2 = r2(Math.max((+G0.maison.He || 0) + 0.3, Math.min(+G0.maison.Hf || 99, (+o.hf2 || 0) + z))); else if (pn) o.s = r2(Math.max(0, (+o.s || 0) + z / pn.tan / (o.type === 'velux' ? pn.cos : 1))); else if (o.type === 'cheminee') o.dep = r2(Math.max(0.1, (+o.dep || 0.6) + z)); dy = 0; }
     else if (RO) dy = 0;
+    if (o.type === 'descente') dy = 0;   // du sol à la gouttière : seule la position compte
     if (dy) { const z = dy / 1000; if (o.type === 'balcon' || o.type === 'palier' || o.type === 'escalier') o.z = r2(Math.max(0.1, (+o.z || 0) + z)); else o.z0 = r2(Math.max(0, (+o.z0 || 0) + z)); }
     dirtySinceSave = true; await pgGenerate(false);
     const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();
@@ -8238,6 +8281,7 @@
     else if (m.t === 'moveMenu') pgMenuShift(m.v, m.i, m.dx, m.dy);
     else if (m.t === 'moveKnee') pgKneeShift(m.v, m.c, m.dx);
     else if (m.t === 'objOp') pgObjOp(m.v, m.row, m.op);
+    else if (m.t === 'undo') pgUndo(m.dir < 0 ? -1 : 1);
     else if (m.t === 'cadastre') cadastreCmd(false);
     else if (m.t === 'open3d') pg3dOpenWin();
     else if (m.t === 'hl') pgRowHL(m.v, m.i);
@@ -8276,6 +8320,8 @@
     hl: (v, i) => pgRowHL(v, i),
     api: p => pgApi(p),
     teinteDossier: () => { const M = pgData().maison; delete M.teinteSrc; pgTeinteSync().then(pgTeinteDone); },
+    undo: dir => pgUndo(dir),
+    canUndo: () => [pgTL.i > 0, pgTL.i < pgTL.s.length - 1],
     close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); }
   };
   function pgRender() { const pan = $('plansPanel'); if (pan && PUI.render) PUI.render(pan, pgLocalBridge); }
@@ -8602,7 +8648,7 @@
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, objs: pg3dObjs, objets: pgObjAll(M), matFac: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const m = ((pgData().vues || {})[v] || {}).mat; if (m && (m.t && m.t !== 'enduit' || m.col)) o[v] = { t: m.t || 'enduit', col: m.col || '' }; }); return o; })(), Hs: pgHs3(M), hsC: pgHsC(M), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), iteBas: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const VO = pgData().vues[v] || {}; o[v] = { b: VO.iteBas === 'sol' ? 'sol' : 'rdc', sb: VO.iteBas !== 'sol' && VO.sbFin === 'd3' ? 'd3' : '' }; }); return o; })(), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', teinteSrc: M.teinteSrc || '', dosTeinte: pgData().dosTeinte || null, toitCol: M.toitCol || '', toitColNom: M.toitColNom || '', ...pgMenuCol(M), ss: (() => { const S = pgSS(M); return S ? { z: -S.h, f: S.f, p: S.p } : null; })(), vois: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const L = ((pgData().vues[v] || {}).vois || []).filter(x => +x.w > 0 && +x.h > 0).map(x => ({ x: k(x.x), w: k(x.w), h: k(x.h), h2: +x.h2 > 0 ? k(x.h2) : k(x.h), d: +x.d > 0 ? k(x.d) : 3000, nom: x.nom || '' })); if (L.length) o[v] = L; }); return o; })(), geo: pg3dGeo(), parc: pg3dParc(), clot: pgData().maison.clot || null, geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
+    return { boxes: B, fin, menus: pg3dMenus, objs: pg3dObjs, objets: pgObjAll(M), gout: M.gout !== false, gtMat: M.gtMat || 'zinc', matFac: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const m = ((pgData().vues || {})[v] || {}).mat; if (m && (m.t && m.t !== 'enduit' || m.col)) o[v] = { t: m.t || 'enduit', col: m.col || '' }; }); return o; })(), Hs: pgHs3(M), hsC: pgHsC(M), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), iteBas: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const VO = pgData().vues[v] || {}; o[v] = { b: VO.iteBas === 'sol' ? 'sol' : 'rdc', sb: VO.iteBas !== 'sol' && VO.sbFin === 'd3' ? 'd3' : '' }; }); return o; })(), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', teinteSrc: M.teinteSrc || '', dosTeinte: pgData().dosTeinte || null, toitCol: M.toitCol || '', toitColNom: M.toitColNom || '', ...pgMenuCol(M), ss: (() => { const S = pgSS(M); return S ? { z: -S.h, f: S.f, p: S.p } : null; })(), vois: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const L = ((pgData().vues[v] || {}).vois || []).filter(x => +x.w > 0 && +x.h > 0).map(x => ({ x: k(x.x), w: k(x.w), h: k(x.h), h2: +x.h2 > 0 ? k(x.h2) : k(x.h), d: +x.d > 0 ? k(x.d) : 3000, nom: x.nom || '' })); if (L.length) o[v] = L; }); return o; })(), geo: pg3dGeo(), parc: pg3dParc(), clot: pgData().maison.clot || null, geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
   }
   // ---- MAQUETTE DE LA PARCELLE (Vue 3D) : parcelle du projet, distances aux limites séparatives et voirie du ① Plan masse,
   // ramenées dans le repère des volumes (m : x le long de la face avant, y vers l'arrière). Repère orthonormé : x = (p - o)·ex, y = (p - o)·ey.

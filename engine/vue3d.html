@@ -349,6 +349,31 @@ function roofOf(b, Hs, D, B) {
   return g;
 }
 
+// GOUTTIÈRES : demi-ronde (Ø 120) sous chaque bord d'égout du toit (pas les rives des pignons), décalée de 5 cm vers l'extérieur
+const GT_COL = { zinc: '#9aa0a6', pvc: '#e9e9e4', alu: '#3d4247', cuivre: '#b87333' };
+let gtMats = {};
+function gtMat() { const c = GT_COL[(data && data.gtMat) || 'zinc'] || GT_COL.zinc; return gtMats[c] || (gtMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.55, side: THREE.DoubleSide })); }
+function gutterOf(b, Hs, D, B) {
+  const g = new THREE.Group(); if (!data || data.gout === false) return g;
+  const flat = b.toit === 'plat' || b.hf <= b.he + 1; if (flat) return g;
+  if (b.toit === 'maison' && B && stepSide(B.find(o => o.main) || B[0], b)) return g;
+  const ep = 160, x0 = b.x - D, x1 = b.x + b.w + D, y0 = b.y - D, y1 = b.y + b.d + D, he = Hs + b.he + ep, hf = Hs + b.hf + ep, rx = b.ridge !== 'y', r = 60, off = 50;
+  let ze, sides;
+  if (b.toit === '1pan') { const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere', s = (hf - he) / (alongY ? b.d : b.w); ze = he - s * D; sides = [ls]; }
+  else { const half = (rx ? b.d : b.w) / 2, s = (hf - he) / half; ze = he - s * D; sides = b.toit === '4pans' ? ['avant', 'arriere', 'pignon-g', 'pignon-d'] : rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; }
+  const z = ze - ep - r * 0.35, m = gtMat();
+  sides.forEach(sd => {
+    const alongX = sd === 'avant' || sd === 'arriere', L = alongX ? x1 - x0 : y1 - y0, c = sd === 'avant' ? [(x0 + x1) / 2, y0 - off] : sd === 'arriere' ? [(x0 + x1) / 2, y1 + off] : sd === 'pignon-g' ? [x0 - off, (y0 + y1) / 2] : [x1 + off, (y0 + y1) / 2];
+    const geo = new THREE.CylinderGeometry(r / 1000, r / 1000, L / 1000, 14, 1, true, 0, Math.PI), mesh = new THREE.Mesh(geo, m);
+    mesh.position.copy(P3(c[0], c[1], z));   // couchée le long du bord, ouverte vers le haut (demi-coque en dessous)
+    const ax = alongX ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), dn = new THREE.Vector3(0, -1, 0); mesh.setRotationFromMatrix(new THREE.Matrix4().makeBasis(dn, ax, dn.clone().cross(ax)));
+    mesh.castShadow = true; g.add(mesh);
+    const lip = boxM(alongX ? L / 1000 : 0.012, 0.018, alongX ? 0.012 : L / 1000, m, alongX ? c[0] / 1000 : (c[0] + (sd === 'pignon-g' ? -r : r)) / 1000, (z + 5) / 1000, -(alongX ? c[1] + (sd === 'avant' ? -r : r) : c[1]) / 1000); g.add(lip);   // ourlet extérieur
+    [-1, 1].forEach(e => g.add(boxM(alongX ? 0.004 : 2 * r / 1000, 2 * r / 1000 * 0.6, alongX ? 2 * r / 1000 : 0.004, m, (alongX ? c[0] + e * L / 2 : c[0]) / 1000, (z - r * 0.2) / 1000, -(alongX ? c[1] : c[1] + e * L / 2) / 1000)));   // fonds
+  });
+  return g;
+}
+
 // ---------------------------------------------------------------- menuiseries (repère local du mur : X le long, Y haut, Z dehors ; origine = bas gauche de la baie, nu extérieur du mur porteur)
 const PROF = 0.06, EPM = 0.07;
 function menuiserie(m, rec, iteEp, vol) {
@@ -1207,7 +1232,7 @@ function build() {
       const nx = Math.max(1, Math.ceil(b.w / 3500)), ny = Math.max(1, Math.ceil(b.d / 3500));
       for (let i = 0; i <= nx; i++) { const x = b.x + (b.w - ps) * i / nx; post(x, b.y); post(x, b.y + b.d - ps); }
       for (let j = 1; j < ny; j++) { const y = b.y + (b.d - ps) * j / ny; post(b.x, y); post(b.x + b.w - ps, y); }
-      if (nat === 'carport') root.add(roofOf(b, Hs, Db, B));
+      if (nat === 'carport') { root.add(roofOf(b, Hs, Db, B)); root.add(gutterOf(b, Hs, Db, B)); }
       else { const bt = 220, z = top - bt / 2, W2 = b.w + 500, D2 = b.d + 500;
         root.add(boxM(W2 / 1000, bt / 1000, 0.08, MAT.bois, (b.x + b.w / 2) / 1000, z / 1000, -(b.y + 40) / 1000)); root.add(boxM(W2 / 1000, bt / 1000, 0.08, MAT.bois, (b.x + b.w / 2) / 1000, z / 1000, -(b.y + b.d - 40) / 1000));
         const along = b.w >= b.d, n = Math.max(2, Math.round((along ? b.w : b.d) / 600));
@@ -1240,7 +1265,7 @@ function build() {
         if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(237,160,32,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
       });
     });
-    const r = roofOf(b, Hs, b.D != null ? +b.D : D, B); root.add(r);
+    const r = roofOf(b, Hs, b.D != null ? +b.D : D, B); root.add(r); root.add(gutterOf(b, Hs, b.D != null ? +b.D : D, B));
     if (ver) r.traverse(o => { if (!o.isMesh) return; const sw = m => m === MAT.toit || m === MAT.toitDessous ? MAT.toitVer : m; o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); });   // toit VITRÉ
     if (b.toit === 'maison') { const mb = B.find(o => o.main) || B[0], sd = stepSide(mb, b); if (sd) stepGable(root, mb, b, sd, Hs); }   // le TOIT NE BOUGE PAS avant / après : seule l'ITE s'ajoute sur les murs
     // dalle basse (plancher vu par les baies)
@@ -1302,6 +1327,13 @@ function build() {
           for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; uv.push(...(Math.abs(nv.y) > 0.75 ? [x, z] : Math.abs(nv.x) > Math.abs(nv.z) ? [z, y] : [x, y]).map(c => c * sc)); }
           g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
         const m = new THREE.Mesh(g, mt.clone()); m.material.side = THREE.DoubleSide; m.castShadow = true; m.receiveShadow = true; root.add(m); return; }
+      if (q.role === 'dp') {   // DESCENTE EP : tuyau Ø 80 contre le mur (devant l'ITE après travaux), col de cygne jusqu'à la gouttière
+        const O = { 'y-': [0, -1], 'y+': [0, 1], 'x-': [-1, 0], 'x+': [1, 0] }[q.out] || [0, -1], ins = apres ? epOf(finOf(0, q.face)) : 0, c = [q.x + q.w / 2 + O[0] * ins, q.y + q.d / 2 + O[1] * ins];
+        const zt = q.z1 - (q.drop || 0) - 30, at = (p, z) => [p[0], p[1], z], m = gtMat(), r = 0.04, sh = q.deb ? Math.max(0, q.deb + 50 - 60 - ins) : 0, g = [c[0] + O[0] * sh, c[1] + O[1] * sh];
+        const zs = sh > 20 ? zt - 450 : zt; root.add(bar(at(c, q.z0), at(c, zs), r, m));
+        if (sh > 20) { root.add(bar(at(c, zs), at(g, zt - 150), r, m)); root.add(bar(at(g, zt - 150), at(g, zt), r, m)); }
+        for (let z = q.z0 + 2000; z < zs - 300; z += 2000) root.add(bar(at(c, z - 20), at(c, z + 20), r + 0.008, m));   // colliers
+        return; }
       if (q.role === 'gcs') { const gh = q.gh || 900, st = q.st || 'rampe', lo = p => [p[0], p[1], p[2] - gh + 100];
         root.add(bar(q.a, q.b, 0.022, MAT.gc)); root.add(bar([q.a[0], q.a[1], dz], q.a, 0.025, MAT.gc)); root.add(bar([q.b[0], q.b[1], q.b[2] - gh], q.b, 0.025, MAT.gc));
         if (st !== 'rampe') { root.add(bar(lo(q.a), lo(q.b), 0.015, MAT.gc));

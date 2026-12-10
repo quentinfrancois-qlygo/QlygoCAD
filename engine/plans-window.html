@@ -51,6 +51,7 @@
     moveMenu: (v, i, dx, dy) => send({ t: 'moveMenu', v, i, dx, dy }),
     moveKnee: (v, c, dx) => send({ t: 'moveKnee', v, c, dx }),
     objOp: (v, row, op) => send({ t: 'objOp', v, row, op }),
+    undo: dir => send({ t: 'undo', dir }),
     open3d: () => send({ t: 'open3d' }),
     hl: (v, i) => send({ t: 'hl', v, i }),
     notes: tab => notes[tab] || [],

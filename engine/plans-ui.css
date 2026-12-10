@@ -10,6 +10,7 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-head .pg-sub{font-size:12px;color:var(--muted)}
 .pg-head button,.pg-card button,.pg-add{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:6px 10px;font:600 12px Inter,sans-serif}
 .pg-head button:hover,.pg-add:hover{border-color:var(--primary);color:var(--primary)}
+.pg-undo{display:inline-flex;gap:2px}.pg-head .pg-undo button{padding:4px 9px;font-size:15px;line-height:1}.pg-head .pg-undo button:disabled{opacity:.35;cursor:default;border-color:var(--border);color:var(--muted)}
 .pg-scroll{overflow-y:auto;flex:1;padding:6px 16px 24px}
 .pg-s{margin:10px 0 18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .pg-s h3{margin:6px 0 10px;color:var(--primary);font-size:15px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}

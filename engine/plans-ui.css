@@ -404,3 +404,9 @@ tr.pg-sel td{background:rgba(237,160,32,.12)}
 .pg-apc{display:inline-flex;gap:4px;align-items:center}.pg-apb{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;padding:3px 6px;font-size:12px}.pg-apb.on,.pg-apb:hover{border-color:var(--primary);color:var(--primary)}
 tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:6px 4px;font-size:12px}.pg-apd b{color:var(--primary);font-weight:600}
 .pg-apd label{display:inline-flex;gap:6px;align-items:center;color:var(--muted)}.pg-apd input{width:64px}.pg-apd em{font-style:normal;color:var(--muted)}
+/* v1.1.175 : TOUTES les cases de valeur (nombres) ont la même taille et la même couleur, et ne sortent jamais du cadre */
+:is(#plansPanel,.pg-full) input[type=number],:is(#plansPanel,.pg-full) input[inputmode=decimal]{width:64px;min-width:64px;max-width:64px;box-sizing:border-box;flex:none;align-self:flex-start;height:auto;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px;font:12.5px Inter,sans-serif;-moz-appearance:textfield;appearance:textfield}
+:is(#plansPanel,.pg-full) input[type=number]::-webkit-inner-spin-button,:is(#plansPanel,.pg-full) input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+:is(#plansPanel,.pg-full) input[type=number]:focus,:is(#plansPanel,.pg-full) input[inputmode=decimal]:focus{border-color:var(--primary);outline:none}
+.pg-hsfg{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.pg-hsfg label,.pg-hsfk label{min-width:0}
+.pg-cg label{align-items:flex-start}

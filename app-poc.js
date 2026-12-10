@@ -2031,6 +2031,16 @@
       ['🏠 Toiture : velux, cheminée, chien assis, pignon en façade (④ Objets)', 'Ligne « Toiture » : ＋ Velux, ＋ Cheminée, ＋ Chien assis (lucarne), ＋ Pignon en façade. Clique ensuite sur le TOIT dans le plan de façade (côté pente) là où il se trouve, ou sur un mur du croquis. Toutes les cotes se règlent dans sa carte (position, largeur, recul du mur ou distance depuis la gouttière le long de la pente, dépassement de la cheminée, hauteur de façade et pente de la lucarne, sommet du pignon, matériau). Sur le plan : glisser = gauche / droite et monter / descendre dans la pente (vu de côté : avancer / reculer) ; pignon en façade : glisser vers le haut = sommet plus haut. Vu des autres façades, ce qui dépasse du toit (souche de cheminée, lucarne de profil, pignon) est dessiné et le reste est caché derrière la toiture. Aussi en 3D.'],
       ['🔺 Façade divisée (pignon en façade)', '« ＋ Pignon en façade » : une partie de la façade monte en pignon avec son petit toit qui rejoint la toiture (ex. 10 m : façade, 3 m de pignon, façade). Largeur et sommet dans la carte. Matériau au choix (enduit, pierre, brique, bardage…) ; « matériau jusqu’en bas » l’applique aussi à la partie de mur sous le pignon (bords tracés, menuiseries épargnées). Après travaux avec ITE, le pignon passe en enduit.'],
       ['↶ Ctrl+Z / Ctrl+Y dans Création de plans', 'Panneau (ou fenêtre séparée) de Création de plans ouvert : Ctrl+Z annule la dernière modification des PLANS (cote, menuiserie, objet, ITE, toit…, ou un objet glissé sur le plan), Ctrl+Y ou Ctrl+Maj+Z la rétablit — jusqu’à 80 pas. Boutons ↶ ↷ en haut du panneau. Pendant la frappe dans un champ, Ctrl+Z annule d’abord ce que tu tapes (comme d’habitude). Panneau fermé : Ctrl+Z annule le dessin comme avant.'],
+      ['🖥 Création de plans = tout l’écran', 'Le mode Création de plans prend la place de la zone de dessin (l’un OU l’autre, jamais les deux) et s’ouvre sur ① Plan masse. « ✏ Voir dans le dessin » (ou Quitter) revient au dessin.'],
+      ['🏘 Maisons types (② Maison & toiture)', 'En haut de la carte Maison : Plain-pied, Plain-pied 4 pans, R+1, R+1 4 pans, Longère, Toit plat, Monopente. Un clic pré-remplit dimensions, hauteurs et toit ; tout reste modifiable ensuite.'],
+      ['🛖 Chien assis : 3 poignées vue de côté (④ Objets)', 'Sur un PIGNON (vue de côté), le chien assis a 3 poignées : BLEUE (haut de sa façade) = glisser vers le haut / le bas pour sa hauteur, en avant / arrière pour son recul ; VERTE (pied) = glisser le long de la pente ; ORANGE (faîtage) = sa hauteur (la pente de son toit suit, sur toutes les façades). Puis ajuster au chiffre dans la carte. Gouttières sous ses 2 bas de pente.'],
+      ['🧱 Objets de toit devant les tuiles', 'Chien assis, cheminée, velux, panneaux solaires… cachent les hachures de tuiles derrière eux (comme les traits d’ITE).'],
+      ['🪜 Escalier accroché aux traits (④ Objets)', 'En posant un escalier (ou balcon, palier) sur le plan de façade, le point s’accroche aux bouts des traits de la maison, aux traits horizontaux (sol, niveau du RDC…) et aux seuils de porte : repères bleus + carré. Ex. 1er point sur la ligne du RDC, 2e au sol. Alt enfoncé = pose libre.'],
+      ['🪟 Appui / seuil (③ Menuiseries)', 'Colonne « Appui » de chaque menuiserie : Aucun, Béton, Pierre. Fenêtre = appui débordant sous la fenêtre ; porte / porte-fenêtre = seuil. Dessiné sur les plans et en 3D. (Volets : colonne Volet — battant, roulant, et après travaux roulant solaire.)'],
+      ['⛩ Clôture, portail, portillon (④ Objets)', '＋ Clôture (grillage 1,50 m), ＋ Portail (2 vantaux entre piliers, 3,50 m), ＋ Portillon (1 vantail, 1,50 m) : comme une barrière, survole puis clique le trait du sol (ou d’un muret). Posés 2 m devant la façade (« Écart du mur » dans la carte), étirables gauche / droite + hauteur. Type modifiable dans la carte.'],
+      ['☀ Panneaux solaires (④ Objets, ligne Toiture)', '＋ Panneaux solaires puis clic sur le pan de toit (côté pente). Champ de panneaux 1,13 × 1,72 m posés à plat sur la pente : largeur, longueur (le long de la pente), distance depuis la gouttière ; la carte affiche le nombre de panneaux et la puissance approx. (kWc). Glisser sur le plan = déplacer.'],
+      ['▭ Bandeau (④ Objets)', '＋ Bandeau : bande horizontale en saillie (20 cm) sur toute la façade affichée, au plancher de l’étage (ou sous l’égout en plain-pied). Hauteur, position et largeur réglables (c’est une « Pierre » de motif Bandeau). Visible en 3D.'],
+      ['✂ DP3 – coupe automatique', 'La coupe du corps principal est dessinée et mise à jour toute seule : sol, fondations, murs coupés hachurés, dalle du niveau 0, planchers d’étage, plancher des combles, toiture (débords compris), ITE / enduit D3 en APRÈS, cotes niveau 0 → égout et → faîtage, largeur. Dans le tableau « DPC03 » de l’Objet : colonne Façade avant / arrière = coupe longitudinale, colonne Pignon = coupe transversale, rangée du haut = avant, du bas = après. Sans tableau DPC03 : 2 cadres à part (avant / après) au-dessus du plan masse.'],
       ['🌧 Gouttières et descentes EP (④ Objets)', 'Ligne « Eaux pluviales » : case Gouttières (sous chaque bord de toit côté pente, en 3D ; la bande de gouttière reste sur les plans) et matériau (zinc, PVC blanc, alu anthracite, cuivre). ＋ Descente EP puis clic sur le plan de façade (ou sur un mur du croquis) : tuyau du sol jusqu’à la gouttière, avec colliers, dauphin et naissance ; vu de côté, col de cygne jusqu’au bord du débord. « ＋ Descentes aux 2 bouts » en pose une à chaque extrémité de la façade affichée. Glisser la descente sur le plan = la déplacer ; « Haut à » vide = égout de la maison.'],
       ['🎨 Façade existante (⑤ Isolation & finitions)', 'Pour chaque façade : matériau AVANT travaux (enduit, pierre, brique, bardage bois, béton) + couleur, ou un préréglage (pierre rouge, blonde, grise, brique rouge, bardage, enduit sable). Hachuré sur la rangée AVANT (menuiseries épargnées) et sur l’APRÈS si la façade n’est ni isolée ni enduite ; texturé dans la Vue 3D : on voit ce que devient une façade en pierre après travaux.'],
       ['🛡 Garde-corps : hauteur et type', 'Balcon, palier ET escalier : case « garde-corps », hauteur (m) et Type : barreaudé (traits verticaux), main courante simple, plein, vitré. Escalier : case « plein (maçonné) » — décochée = marches seules sur 2 limons, dessous LIBRE (2D et 3D).'],
@@ -7425,6 +7435,7 @@
     });
     out.forEach(e => scene.entities.push(e)); pgHover = null; pgRailBuild(); pg3dPush();
     if (G0.pm && G0.pm.ok && scene.entities.some(e => e.pm2)) try { pm2Place(G0); } catch (e) { }   // DP2 à jour (véranda, garage, balcon… ajoutés)
+    try { dp3Place(G0); } catch (e) { console.warn('DP3', e); }   // DP3 : coupe à jour
     markSceneDirty(); renderLayerSelect(); refreshLayers(); paint();
     if (miss.length) echo('ℹ Création de plans : tableau « DPC04 - PLANS FACADES » (ou colonne ' + miss.map(v => PG_VIEWS.find(x => x[0] === v)[1]).join(', ') + ') introuvable dans l’Objet — vues posées à droite du dessin.');
     pgTLRec();
@@ -7822,8 +7833,101 @@
     const w = Math.max(30000, Math.max(...xs) - Math.min(...xs) + 16000), h = Math.max(24000, Math.max(...ys) - Math.min(...ys) + 16000), c = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
     let x0, yTop; const bd = pgBoard(), t4 = bd && scene.entities.find(e => e.type === 'text' && /DPC?\s*0?4/i.test(e.text || '') && /FA[CÇ]ADE/i.test(e.text || ''));
     if (t4) { x0 = t4.points[0].x; yTop = R._bbox(t4)[3] + 25000 + h; }   // AU-DESSUS du titre du tableau DPC04 (rien n'y est dessiné), côte à côte
-    else { let a = -1e18, b = 1e18; scene.entities.filter(e => !e._lib && !e.pm2).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.max(a, q[2]); b = Math.min(b, q[1]); }); x0 = a > -1e17 ? a + 30000 : 0; yTop = b < 1e17 ? b + h : 0; }
+    else { let a = -1e18, b = 1e18; scene.entities.filter(e => !e._lib && !e.pm2 && !e.dp3).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.max(a, q[2]); b = Math.min(b, q[1]); }); x0 = a > -1e17 ? a + 30000 : 0; yTop = b < 1e17 ? b + h : 0; }
     return [0, 1].map(k => ({ b: [x0 + k * (w + 10000), yTop - h, x0 + k * (w + 10000) + w, yTop], apres: k === 1, own: true, c }));
+  }
+  // ---- DP3 : COUPE du corps principal générée automatiquement (perpendiculaire au faîtage : on voit le profil du toit)
+  //   sol, fondations, murs coupés (hachurés), dalle du niveau 0, planchers d'étage, plancher des combles, toiture avec ses débords,
+  //   APRÈS : ITE (bleu) / D3 (vert) sur les murs coupés ; cotes niveau 0 → égout / faîtage. Posée dans les cadres du tableau
+  //   « DPC03 » de l'Objet (rangée du haut = avant, du bas = après), sinon dans 2 cadres à part au-dessus du tableau DPC04.
+  const k1 = v => Math.round((+v || 0) * 1000);
+  function dpFrames(n) {
+    const re = new RegExp('^\\s*DPC0' + n + '\\b', 'i'), tt = scene.entities.find(e => e.type === 'text' && !e.pm2 && !e.dp3 && re.test(e.text || '') && e.points && e.points[0]); if (!tt) return [];
+    const t0 = tt.points[0], nre = new RegExp('^\\s*DPC0[' + (n + 1) + '-9]\\b', 'i'), nx = scene.entities.filter(e => e.type === 'text' && nre.test(e.text || '') && e.points && e.points[0] && e.points[0].x > t0.x + 1000 && Math.abs(e.points[0].y - t0.y) < 8000).map(e => e.points[0].x).sort((a, b) => a - b)[0] || t0.x + 210000;
+    const cad = scene.layers.filter(l => /^CADRES$/i.test(l.name)).map(l => l.id), fr = [];
+    scene.entities.forEach(e => { if (cad.indexOf(e.layer) < 0 || !e.points || e.points.length < 4 || (e.type !== 'polyline' && e.type !== 'rect')) return;
+      const xs = e.points.map(q => q.x), ys = e.points.map(q => q.y), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      if (b[2] - b[0] < 5000 || b[3] - b[1] < 5000 || b[0] < t0.x - 60000 || b[2] > nx - 300 || b[3] > t0.y || b[1] < t0.y - 900000) return;
+      if (fr.some(f => Math.abs(f[0] - b[0]) < 50 && Math.abs(f[1] - b[1]) < 50 && Math.abs(f[2] - b[2]) < 50)) return; fr.push(b); });
+    const grp = {}; fr.forEach(b => { const k = Math.round((b[2] - b[0]) / 500); (grp[k] = grp[k] || []).push(b); });
+    const out = []; Object.values(grp).forEach(L => L.sort((a, b) => b[3] - a[3]).forEach((b, i) => out.push({ b, apres: i % 2 === 1 }))); return out;
+  }
+  // vk = côté d'où l'on regarde la coupe (colonne du tableau) : façade avant / arrière = coupe LONGITUDINALE (le long de la façade),
+  //   pignon = coupe TRANSVERSALE ; orientée comme l'élévation de ce côté (gauche / droite identiques)
+  function dp3Dir(G0) { const RF = PUI.roofFn ? PUI.roofFn(G0.maison || {}) : null; return RF && (RF.pan('avant') || (!RF.pan('pignon-g') && (G0.maison || {}).faitage !== 'y')) ? 'pignon-d' : 'avant'; }
+  function dp3Geom(G0, vk) {   // profil de la coupe (mm) : t = abscisse le long de la coupe (0 = nu extérieur du mur de gauche), z depuis le NIVEAU 0
+    const M = G0.maison || {}, k = v => Math.round((+v || 0) * 1000), RF = PUI.roofFn ? PUI.roofFn(M) : null; if (!RF) return null;
+    const alongY = vk === 'pignon-g' || vk === 'pignon-d', W = k(alongY ? RF.P : RF.L), mid = (alongY ? RF.L : RF.P) / 2, Wm = W / 1000;
+    const at = t => { const u = t / 1000; return vk === 'avant' ? [u, mid] : vk === 'arriere' ? [Wm - u, mid] : vk === 'pignon-g' ? [mid, Wm - u] : [mid, u]; };
+    const zr = t => RF.z(...at(Math.max(0, Math.min(W, t)))) * 1000, flat = RF.t === 'plat' || RF.Hf <= RF.He + 0.01;
+    const D = flat ? 0 : Math.max(0, k(M.D == null ? 0.5 : M.D)), z0 = zr(0), zW = zr(W), s0 = (zr(20) - zr(10)) / 10, sW = (zr(W - 10) - zr(W - 20)) / 10;
+    const N = Math.max(8, Math.min(80, Math.round(W / 250))), top = []; top.push([-D, z0 - s0 * D]); for (let i = 0; i <= N; i++) { const t = W * i / N; top.push([t, zr(t)]); } top.push([W + D, zW + sW * D]);
+    const pts = top.filter((q, i) => i === 0 || i === top.length - 1 || Math.abs(q[1] - (top[i - 1][1] + top[i + 1][1]) / 2) > 0.5);   // seulement les cassures
+    const sides = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] }[vk], et = Array.isArray(M.etages) ? M.etages.map(v => k(v)).filter(v => v > 0) : [], He = k(RF.He);
+    const lv = []; let z = He; for (let i = et.length - 1; i >= 0; i--) { z -= et[i]; if (z > 1800) lv.unshift(z); }   // planchers des étages
+    const zm = Math.max(...top.slice(1, -1).map(q => q[1])), um = top.slice(1, -1).filter(q => q[1] > zm - 1).map(q => q[0]);
+    return { W, D, top: pts, zmax: zm, umax: (Math.min(...um) + Math.max(...um)) / 2, zw: [z0, zW], He, Hf: k(RF.Hf), Hs: Math.max(0, k(M.Hs)), lv, flat, sides, ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: Math.max(10, k(M.d3 == null ? 0.01 : M.d3)) };
+  }
+  function dp3Place(G0) {
+    scene.entities = scene.entities.filter(e => !e.dp3); selected = selected.filter(e => !e.dp3);
+    const dir0 = dp3Dir(G0), g0 = dp3Geom(G0, dir0); if (!g0 || !(g0.W > 500)) return 0;
+    const M = G0.maison || {}, main = pgBoxes(M, v => Math.round((+v || 0) * 1000)).find(b => b.main), finOf = vk => main ? pgFin(pgEff(vk), main) : '';
+    const wTot = Math.max(g0.W, k1(M.L), k1(M.P)) + 2 * g0.D + 9000, hTot = g0.Hs + Math.max(g0.Hf, g0.He) + 5500;
+    let F = dpFrames(3), own = false;
+    if (F.length) {   // colonne de chaque cadre : le titre (FAÇADE AVANT, PIGNON GAUCHE…) au-dessus, dans la largeur du cadre
+      const T = scene.entities.filter(e => e.type === 'text' && !e.dp3 && e.points && e.points[0]);
+      F.forEach(f => { let best = null, bd = Infinity; PG_VIEWS.forEach(([vk]) => T.forEach(e => { if (!PG_LABEL[vk].test(e.text || '')) return; const q = e.points[0]; if (q.y < f.b[3] || q.x < f.b[0] - 8000 || q.x > f.b[2] + 8000) return; const d = q.y - f.b[3]; if (d < bd) { bd = d; best = vk; } })); f.vk = best || dir0; }); }
+    if (!F.length) { own = true;   // pas de tableau DPC03 : 2 cadres à nous, au-dessus du DP2 / du tableau DPC04, sinon à droite du dessin
+      const bd = pgBoard(), t4 = bd && scene.entities.find(e => e.type === 'text' && /DPC?\s*0?4/i.test(e.text || '') && /FA[CÇ]ADE/i.test(e.text || ''));
+      let x0, y0;
+      if (t4) { const pmY = scene.entities.filter(e => e.pm2).map(e => R._bbox(e)[3]).filter(isFinite); x0 = t4.points[0].x; y0 = Math.max(R._bbox(t4)[3], pmY.length ? Math.max(...pmY) : -1e18) + 25000; }
+      else { let a = -1e18, b = 1e18; scene.entities.filter(e => !e._lib && !e.pm2 && !e.dp3).forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.max(a, q[2]); b = Math.min(b, q[1]); }); x0 = a > -1e17 ? a + 30000 : 0; y0 = b < 1e17 ? b - hTot - 30000 : 0; }
+      F = [0, 1].map(i => ({ b: [x0 + i * (wTot + 10000), y0, x0 + i * (wTot + 10000) + wTot, y0 + hTot], apres: i === 1, vk: dir0 })); }
+    const black = name => { const id = ensureLayer(name, '#000000'), l = layerById(id); if (l && /^#e8ebf2$/i.test(l.color)) l.color = '#000000'; return id; };
+    const L = { cut: black('DP03 - coupe'), sol: black('DP03 - sol'), toit: black('DP03 - toit'), ite: ensureLayer('X - ISOLANT', '#1b5cff'), d3: ensureLayer('X - D3', '#00ff3f'), fr: ensureLayer('DP03 - cadres', '#8892b0') };
+    const dimLay = (scene.layers.find(l => /^(cotation|c[oô]tes?)$/i.test(l.name)) || {}).id || ensureLayer('Cotation', '#ff0000');
+    const ew = 200, fd = 500;   // épaisseur des murs, profondeur des fondations
+    const HZ = []; if (!own) scene.entities.forEach(e => { if (e.type !== 'polyline' || e.dp3 || e.pg || e.pm2 || e._lib || !e.points) return; const p = e.points; for (let i = 1; i < p.length; i++) if (Math.abs(p[i].y - p[i - 1].y) < 2) HZ.push({ y: p[i].y, x0: Math.min(p[i].x, p[i - 1].x), x1: Math.max(p[i].x, p[i - 1].x) }); });
+    const GG = {}; F.forEach(({ b, apres, vk }) => {
+      const g = GG[vk] = GG[vk] || dp3Geom(G0, vk); if (!g || !(g.W > 500)) return;
+      const hb = b[3] - b[1], gl = HZ.filter(h => h.x0 <= b[0] + 50 && h.x1 >= b[2] - 50 && h.y > b[1] + 0.15 * hb && h.y < b[3] - 0.15 * hb).map(h => h.y);   // trait de sol du cadre (comme DPC04)
+      const tag = apres ? 'apres' : 'avant', ox = (b[0] + b[2]) / 2 - g.W / 2, oy = gl.length ? Math.min(...gl) : (b[1] + b[3]) / 2 - (g.Hs + Math.max(g.Hf, g.He)) / 2 - 600, Z = z => oy + g.Hs + z, P = (t, z) => ({ x: ox + t, y: Z(z) });
+      const add = e => scene.entities.push(Object.assign({ color: null, dp3: tag }, e)), ep = g.flat ? 250 : 200;   // ep : épaisseur de la toiture
+      const poly = (pts, layer, closed, pen) => add({ type: 'polyline', points: pts, closed: !!closed, layer, penMm: pen || 0.25 });
+      const hatch = (pts, pat, sp) => add({ type: 'hatch', points: pts, pattern: pat, spacingMm: sp || 120, angleDeg: 45, layer: L.cut });
+      const rect = (t0, t1, za, zb) => [P(t0, za), P(t1, za), P(t1, zb), P(t0, zb)];
+      // sol (+ terre hachurée sous le sol)
+      const gx0 = -g.D - 2500, gx1 = g.W + g.D + 2500, gy = -g.Hs;
+      poly([P(gx0, gy), P(gx1, gy)], L.sol, false, 0.35);
+      [[gx0, -ew], [g.W + ew, gx1]].forEach(([a, c]) => hatch(rect(a, c, gy - 300, gy), 'lines', 150));
+      // murs coupés (avec fondations) jusqu'au haut du mur de chaque côté
+      [[0, ew, g.zw[0]], [g.W - ew, g.W, g.zw[1]]].forEach(([a, c, zt]) => { const pl = rect(a, c, gy - fd, g.flat ? zt + 300 : zt - ep); /* toit plat : acrotère */ poly(pl, L.cut, true, 0.35); hatch(pl, 'lines', 100); });
+      // dalle du niveau 0 + planchers d'étage + plancher des combles
+      const slab = (za, zb) => { const pl = rect(ew, g.W - ew, za, zb); poly(pl, L.cut, true, 0.35); hatch(pl, 'cross', 150); };
+      slab(-200, 0); g.lv.forEach(z => slab(z - 200, z)); if (!g.flat) slab(g.He - ep - 180, g.He - ep);   // plancher des combles (haut des murs gouttereaux)
+      if (g.Hs > 250) hatch(rect(ew, g.W - ew, gy, -200), 'lines', 250);   // vide sanitaire / remblai sous la dalle
+      // toiture : dessous = profil des murs / chevrons, dessus = + 200 (ou dalle de toit plat)
+      const tp = g.top.map(q => P(q[0], q[1])), bt = g.top.slice().reverse().map(q => P(q[0], q[1] - ep));   // dessus = profil (égout / faîtage comme sur les façades), épaisseur vers le bas
+      if (g.flat) { const pl = rect(ew, g.W - ew, g.He - ep, g.He); poly(pl, L.toit, true, 0.35); hatch(pl, 'cross', 150); }
+      else { const pl = tp.concat(bt); poly(pl, L.toit, true, 0.35); add({ type: 'hatch', points: pl, pattern: 'tuiles', spacingMm: 120, angleDeg: 0, layer: L.toit }); }
+      // APRÈS : isolant / enduit sur les murs coupés
+      if (apres) g.sides.forEach((vk, i) => { const F2 = finOf(vk); if (F2 !== 'ite' && F2 !== 'd3') return; const e = F2 === 'ite' ? g.ite : g.d3, zb = ((pgData().vues[vk] || {}).iteBas === 'sol') ? -g.Hs : 0, zt = g.zw[i];
+        const pl = i === 0 ? rect(-e, 0, zb, zt) : rect(g.W, g.W + e, zb, zt); poly(pl, F2 === 'ite' ? L.ite : L.d3, true, 0.35); });
+      // cotes : niveau 0 → égout et → faîtage (à gauche), largeur (dessous)
+      const xl = -g.D - 1200, zE = g.He, eav = g.flat || Math.min(Math.abs(g.zw[0] - zE), Math.abs(g.zw[1] - zE)) < 60, zF = g.zmax, rid = !g.flat && Math.abs(zF - g.Hf) < 60;   // égout coté seulement s'il est coupé (pas en coupe longitudinale)
+      if (eav) add({ type: 'dim', points: [P(-g.D, 0), P(-g.D, zE)], offMm: -1200, layer: dimLay });
+      if (rid) add({ type: 'dim', points: [P(-g.D, 0), P(-g.D, zF)], offMm: -2600, layer: dimLay });
+      const eL = apres && (finOf(g.sides[0]) === 'ite' || finOf(g.sides[0]) === 'd3') ? (finOf(g.sides[0]) === 'ite' ? g.ite : g.d3) : 0, eR = apres && (finOf(g.sides[1]) === 'ite' || finOf(g.sides[1]) === 'd3') ? (finOf(g.sides[1]) === 'ite' ? g.ite : g.d3) : 0;
+      add({ type: 'dim', points: [P(-eL, gy), P(g.W + eR, gy)], offMm: -1500, layer: dimLay });
+      const th = 220; add({ type: 'text', points: [P(xl - 1900, 0)], text: '±0,00', hMm: th, angleDeg: 0, align: 'right', valign: 'middle', layer: L.cut });
+      poly([P(-g.D - 400, 0), P(-ew, 0)], L.cut, false, 0.18);
+      const fm = v => (Math.round(v / 10) / 100).toFixed(2).replace('.', ',');
+      if (eav) add({ type: 'text', points: [P(g.W + g.D + 400, zE)], text: 'égout +' + fm(zE), hMm: th, angleDeg: 0, align: 'left', valign: 'middle', layer: L.cut });
+      if (rid) add({ type: 'text', points: [P(g.umax, zF + 450)], text: 'faîtage +' + fm(zF), hMm: th, angleDeg: 0, align: 'center', valign: 'middle', layer: L.cut });
+      if (own) { poly([{ x: b[0], y: b[1] }, { x: b[2], y: b[1] }, { x: b[2], y: b[3] }, { x: b[0], y: b[3] }], L.fr, true);
+        add({ type: 'text', points: [{ x: b[0], y: b[3] + 700 }], text: 'DPC03 - PLAN EN COUPE — ' + (apres ? 'APRÈS TRAVAUX' : 'AVANT TRAVAUX'), hMm: 450, angleDeg: 0, layer: L.fr }); }
+    });
+    return F.length;
   }
   let pm2Own = false;
   function pm2Place(G0) {

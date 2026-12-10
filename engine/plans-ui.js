@@ -423,6 +423,21 @@
   // BARRIÈRE DANS LE VIDE : au-dessus du sol et ni palier ni balcon à sa hauteur sous elle -> proposer une terrasse / un balcon
   function floatBar(OB) { for (let i = 0; i < (OB || []).length; i++) { const o = OB[i]; if (o.type !== 'barriere' || o.floatOk || !((+o.z0 || 0) > 0.2)) continue; const u = +o.u || 0, L = objLen(o), f = o.face || 'avant';
       if (!OB.some(q => (q.type === 'balcon' || q.type === 'palier') && (q.face || 'avant') === f && Math.abs((+q.z || 0) - (+o.z0 || 0)) < 0.06 && u < (+q.u || 0) + objLen(q) - 0.05 && u + L > (+q.u || 0) + 0.05)) return { o, i }; } return null; }
+  // BARRIÈRE POSÉE SUR un palier / balcon (o.on = n° de l'objet) : suit ses déplacements (position, hauteur, façade) ; si elle couvre
+  //   toute sa largeur, elle suit aussi ses changements de largeur. Ses bouts et sa hauteur restent réglables seuls.
+  //   o.on vide / absent : accrochée automatiquement à un palier / balcon à la même hauteur sous elle ; 'non' = jamais.
+  function barsFollow(OB) { const r = v => Math.round(v * 100) / 100; (OB || []).forEach(o => { if (o.type !== 'barriere' || o.on === 'non') return;
+      if (o.on == null || o.on === '' || !isFinite(+o.on)) { if (!((+o.z0 || 0) > 0.2)) return; const u = +o.u || 0, L = objLen(o), f = o.face || 'avant';
+        const k = OB.findIndex(q => (q.type === 'balcon' || q.type === 'palier') && (q.face || 'avant') === f && Math.abs((+q.z || 0) - (+o.z0 || 0)) < 0.06 && u < (+q.u || 0) + objLen(q) - 0.05 && u + L > (+q.u || 0) + 0.05);
+        if (k < 0) return; o.on = k; o.onU = +OB[k].u || 0; o.onZ = +OB[k].z || 0; o.onL = objLen(OB[k]); }
+      const q = OB[+o.on]; if (!q || q === o || (q.type !== 'palier' && q.type !== 'balcon')) { o.on = ''; delete o.onU; delete o.onZ; delete o.onL; return; }
+      const qu = +q.u || 0, qL = objLen(q), full = o.onU != null && o.onL != null && Math.abs((+o.u || 0) - o.onU) < 0.02 && Math.abs(objLen(o) - o.onL) < 0.02;
+      if (full) { o.u = r(qu); o.L = r(qL); } else if (o.onU != null && Math.abs(qu - o.onU) > 1e-4) o.u = r((+o.u || 0) + qu - o.onU);
+      o.z0 = r(+q.z || 0); o.face = q.face || 'avant'; o.onU = qu; o.onZ = +q.z || 0; o.onL = qL; }); }
+  // BLOC d'objets reliés : escalier « Arrive sur » un palier / balcon, barrière posée sur un palier / balcon -> la tête du bloc est le palier / balcon
+  function blockRoot(OB, i) { const o = (OB || [])[i]; if (!o) return i; const k = o.type === 'escalier' ? o.land : o.type === 'barriere' ? o.on : null;
+    if (k === '' || k == null || k === 'non' || !isFinite(+k)) return i; const q = OB[+k]; return q && q !== o && (q.type === 'palier' || q.type === 'balcon') ? +k : i; }
+  function blockOf(OB, i) { const r0 = blockRoot(OB, i), out = []; (OB || []).forEach((o, k) => { if (k === r0 || blockRoot(OB, k) === r0) out.push(k); }); return out; }
   function stairsFollow(OB) { (OB || []).forEach(o => { if (o.type !== 'escalier' || o.land === '' || o.land == null || o.land === 'non' || !isFinite(+o.land)) return; const q = OB[+o.land]; if (q && q !== o && (q.type === 'palier' || q.type === 'balcon')) stairOnto(o, q); }); }
   // escalier qui arrive sur un palier / balcon dont les garde-corps ne sont pas encore reliés (même hauteur) -> question
   function gcPending(OB, B) { for (const s of OB) { if (s.type !== 'escalier' || s.gcAsked) continue; const l = objLanding(s, OB, B); if (!l) continue;
@@ -785,12 +800,33 @@
   function paintShot(host, bridge, el, r) {
     const [vk] = el.dataset.shot.split('|');
     const ST = curStep, BX = r.boxes.filter(b => ST === 'menu' ? typeof b.i === 'number' : ST === 'obj' ? typeof b.i === 'string' : true);   // ③ menuiseries seules · ④ objets + volumes accolés seuls
-    el.innerHTML = '<div class="pg-shw" style="aspect-ratio:' + r.W + ' / ' + r.H + ';--ar:' + (r.W / r.H).toFixed(4) + '"><img src="' + r.url + '" alt="" draggable="false">' + BX.map(b => '<div class="pg-shb" data-mi="' + b.i + '" style="left:' + (b.x * 100).toFixed(3) + '%;top:' + (b.y * 100).toFixed(3) + '%;width:' + (b.w * 100).toFixed(3) + '%;height:' + (b.h * 100).toFixed(3) + '%"><span>' + esc(b.lbl) + '</span></div>').join('') +
+    // ④ SÉLECTION : un objet ne bouge qu'une fois SÉLECTIONNÉ (clic dessus sur le plan, ou sur sa carte à gauche) ; ses poignées n'apparaissent qu'alors.
+    //   objets RELIÉS (escalier « Arrive sur », barrière posée sur un palier / balcon) = un BLOC : glisser l'un déplace tout le bloc.
+    const OBa = ((bridge.data && bridge.data()) || {}).objets || [], selOi = ST === 'obj' && pgSel && pgSel.k === 'obj' && OBa[pgSel.i] ? pgSel.i : -1, BLK = selOi >= 0 ? blockOf(OBa, selOi) : [];
+    const oN = i => typeof i === 'string' && i[0] === 'o' ? +i.slice(1) : -1, bcls = i => { const n = oN(i); return n < 0 ? '' : n === selOi ? ' sel' : BLK.includes(n) ? ' blk' : ''; };
+    const onm = k => (OBJ_K[(OBa[k] || {}).type] || 'Objet') + ' ' + (k + 1), OSs = ST === 'obj' && bridge.osnapState ? bridge.osnapState() : null, OS = OSs && typeof OSs.then !== 'function' ? OSs : null;
+    const selHint = ST !== 'obj' || !BX.some(b => oN(b.i) >= 0) && !objMode ? '' : '<div class="pg-selhint">' + (objMode ? '' : selOi < 0 ? '<span>👆 Clique un objet pour le sélectionner : ses poignées apparaissent — <b style="color:#ff5a5a">●</b> haut · <b style="color:#3ecf8e">●</b> bas · <b style="color:#EDA020">●</b> côtés</span>'
+      : '<span>✔ <b>' + esc(onm(selOi)) + '</b>' + (BLK.length > 1 ? ' · 🔗 bloc : ' + esc(BLK.filter(k => k !== selOi).map(onm).join(' + ')) + ' — le glisser déplace tout le bloc' : ' — glisse-le, ou tire ses poignées') + ' · clic dans le vide = désélectionner</span>') +
+      (OS ? '<button data-os="osnap" class="' + (OS.on ? 'on' : '') + '" title="Accroche aux traits du plan (extrémité, milieu, intersection, perpendiculaire) — comme F3 dans la zone de dessin">🧲 Accroches</button><button data-os="osnapnear" class="' + (OS.near ? 'on' : '') + '" title="Accroche aussi au point le PLUS PROCHE sur un trait">Proche</button>' : '') + '</div>';
+    el.innerHTML = '<div class="pg-shw" style="aspect-ratio:' + r.W + ' / ' + r.H + ';--ar:' + (r.W / r.H).toFixed(4) + '"><img src="' + r.url + '" alt="" draggable="false">' + BX.map(b => '<div class="pg-shb' + bcls(b.i) + '" data-mi="' + b.i + '" style="left:' + (b.x * 100).toFixed(3) + '%;top:' + (b.y * 100).toFixed(3) + '%;width:' + (b.w * 100).toFixed(3) + '%;height:' + (b.h * 100).toFixed(3) + '%"><span>' + esc(b.lbl) + '</span></div>').join('') +
       (r.kn || []).map(c => '<div class="pg-knee" data-k="' + c.k + '" style="left:' + (c.x * 100).toFixed(3) + '%;top:' + (c.y * 100).toFixed(3) + '%" title="' + (c.k === 'a' ? 'DÉPART' : 'FIN') + ' de la pente du terrain (' + String(Math.round(c.m * 100) / 100).replace('.', ',') + ' m du bord gauche) — glisse à gauche / droite"><i></i><span>' + String(Math.round(c.m * 100) / 100).replace('.', ',') + ' m</span></div>').join('') +
-      (ST === 'obj' ? r.oh || [] : []).map(h => '<div class="pg-ohd" data-oi="' + h.oi + '" data-h="' + h.h + '" style="left:' + (h.x * 100).toFixed(3) + '%;top:' + (h.y * 100).toFixed(3) + '%;--c:' + h.col + '" title="' + esc(h.tip || '') + '"><i></i>' + (h.lbl ? '<span>' + esc(h.lbl) + '</span>' : '') + '</div>').join('') +
+      (ST === 'obj' ? (r.oh || []).filter(h => h.oi === selOi) : []).map(h => '<div class="pg-ohd" data-oi="' + h.oi + '" data-h="' + h.h + '" style="left:' + (h.x * 100).toFixed(3) + '%;top:' + (h.y * 100).toFixed(3) + '%;--c:' + h.col + '" title="' + esc(h.tip || '') + '"><i></i>' + (h.lbl ? '<span>' + esc(h.lbl) + '</span>' : '') + '</div>').join('') +
       objPP.map((q, k) => '<div class="pg-ohd pg-opp" style="left:' + (q[0] * 100).toFixed(3) + '%;top:' + (q[1] * 100).toFixed(3) + '%;--c:' + (objMode === 'escalier' ? (k ? '#3ecf8e' : '#ff5a5a') : '#4aa3ff') + '"><i></i></div>').join('') + (objMode === 'barriere' ? '<div class="pg-hzl" style="display:none"><span></span></div>' : '') + '</div>' +
-      '<button class="pg-zbt" style="display:none" title="Revenir au plan entier">⟲</button>';
+      '<button class="pg-zbt" style="display:none" title="Revenir au plan entier">⟲</button>' + selHint;
     const wrap = el.firstChild, row = i => host.querySelector('.pg-mc[data-i="' + i + '"]');
+    el.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); bridge.osnapToggle && bridge.osnapToggle(b.dataset.os); paintShot(host, bridge, el, r); }));
+    const selObj = n => { pgSel = n < 0 ? null : { k: 'obj', i: n }; host.querySelectorAll('.pg-sel').forEach(e => e.classList.remove('pg-sel'));
+      const c = n < 0 ? null : host.querySelector('.pg-ocard[data-oi="' + n + '"]'); if (c) { c.classList.add('pg-sel'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } paintShot(host, bridge, el, r); };
+    // clic dans le VIDE du plan (④) = plus rien de sélectionné
+    wrap.addEventListener('mousedown', ev => { if (ev.button !== 0 || objMode || ST !== 'obj' || selOi < 0 || (ev.target !== wrap && ev.target.tagName !== 'IMG')) return; selObj(-1); });
+    // SPECTRE : le morceau du plan sous l'objet, affiché là où il atterrira (même découpe quel que soit l'étirement)
+    const ghostBg = (d, b) => { d.style.backgroundImage = 'url("' + r.url + '")'; d.style.backgroundSize = (100 / b.w).toFixed(4) + '% ' + (100 / b.h).toFixed(4) + '%';
+      d.style.backgroundPosition = (b.w < 0.9999 ? b.x / (1 - b.w) * 100 : 0).toFixed(4) + '% ' + (b.h < 0.9999 ? b.y / (1 - b.h) * 100 : 0).toFixed(4) + '%'; d.style.backgroundRepeat = 'no-repeat'; };
+    // ACCROCHES PRÉCISES (mêmes que la zone de dessin : F3, « proche ») : résultat immédiat seulement (fenêtre détachée : pas d'accroche fine)
+    const osq = (fx, fy, from) => { if (!bridge.snap) return null; const tol = 10 * r.W / wrap.getBoundingClientRect().width, q = bridge.snap(vk, row0, fx, fy, tol, from || null); return q && typeof q.then !== 'function' && isFinite(q.fx) ? q : null; };
+    const OSG = { end: '□', mid: '△', inter: '✕', perp: '⊥', near: '⧗', center: '○', quadrant: '◇', grid: '＋' };
+    let osm = null; const osShow = q => { if (!q) { if (osm) { osm.remove(); osm = null; } return; } if (!osm) { osm = el.ownerDocument.createElement('div'); osm.className = 'pg-osm'; wrap.appendChild(osm); }
+      osm.style.left = (q.fx * 100).toFixed(3) + '%'; osm.style.top = (q.fy * 100).toFixed(3) + '%'; osm.innerHTML = '<i>' + (OSG[q.type] || '＋') + '</i><span>' + esc(q.lbl || q.type) + '</span>'; };
     // ZOOM de l'aperçu : molette = zoom autour de la souris, clic droit (ou molette enfoncée) glissé = se déplacer, ⟲ = plan entier.
     // Gardé d'un rafraîchissement à l'autre (par vue / rangée). Les poignées gardent leur taille (--iz).
     const Z = shotZ[el.dataset.shot] || (shotZ[el.dataset.shot] = { z: 1, tx: 0, ty: 0 }), zbt = el.querySelector('.pg-zbt');
@@ -830,31 +866,49 @@
       PT.forEach(p => { const d = Math.hypot((p[0] - fx) * W, (p[1] - fy) * H); if (d < bd) { bd = d; bx = p[0]; by = p[1]; } });
       if (bx == null) { let d1 = 9; PT.forEach(p => { const d = Math.abs((p[0] - fx) * W); if (d < d1) { d1 = d; bx = p[0]; } }); let d2 = 9; YS.forEach(y => { const d = Math.abs((y - fy) * H); if (d < d2) { d2 = d; by = y; } }); }
       return { fx: bx != null ? bx : fx, fy: by != null ? by : fy, gx: bx, gy: by }; };
-    if (objMode && objMode !== 'barriere') { let mk = null; wrap.addEventListener('mousemove', ev => { const b = wrap.getBoundingClientRect(), S = snapPl((ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height, ev.altKey);
+    const plSnap = (fx, fy, alt) => { const O = alt ? null : osq(fx, fy, objPP.length ? objPP[objPP.length - 1] : null); return O ? { fx: O.fx, fy: O.fy, os: O } : snapPl(fx, fy, alt); };   // accroche fine d'abord, sinon traits / niveaux
+    if (objMode && objMode !== 'barriere') { let mk = null; wrap.addEventListener('mousemove', ev => { const b = wrap.getBoundingClientRect(), S = plSnap((ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height, ev.altKey); osShow(S.os);
         wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); if (S.gx != null) guide('v', S.gx); if (S.gy != null) guide('h', S.gy);
-        if (!mk) { mk = el.ownerDocument.createElement('div'); mk.className = 'pg-snapmk'; wrap.appendChild(mk); } mk.style.left = (S.fx * 100).toFixed(3) + '%'; mk.style.top = (S.fy * 100).toFixed(3) + '%'; mk.classList.toggle('on', S.gx != null || S.gy != null); });
-      wrap.addEventListener('mouseleave', () => { wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); if (mk) { mk.remove(); mk = null; } }); }
-    if (objMode) { wrap.classList.add('pg-oplace'); wrap.addEventListener('click', ev => { if (!objMode) return; const b = wrap.getBoundingClientRect(), S0 = objMode === 'barriere' ? null : snapPl((ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height, ev.altKey), fx = S0 ? S0.fx : (ev.clientX - b.left) / b.width, fy = S0 ? S0.fy : (ev.clientY - b.top) / b.height;
+        if (!mk) { mk = el.ownerDocument.createElement('div'); mk.className = 'pg-snapmk'; wrap.appendChild(mk); } mk.style.left = (S.fx * 100).toFixed(3) + '%'; mk.style.top = (S.fy * 100).toFixed(3) + '%'; mk.classList.toggle('on', S.gx != null || S.gy != null || !!S.os); });
+      wrap.addEventListener('mouseleave', () => { wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); osShow(null); if (mk) { mk.remove(); mk = null; } }); }
+    if (objMode) { wrap.classList.add('pg-oplace'); wrap.addEventListener('click', ev => { if (!objMode) return; const b = wrap.getBoundingClientRect(), S0 = objMode === 'barriere' ? null : plSnap((ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height, ev.altKey), fx = S0 ? S0.fx : (ev.clientX - b.left) / b.width, fy = S0 ? S0.fy : (ev.clientY - b.top) / b.height;
       if (objMode === 'barriere') { if (!hzOn) { const m = el.ownerDocument.createElement('div'); m.className = 'pg-hzmiss'; m.textContent = 'Clique SUR un trait horizontal (il s’allume en bleu au survol) — zoome à la molette si besoin'; el.appendChild(m); setTimeout(() => m.remove(), 2200); return; }
         const op = { t: 'place', type: 'barriere', line: { x0: hzOn.x0, x1: hzOn.x1, y: hzOn.y }, pts: [[fx, hzOn.y]], st: barSt || undefined }; barSt = ''; objMode = null; objPP = []; objP1 = null; bridge.objOp && bridge.objOp(vk, row0, op); return; }
       objPP.push([fx, fy]); const need = objMode === 'escalier' ? 2 : 1;
       if (objPP.length < need) { render(host, bridge); return; }
       const op = { t: 'place', type: objMode, pts: objPP.slice() }; objMode = null; objPP = []; objP1 = null; bridge.objOp && bridge.objOp(vk, row0, op); }); }
     // POIGNÉES des objets : escalier ROUGE (haut) / VERT (bas), dessus d'un balcon, bouts et hauteur d'une barrière
-    el.querySelectorAll('.pg-ohd:not(.pg-opp)').forEach(hd => hd.addEventListener('mousedown', ev => { if (objMode || ev.button !== 0) return; ev.preventDefault(); ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY, doc = el.ownerDocument, h = hd.dataset.h; let dx = 0, dy = 0;
-      const hx = h !== 'z' && h !== 'h' && h !== 'lk' && h !== 'g' && h !== 'e', hy = h === 't' || h === 'z' || h === 'h' || h === 'lf' || h === 'lb' || h === 'lk' || h === 'g' || h === 'e';
-      // AIMANTATION PRÉCISE (Alt = libre) : bouts des traits horizontaux (bord d'une dalle, d'un muret…), hauteurs des traits, bas des portes
+    el.querySelectorAll('.pg-ohd:not(.pg-opp)').forEach(hd => hd.addEventListener('mousedown', ev => { if (objMode || ev.button !== 0) return; ev.preventDefault(); ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY, doc = el.ownerDocument, h = hd.dataset.h, oi = +hd.dataset.oi; let dx = 0, dy = 0;
+      const ty = (OBa[oi] || {}).type, vOnly = h === 'z' || h === 'h' || h === 'lk' || h === 'g' || h === 'e' || h === 'k' || (h === 'b' && (ty === 'pierre' || ty === 'lib'));
+      const hx = !vOnly, hy = vOnly || h === 't' || h === 'lf' || h === 'lb';
+      // AIMANTATION PRÉCISE (Alt = libre) : accroches de la zone de dessin (extrémité, milieu, intersection, perpendiculaire depuis le point de départ,
+      //   proche) ; sinon bouts des traits horizontaux (bord d'une dalle, d'un muret…), hauteurs des traits, bas des portes
       const wr0 = wrap.getBoundingClientRect(), hr = hd.getBoundingClientRect(), fx0 = (hr.left + hr.width / 2 - wr0.left) / wr0.width, fy0 = (hr.top + hr.height / 2 - wr0.top) / wr0.height;
       const HZ = r.hz || [], PT = HZ.flatMap(L => [[L.x0, L.y], [L.x1, L.y]]), XS = PT.map(p => p[0]), YS = HZ.map(L => L.y).concat(r.boxes.filter(b => typeof b.i === 'number').map(b => b.y + b.h));
-      const mv = e2 => { dx = hx ? e2.clientX - sx : 0; dy = hy ? e2.clientY - sy : 0; wrap.querySelectorAll('.pg-guide').forEach(g => g.remove());
-        if (!e2.altKey) { const wr = wrap.getBoundingClientRect(), W = wr.width, H = wr.height, fx = fx0 + dx / W, fy = fy0 + dy / H; let bx = null, by = null;
-          if (hx && hy) { let bd = 11; PT.forEach(p => { const d = Math.hypot((p[0] - fx) * W, (p[1] - fy) * H); if (d < bd) { bd = d; bx = p[0]; by = p[1]; } }); }   // coin d'une dalle : les deux d'un coup
-          if (hx && bx == null) { let bd = 8; XS.forEach(x => { const d = Math.abs((x - fx) * W); if (d < bd) { bd = d; bx = x; } }); }
-          if (hy && by == null) { let bd = 8; YS.forEach(y => { const d = Math.abs((y - fy) * H); if (d < bd) { bd = d; by = y; } }); }
-          if (bx != null) { dx = (bx - fx0) * W; guide('v', bx); } if (by != null) { dy = (by - fy0) * H; guide('h', by); } }
-        hd.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; hd.classList.add('drag'); };
-      const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); hd.classList.remove('drag'); wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); if (Math.hypot(dx, dy) < 2) { hd.style.transform = ''; return; }
-        bridge.objOp && bridge.objOp(vk, row0, { t: 'handle', oi: +hd.dataset.oi, h, dfx: dx / wrap.getBoundingClientRect().width, dfy: dy / wrap.getBoundingClientRect().height }); };
+      // SPECTRE de l'objet : le bord tiré bouge (gauche / droite / haut / bas), ou tout l'objet (dessus d'un palier, pied d'un chien assis)
+      const bo = r.boxes.find(b => b.i === 'o' + oi), mvAll = h === 'z' || h === 'lb', ex = !bo || !hx ? '' : Math.abs(fx0 - bo.x) <= Math.abs(fx0 - bo.x - bo.w) ? 'l' : 'r', ey = !bo || !hy ? '' : Math.abs(fy0 - bo.y) <= Math.abs(fy0 - bo.y - bo.h) ? 't' : 'b';
+      let gh = null; if (bo) { gh = doc.createElement('div'); gh.className = 'pg-ghost'; ghostBg(gh, bo); gh.innerHTML = '<span></span>'; }
+      const sp = hd.querySelector('span'), lbl0 = sp ? sp.textContent : '', n0 = (/^(-?\d+(?:,\d+)?) m$/.exec(lbl0) || [])[1], v0 = n0 != null ? +n0.replace(',', '.') : null, mPx = r.W * r.mmPx / 1000;   // m par largeur d'image
+      const fmt = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ','), sg = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v));
+      const mv = e2 => { dx = hx ? e2.clientX - sx : 0; dy = hy ? e2.clientY - sy : 0; wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); let O = null;
+        const wr = wrap.getBoundingClientRect(), W = wr.width, H = wr.height;
+        if (!e2.altKey) { const fx = fx0 + dx / W, fy = fy0 + dy / H; let bx = null, by = null;
+          O = osq(hx ? fx : fx0, hy ? fy : fy0, [fx0, fy0]); if (O) { if (hx) dx = (O.fx - fx0) * W; if (hy) dy = (O.fy - fy0) * H; }
+          else {
+            if (hx && hy) { let bd = 11; PT.forEach(p => { const d = Math.hypot((p[0] - fx) * W, (p[1] - fy) * H); if (d < bd) { bd = d; bx = p[0]; by = p[1]; } }); }   // coin d'une dalle : les deux d'un coup
+            if (hx && bx == null) { let bd = 8; XS.forEach(x => { const d = Math.abs((x - fx) * W); if (d < bd) { bd = d; bx = x; } }); }
+            if (hy && by == null) { let bd = 8; YS.forEach(y => { const d = Math.abs((y - fy) * H); if (d < bd) { bd = d; by = y; } }); }
+            if (bx != null) { dx = (bx - fx0) * W; guide('v', bx); } if (by != null) { dy = (by - fy0) * H; guide('h', by); } } }
+        osShow(O); const z = zf(); hd.style.transform = 'translate(' + dx / z + 'px,' + dy / z + 'px)'; hd.classList.add('drag');
+        const dX = dx / W, dY = dy / H, dmx = dX * mPx, dmy = -dY * (H / W) * mPx;   // déplacement en m (dmy : vers le HAUT)
+        if (sp && v0 != null) sp.textContent = fmt(v0 + (h === 'e' ? -dmy : h === 'r' ? dmx : hy ? dmy : 0)) + ' m';
+        if (gh) { if (!gh.isConnected) wrap.appendChild(gh); let x0 = bo.x, x1 = bo.x + bo.w, y0 = bo.y, y1 = bo.y + bo.h;
+          if (mvAll) { x0 += dX; x1 += dX; y0 += dY; y1 += dY; } else { if (ex === 'l') x0 = Math.min(x1 - 0.002, x0 + dX); if (ex === 'r') x1 = Math.max(x0 + 0.002, x1 + dX); if (ey === 't') y0 = Math.min(y1 - 0.002, y0 + dY); if (ey === 'b') y1 = Math.max(y0 + 0.002, y1 + dY); }
+          gh.style.left = (x0 * 100).toFixed(3) + '%'; gh.style.top = (y0 * 100).toFixed(3) + '%'; gh.style.width = ((x1 - x0) * 100).toFixed(3) + '%'; gh.style.height = ((y1 - y0) * 100).toFixed(3) + '%';
+          gh.firstChild.textContent = [hx && Math.abs(dmx) > 0.004 ? '↔ ' + sg(dmx) + ' m' : '', hy && Math.abs(dmy) > 0.004 ? '↕ ' + sg(dmy) + ' m' : ''].filter(Boolean).join('  ') || '·'; } };
+      const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); hd.classList.remove('drag'); wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); osShow(null); if (gh) gh.remove();
+        if (Math.hypot(dx, dy) < 2) { hd.style.transform = ''; if (sp) sp.textContent = lbl0; return; }
+        bridge.objOp && bridge.objOp(vk, row0, { t: 'handle', oi, h, dfx: dx / wrap.getBoundingClientRect().width, dfy: dy / wrap.getBoundingClientRect().height }); };
       doc.addEventListener('mousemove', mv); doc.addEventListener('mouseup', up); }));
     // cassures de PENTE du terrain (soubassement par façade) : glisser = la pente démarre / s'arrête ailleurs
     el.querySelectorAll('.pg-knee').forEach(kb => kb.addEventListener('mousedown', ev => { if (ev.button !== 0) return; ev.preventDefault(); const sx = ev.clientX, k = r.W / wrap.getBoundingClientRect().width, doc = el.ownerDocument; let dx = 0;
@@ -864,8 +918,14 @@
     el.querySelectorAll('.pg-shb').forEach(bx => { const i = /^[oa]/.test(bx.dataset.mi) ? bx.dataset.mi : +bx.dataset.mi, me = r.boxes.find(b => b.i === i);
       bx.addEventListener('mouseenter', () => { const r2 = row(i); if (r2) r2.classList.add('pg-hot'); bx.classList.add('on'); bridge.hl && bridge.hl(vk, i); });
       bx.addEventListener('mouseleave', () => { const r2 = row(i); if (r2) r2.classList.remove('pg-hot'); bx.classList.remove('on'); bridge.hl && bridge.hl(null); });
-      bx.addEventListener('mousedown', ev => { if (objMode || ev.button !== 0) return; ev.preventDefault(); const sx = ev.clientX, sy = ev.clientY, k = r.W / wrap.getBoundingClientRect().width, doc = el.ownerDocument; let dx = 0, dy = 0, fx = null, fy = null;
-        const others = r.boxes.filter(b => b.i !== i), GX = others.reduce((a, b) => a.concat([b.x, b.x + b.w / 2, b.x + b.w]), []).concat(r.axes || []), GY = others.reduce((a, b) => a.concat([b.y, b.y + b.h]), []).concat(r.hy || []);
+      bx.addEventListener('mousedown', ev => { if (objMode || ev.button !== 0) return; ev.preventDefault();
+        const n = oN(i); if (n >= 0 && n !== selOi) { selObj(n); return; }   // ④ 1er clic = SÉLECTIONNER (rien ne bouge) ; l'objet sélectionné se glisse
+        const sx = ev.clientX, sy = ev.clientY, k = r.W / wrap.getBoundingClientRect().width, doc = el.ownerDocument; let dx = 0, dy = 0, fx = null, fy = null;
+        const isObj = n >= 0, MB = isObj ? BLK.filter(q => q !== n).map(q => [el.querySelector('.pg-shb[data-mi="o' + q + '"]'), r.boxes.find(b => b.i === 'o' + q)]).filter(q => q[0] && q[1]) : [];   // autres objets du BLOC : bougent avec
+        const wr0 = wrap.getBoundingClientRect(), gfx = (sx - wr0.left) / wr0.width, gfy = (sy - wr0.top) / wr0.height;
+        const ref = !me ? null : [[me.x, me.y], [me.x + me.w, me.y], [me.x, me.y + me.h], [me.x + me.w, me.y + me.h], [me.x + me.w / 2, me.y + me.h]].sort((p, q) => Math.hypot(p[0] - gfx, p[1] - gfy) - Math.hypot(q[0] - gfx, q[1] - gfy))[0];   // coin de l'objet le plus près de la souris : c'est lui qui s'accroche
+        const sp = bx.querySelector('span'), lbl0 = sp ? sp.textContent : '', mPx = r.W * r.mmPx / 1000, f2 = v => (v >= 0 ? '+' : '−') + (Math.round(Math.abs(v) * 100) / 100).toFixed(2).replace('.', ',');
+        const others = r.boxes.filter(b => b.i !== i && !(isObj && BLK.includes(oN(b.i)))), GX = others.reduce((a, b) => a.concat([b.x, b.x + b.w / 2, b.x + b.w]), []).concat(r.axes || []), GY = others.reduce((a, b) => a.concat([b.y, b.y + b.h]), []).concat(r.hy || []);
         const snap = (d, mine, G, size) => { let best = null; mine.forEach(m0 => G.forEach(g => { const dd = (g - m0) * size - d; if (Math.abs(dd) < 7 && (!best || Math.abs(dd) < Math.abs(best.dd))) best = { dd, g }; })); return best; };
         // ÉCARTS ÉGAUX : sur la même rangée, propose de poser la menuiserie à la MÊME distance d'une voisine qu'un écart déjà présent
         // (ex. une au milieu, une à droite -> la 3e à gauche au même écart). Deux barres orange « = 1,20 m » montrent les écarts égaux.
@@ -875,18 +935,24 @@
           if (Math.abs(dd) < 9 && (!best || Math.abs(dd) < Math.abs(best.dd))) best = { dd, G, x0: side ? c + me.w : O.x + O.w }; }))); return best; };
         const gapBar = (x0, g, y) => { const d = el.ownerDocument.createElement('div'); d.className = 'pg-guide pg-gap'; d.style.left = (x0 * 100).toFixed(3) + '%'; d.style.width = (g * 100).toFixed(3) + '%'; d.style.top = (y * 100).toFixed(3) + '%';
           d.innerHTML = '<span>= ' + (Math.round(g * r.W * r.mmPx / 10) / 100).toFixed(2).replace('.', ',') + ' m</span>'; wrap.appendChild(d); };
-        const mv = e2 => { dx = e2.clientX - sx; dy = e2.shiftKey ? e2.clientY - sy : 0; fx = fy = null; wrap.querySelectorAll('.pg-guide').forEach(g => g.remove());
-          if (me && !e2.altKey) { const Wp = wrap.getBoundingClientRect().width, Hp = wrap.getBoundingClientRect().height;
+        const mv = e2 => { const vfree = isObj || e2.shiftKey; dx = e2.clientX - sx; dy = vfree ? e2.clientY - sy : 0; fx = fy = null; wrap.querySelectorAll('.pg-guide').forEach(g => g.remove());
+          const O = isObj && ref && !e2.altKey ? osq(ref[0] + dx / wrap.getBoundingClientRect().width, ref[1] + dy / wrap.getBoundingClientRect().height, ref) : null; osShow(O);
+          if (O) { dx = (O.fx - ref[0]) * wrap.getBoundingClientRect().width; dy = (O.fy - ref[1]) * wrap.getBoundingClientRect().height; }
+          else if (me && !e2.altKey) { const Wp = wrap.getBoundingClientRect().width, Hp = wrap.getBoundingClientRect().height;
             const bxs = snap(dx, [me.x, me.x + me.w / 2, me.x + me.w], GX, Wp), eqs = eqSnap(dx, Wp);
             if (eqs && (!bxs || Math.abs(eqs.dd) <= Math.abs(bxs.dd) + 2)) { dx += eqs.dd; const yb = me.y + me.h + 0.025; gapBar(eqs.G.x0, eqs.G.g, yb); gapBar(eqs.x0, eqs.G.g, yb); }
             else if (bxs) { dx += bxs.dd; fx = bxs.g; guide('v', bxs.g); }
-            if (e2.shiftKey) { const bys = snap(dy, [me.y, me.y + me.h], GY, Hp); if (bys) { dy += bys.dd; fy = bys.g; guide('h', bys.g); } } }
-          bx.style.transform = 'translate(' + dx / zf() + 'px,' + dy / zf() + 'px)'; bx.classList.add('drag'); };
-        const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); bx.classList.remove('drag'); wrap.querySelectorAll('.pg-guide').forEach(g => g.remove());
-          if (Math.abs(dx) < 3 && Math.abs(dy) < 3) { bx.style.transform = ''; const r2 = row(i); if (r2) { r2.classList.add('pg-hot'); r2.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = r2.querySelector('[data-m="w"]'); if (inp) inp.focus(); } return; }
+            if (vfree) { const bys = snap(dy, [me.y, me.y + me.h], GY, Hp); if (bys) { dy += bys.dd; fy = bys.g; guide('h', bys.g); } } }
+          const tf = 'translate(' + dx / zf() + 'px,' + dy / zf() + 'px)'; bx.style.transform = tf; bx.classList.add('drag');
+          if (isObj) { if (!bx.classList.contains('pg-ghb')) { bx.classList.add('pg-ghb'); wrap.classList.add('pg-bdrag'); if (me) ghostBg(bx, me); MB.forEach(([e3, b3]) => { e3.classList.add('pg-ghb'); ghostBg(e3, b3); }); }   // SPECTRE : l'objet (et son bloc) là où il atterrira
+            MB.forEach(([e3]) => { e3.style.transform = tf; }); const W = wrap.getBoundingClientRect().width, H = wrap.getBoundingClientRect().height, dmx = dx / W * mPx, dmy = -dy / H * r.H * r.mmPx / 1000;
+            if (sp) sp.textContent = lbl0 + (MB.length ? ' + bloc' : '') + ' · ↔ ' + f2(dmx) + ' m' + (Math.abs(dmy) > 0.004 ? ' · ↕ ' + f2(dmy) + ' m' : ''); } };
+        const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); bx.classList.remove('drag'); wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); osShow(null);
+          if (Math.abs(dx) < 3 && Math.abs(dy) < 3) { bx.style.transform = ''; wrap.classList.remove('pg-bdrag'); [bx].concat(MB.map(q => q[0])).forEach(e3 => { e3.classList.remove('pg-ghb'); e3.style.transform = ''; e3.style.backgroundImage = ''; }); if (sp) sp.textContent = lbl0; const r2 = row(i); if (r2) { r2.classList.add('pg-hot'); r2.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = r2.querySelector('[data-m="w"]'); if (inp) inp.focus(); } return; }
           const mm = v => Math.round(v * k * r.mmPx / 10) * 10; bridge.moveMenu && bridge.moveMenu(vk, i, mm(dx), -mm(dy)); };
         doc.addEventListener('mousemove', mv); doc.addEventListener('mouseup', up); }); });
   }
+  function shotRepaint(host, bridge) { const el = host && host.querySelector('.pg-shot'); if (el && shotCache[el.dataset.shot]) paintShot(host, bridge, el, shotCache[el.dataset.shot]); }
   function refreshShot(host, bridge) {
     const el = host && host.querySelector('.pg-shot'); if (!el || !bridge.shot) return; const key = el.dataset.shot, [vk, row] = key.split('|'), tok = ++shotTok;
     if (shotCache[key] && !el.querySelector('.pg-shw')) paintShot(host, bridge, el, shotCache[key]);
@@ -1108,7 +1174,7 @@
         : objMode === 'barriere' ? '🚧 Sur le PLAN DE FAÇADE à droite : survole le TRAIT sur lequel la barrière se pose (dalle de terrasse, dessus d’un muret, sol…) — il s’allume en bleu — puis clique dessus. Zoome à la molette si les traits sont serrés. Ensuite étire ses bouts bleus (même au-delà de la maison) et règle sa hauteur au point orange.'
         : objMode === 'descente' ? '🌧 Clique sur le PLAN DE FAÇADE (ou sur un mur du croquis) là où descend le tuyau : il va du sol jusqu’à la gouttière.'
         : ROOF_O[objMode] ? (objMode === 'fronton' ? '🔺 Clique sur le PLAN DE FAÇADE au MILIEU de la partie qui monte en pignon (côté pente du toit).' : OBJ_K[objMode] + ' : clique sur le PLAN DE FAÇADE, sur le toit, là où il se trouve (sur une façade côté pente) — ou sur un mur du croquis.')
-        : objMode ? (objMode === 'balcon' ? '🟫 Clique sur le PLAN DE FAÇADE à la hauteur du DESSUS du balcon (il se cale sous la porte la plus proche) — ou sur le mur du croquis.' : '⬛ Clique sur le PLAN DE FAÇADE à la hauteur du dessus du palier (calé sous la porte) — ou sur le mur du croquis.') : (OB.length ? 'Glisse un objet du croquis pour le déplacer (il change de façade si tu l’amènes sur un autre mur) ; escalier : glisse son point VERT (bas) ou ROUGE (haut). Plans, plan masse et 3D suivent.' : 'Choisis un objet puis clique sur le croquis (vu de dessus, face avant en bas).');
+        : objMode ? (objMode === 'balcon' ? '🟫 Clique sur le PLAN DE FAÇADE à la hauteur du DESSUS du balcon (il se cale sous la porte la plus proche) — ou sur le mur du croquis.' : '⬛ Clique sur le PLAN DE FAÇADE à la hauteur du dessus du palier (calé sous la porte) — ou sur le mur du croquis.') : (OB.length ? 'Sur le PLAN DE FAÇADE : clique un objet (ou sa carte) pour le SÉLECTIONNER, puis glisse-le — un objet relié (escalier sur un palier, barrière posée dessus) emmène tout son bloc ; ses points : ROUGE = haut, VERT = bas, ORANGE = côtés. Le spectre montre où il atterrit ; 🧲 accroches comme dans la zone de dessin (Alt = libre). Sur le croquis : glisse un objet pour le déplacer (il change de façade si tu l’amènes sur un autre mur) ; escalier : glisse son point VERT (bas) ou ROUGE (haut). Plans, plan masse et 3D suivent.' : 'Choisis un objet puis clique sur le croquis (vu de dessus, face avant en bas).');
       const fld = (i, k, lbl, v, tip, ph) => '<label' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + lbl + '<input type="number" step="0.05" data-of="' + k + '" value="' + (v === '' || v == null ? '' : Math.round(+v * 100) / 100) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>';
       const ck = (k, lbl, v, tip) => '<label class="pg-ck" title="' + esc(tip || '') + '"><input type="checkbox" data-of="' + k + '"' + (v ? ' checked' : '') + '> ' + lbl + '</label>';
       const card = (o, i) => { const n = Math.max(1, Math.round((+o.z || 0) / 0.175)), run = objRun(o);
@@ -1129,7 +1195,8 @@
           if (!pn && o.type !== 'cheminee') g += '<span class="pg-mut pg-span">⚠ pas de pan de toit visible depuis ' + (FN[o.face] || o.face) + ' (toit ' + (M.toit || '2pans') + ') : choisis la façade côté pente</span>';
           else g += '<span class="pg-mut pg-span">sur le plan de façade : glisse-le (gauche / droite et vers le haut / le bas de la pente)</span>'; }
         else if (o.type === 'descente') { const t = dpTop(o, M); g += fld(i, 'u', 'Position (m)', o.u, 'bord gauche du tuyau, depuis le bord GAUCHE de la façade') + fld(i, 'zt', 'Haut à (m)', o.zt, 'hauteur de la gouttière depuis le niveau 0 — vide = égout de la maison (' + f1(t.auto) + ' m)', f1(t.auto) + ' auto') + '<span class="pg-mut pg-span">' + (t.deb ? 'col de cygne jusqu’au bord du toit (débord ' + f1(t.deb) + ' m) · ' : 'pas de pan de toit de ce côté : tuyau droit · ') + 'glisse-la à gauche / à droite sur le plan de façade</span>'; }
-        else if (o.type === 'barriere') g += '<label class="pg-span">Type<select data-of="st">' + opt(BAR_T, o.st || 'barreaux') + '</select></label>' + fld(i, 'u', 'Position (m)', o.u, 'bout gauche, depuis le bord GAUCHE de la façade') + fld(i, 'L', 'Longueur (m)', o.L) + fld(i, 'h', 'Hauteur (m)', o.h) + fld(i, 'z0', 'Bas à (m)', o.z0 || 0, 'depuis le sol') + fld(i, 'off', 'Écart du mur (m)', o.off || 0, 'distance entre le mur et la barrière (vue de dessus / plan masse)') + '<span class="pg-mut pg-span">sur le plan de façade : glisse les bouts BLEUS (longueur), le point ORANGE (hauteur), la barrière elle-même (position)</span>';
+        else if (o.type === 'barriere') g += '<label class="pg-span">Type<select data-of="st">' + opt(BAR_T, o.st || 'barreaux') + '</select></label>' +
+          '<label class="pg-span" title="palier / balcon sur lequel la barrière est posée : elle le suit quand on le déplace (ses bouts et sa hauteur restent réglables seuls)">🔗 Posée sur<select data-of="on">' + opt([['', 'auto (palier / balcon à sa hauteur)'], ['non', 'rien (libre)']].concat(OB.map((q, j) => q.type === 'balcon' || q.type === 'palier' ? [String(j), OBJ_K[q.type] + ' ' + (j + 1) + ' — ' + (FN[q.face] || q.face) + ' à ' + f1(+q.z || 0) + ' m'] : null).filter(Boolean)), o.on == null ? '' : String(o.on)) + '</select></label>' + fld(i, 'u', 'Position (m)', o.u, 'bout gauche, depuis le bord GAUCHE de la façade') + fld(i, 'L', 'Longueur (m)', o.L) + fld(i, 'h', 'Hauteur (m)', o.h) + fld(i, 'z0', 'Bas à (m)', o.z0 || 0, 'depuis le sol') + fld(i, 'off', 'Écart du mur (m)', o.off || 0, 'distance entre le mur et la barrière (vue de dessus / plan masse)') + '<span class="pg-mut pg-span">sur le plan de façade : glisse les bouts BLEUS (longueur), le point ORANGE (hauteur), la barrière elle-même (position)</span>';
         else g += '<label class="pg-span">Bloc<select data-of="obj">' + opt([['', '— choisir dans la bibliothèque d’objets']].concat(OBJ_CHOICES.filter(c => c[0] !== '')).concat(o.obj && !OBJ_CHOICES.some(c => c[0] === o.obj) ? [[o.obj, '(bloc choisi)']] : []), o.obj || '') + '</select></label>' + fld(i, 'u', 'Position (m)', o.u) + fld(i, 'L', 'Largeur (m)', o.L) + fld(i, 'A', 'Profondeur (m)', o.A) + fld(i, 'z0', 'Bas à (m)', o.z0 || 0, 'depuis le sol') + fld(i, 'h', 'Hauteur (m)', o.h) + ck('apres', 'après travaux seulement', o.apres, 'coché = dessiné seulement sur la rangée APRÈS');
         g += '<label title="ordre d’affichage sur les plans de façade quand deux objets se chevauchent (comme les calques d’AutoCAD) : premier plan = devant tous les autres objets, arrière-plan = derrière eux ; auto = le plus en avant (profondeur) passe devant">Affichage<select data-of="ord">' + opt([['', 'auto (profondeur)'], ['avant', '⬆ premier plan'], ['arriere', '⬇ arrière-plan']], o.ord || '') + '</select></label>';
         const op = objOpen.has(i), nm = o.type === 'pierre' && o.motif === 'bandeau' ? '▭ Bandeau' : o.type === 'barriere' && (o.st === 'portail' || o.st === 'portillon' || o.st === 'grillage') ? { portail: '⛩ Portail', portillon: '🚪 Portillon', grillage: '🏡 Clôture' }[o.st] : OBJ_K[o.type];
@@ -1160,7 +1227,7 @@
           '<tr data-o="' + i + '"><td class="pg-ref">❄ Pompe à chaleur' + (o.rep ? ' <small class="pg-mut" title="reprise du rectangle violet du repérage travaux">📥</small>' : '') + '</td><td><select data-ok="obj">' + opt([['', '— dessin standard'], ...OBJ_CHOICES.filter(c => c[0] !== '')].concat(o.obj && !OBJ_CHOICES.some(c => c[0] === o.obj) ? [[o.obj, '(bloc choisi)']] : []), o.obj || '') + '</select></td><td><select data-ok="pose">' + opt(PAC_POSES, o.pose || ((+o.all || 0) > 0.6 ? 'mur' : (+o.all || 0) > 0.2 ? 'pieds' : 'sol')) + '</select></td>' +
           '<td><input type="number" step="0.05" data-ok="x" value="' + (o.x === '' || o.x == null ? '' : o.x) + '" placeholder="centré"></td><td><input type="number" step="0.05" data-ok="all" value="' + (o.all == null ? 0.1 : o.all) + '"></td><td><input type="number" step="0.05" data-ok="w" value="' + o.w + '"></td><td><input type="number" step="0.05" data-ok="h" value="' + o.h + '"></td><td><input type="number" step="0.05" data-ok="d" value="' + (o.d == null ? '' : o.d) + '" placeholder="0,35"></td><td><button data-a="delo" title="Retirer">✕</button></td></tr>').join('') + '</tbody></table>' : '') +
         '<div class="pg-addrow"><button data-a="addpac" class="pg-add" title="Groupe extérieur de pompe à chaleur, dessiné sur la façade APRÈS travaux">＋ Pompe à chaleur (groupe extérieur)</button></div></section>'; };
-    const shotSec = row => '<section class="pg-s pg-c-shot"><h3>' + (row ? '🟦 Plan APRÈS travaux — ' : '🪟 Plan AVANT travaux — ') + vName(vk) + ' <small>' + (row ? 'ITE en bleu, enduit D3 en vert · ' : '') + (curStep === 'obj' ? 'le plan tel qu’il part en DP4 · molette = zoom, clic droit glissé = déplacer · glisser un objet / une véranda = le déplacer · points de couleur = l’étirer' : 'le plan tel qu’il part en DP4 · glisser une menuiserie = gauche / droite · Maj + glisser = haut / bas · survol = sa ligne du tableau · molette = zoom') + '</small></h3><div class="pg-shot" data-shot="' + vk + '|' + row + '"><div class="pg-wait">Plan en cours…</div></div></section>';
+    const shotSec = row => '<section class="pg-s pg-c-shot"><h3>' + (row ? '🟦 Plan APRÈS travaux — ' : '🪟 Plan AVANT travaux — ') + vName(vk) + ' <small>' + (row ? 'ITE en bleu, enduit D3 en vert · ' : '') + (curStep === 'obj' ? 'le plan tel qu’il part en DP4 · molette = zoom, clic droit glissé = déplacer · ④ clic sur un objet = le sélectionner, puis le glisser (🔗 bloc relié : tout suit) · points de couleur = l’étirer (rouge haut, vert bas, orange côtés) · Alt = sans accroche' : 'le plan tel qu’il part en DP4 · glisser une menuiserie = gauche / droite · Maj + glisser = haut / bas · survol = sa ligne du tableau · molette = zoom') + '</small></h3><div class="pg-shot" data-shot="' + vk + '|' + row + '"><div class="pg-wait">Plan en cours…</div></div></section>';
     const pm = G0.pm, locked = !!(pm && !pm.ok && !pm.free);
     if (pm && pm.ok && pmNext) { curStep = 'maison'; pmNext = false; }
     if (locked && curStep !== 'masse' && curStep !== 'pret') curStep = 'masse';   // les façades s'ouvrent une fois le plan masse validé
@@ -1259,7 +1326,7 @@
     // Ctrl+C / Ctrl+V : copier la MENUISERIE (ligne du tableau ③, ou survolée / cliquée sur le plan) ou l'OBJET (carte ④) choisi ;
     //   coller = une nouvelle ligne / un nouvel objet identique sur la façade affichée (décalé à droite si c'est la même façade)
     q('tr.pg-mc[data-i]').forEach(tr => tr.addEventListener('pointerdown', () => { pgSel = { k: 'menu', vk, i: +tr.dataset.i }; q('.pg-sel').forEach(e => e.classList.remove('pg-sel')); tr.classList.add('pg-sel'); }));
-    q('.pg-ocard[data-oi]').forEach(c => c.addEventListener('pointerdown', () => { pgSel = { k: 'obj', i: +c.dataset.oi }; q('.pg-sel').forEach(e => e.classList.remove('pg-sel')); c.classList.add('pg-sel'); }));
+    q('.pg-ocard[data-oi]').forEach(c => c.addEventListener('pointerdown', () => { const was = pgSel && pgSel.k === 'obj' ? pgSel.i : -1; pgSel = { k: 'obj', i: +c.dataset.oi }; if (was !== pgSel.i) shotRepaint(host, bridge); q('.pg-sel').forEach(e => e.classList.remove('pg-sel')); c.classList.add('pg-sel'); }));
     if (pgSel && pgSel.k === 'menu' && pgSel.vk === vk) { const tr = host.querySelector('tr.pg-mc[data-i="' + pgSel.i + '"]'); if (tr) tr.classList.add('pg-sel'); }
     if (pgSel && pgSel.k === 'obj') { const c = host.querySelector('.pg-ocard[data-oi="' + pgSel.i + '"]'); if (c) c.classList.add('pg-sel'); }
     { const doc = host.ownerDocument || document; if (doc.__pgClipH) doc.removeEventListener('keydown', doc.__pgClipH, true);
@@ -1280,7 +1347,7 @@
           if (pgClip.vk === vk && m.x !== '' && m.x != null && isFinite(parseFloat(m.x))) m.x = r2(parseFloat(m.x) + (+m.w || 1) + 0.5);
           V.menus.push(m); pgSel = { k: 'menu', vk, i: V.menus.length - 1 }; if (curStep !== 'menu' && curStep !== 'obj') curStep = 'menu';
           chg(true); toast('📋 ' + (FAC_TYPES[m.type] || 'Menuiserie') + ' collée : M' + V.menus.length + ' (' + vName(vk) + ')'); return; }
-        const o = JSON.parse(JSON.stringify(pgClip.d)), same = (o.face || 'avant') === vk; o.face = vk; delete o.land; delete o.floatOk;
+        const o = JSON.parse(JSON.stringify(pgClip.d)), same = (o.face || 'avant') === vk; o.face = vk; delete o.land; delete o.floatOk; delete o.on; delete o.onU; delete o.onZ; delete o.onL;
         if (same) o.u = r2((+o.u || 0) + Math.max(0.3, +o.L || 1) + 0.3);
         G0.objets = G0.objets || []; G0.objets.push(o); pgSel = { k: 'obj', i: G0.objets.length - 1 }; objOpen.add(G0.objets.length - 1); curStep = 'obj';
         chg(true); toast('📋 ' + (OBJ_K[o.type] || 'Objet') + ' collé (' + vName(vk) + ')'); };
@@ -1434,7 +1501,7 @@
     on('[data-a="fbOk"]', el => { const o = OBJS()[+el.dataset.oi]; if (o) { o.floatOk = true; chg(true); } });
     q('[data-mv]').forEach(b => b.onclick = () => { maisonVue = b.dataset.mv; render(host, bridge); });
     on('[data-a="objFold"]', el => { const i = +el.closest('[data-oi]').dataset.oi; if (objOpen.has(i)) objOpen.delete(i); else objOpen.add(i); render(host, bridge); });
-    on('[data-a="objDel"]', el => { const i = +el.closest('[data-oi]').dataset.oi; { const nx = [...objOpen].filter(k => k !== i).map(k => k > i ? k - 1 : k); objOpen.clear(); nx.forEach(k => objOpen.add(k)); objLastN = OBJS().length - 1; pgSel = null; } OBJS().splice(i, 1); OBJS().forEach(q => { if (q.land === '' || q.land == null || q.land === 'non' || !isFinite(+q.land)) return; if (+q.land === i) q.land = ''; else if (+q.land > i) q.land = +q.land - 1; }); objGcAsk = null; chg(true); });
+    on('[data-a="objDel"]', el => { const i = +el.closest('[data-oi]').dataset.oi; { const nx = [...objOpen].filter(k => k !== i).map(k => k > i ? k - 1 : k); objOpen.clear(); nx.forEach(k => objOpen.add(k)); objLastN = OBJS().length - 1; pgSel = null; } OBJS().splice(i, 1); OBJS().forEach(q => ['land', 'on'].forEach(f => { if (q[f] === '' || q[f] == null || q[f] === 'non' || !isFinite(+q[f])) return; if (+q[f] === i) q[f] = f === 'on' ? 'non' : ''; else if (+q[f] > i) q[f] = +q[f] - 1; })); objGcAsk = null; chg(true); });
     on('[data-a="objRe"]', el => { const i = +el.closest('[data-oi]').dataset.oi, o = OBJS()[i]; if (!o) return; OBJS().splice(i, 1); objMode = o.type; objP1 = null; objKeep = o; render(host, bridge); });
     const oGeo = () => { const B = boxesOf(M, (G0.vol || {}).annexes); return { B, X: objExt(B), E: outlineEdges(B) }; }, r05 = v => Math.round(v * 20) / 20;
     const oPt = (sv, ev, tf) => { const [x0, y1, sc, ox, oy] = (tf || sv.dataset.tf).split(',').map(Number), bb = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, px = (ev.clientX - bb.left) * vb.width / bb.width, py = (ev.clientY - bb.top) * vb.height / bb.height; return { x: x0 + (px - ox) / sc, y: y1 - (py - oy) / sc }; };
@@ -1482,7 +1549,7 @@
       sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end); });
     q('[data-of]').forEach(el => { const i = +el.closest('[data-oi]').dataset.oi, k = el.dataset.of; const upd = () => { const o = OBJS()[i]; if (!o) return;
       if (el.type === 'checkbox') o[k] = el.checked; else if (el.tagName === 'SELECT') o[k] = el.value; else o[k] = el.value === '' ? '' : +el.value;
-      stairsFollow(OBJS());   // escaliers accrochés : suivent leur palier / balcon
+      stairsFollow(OBJS()); barsFollow(OBJS());   // escaliers et barrières accrochés : suivent leur palier / balcon
       if (o.type === 'pierre' && k === 'motif') { const F = facesOf(boxesOf(M, (G0.vol || {}).annexes), o.face), Wf = Math.max(...F.map(x => x.u1)), Hs = Math.max(0, +M.Hs || 0), Ht = Hs + (+M.He || 2.7);
         if (o.motif === 'soub') Object.assign(o, { u: 0, L: Math.round(Wf * 100) / 100, z0: 0, h: Hs > 0.1 ? Hs : 0.6 }); else if (o.motif === 'chg') Object.assign(o, { u: 0, L: 0.4, z0: 0, h: Ht }); else if (o.motif === 'chd') Object.assign(o, { u: Math.round((Wf - 0.4) * 100) / 100, L: 0.4, z0: 0, h: Ht }); else if (o.motif === 'bandeau') Object.assign(o, bandeauAt(M, Wf)); }
       chg(el.type === 'checkbox' || el.tagName === 'SELECT'); };
@@ -1527,5 +1594,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { annGlue, stairOnto, stairsFollow, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
+  root.QCAD_PLANS_UI = { annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
 })(typeof window !== 'undefined' ? window : globalThis);

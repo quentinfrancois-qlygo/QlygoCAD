@@ -7022,6 +7022,13 @@
         const c = [Math.max(u0, x), z1 - Math.max(0, u0 - x)], d = [Math.min(u1, x + Hh), z1 - Math.min(Hh, u1 - x)]; if (d[0] > c[0]) Lp([c, d], 'menu'); } }
   }
   function pgObjDraw(vk, M, items, apres, HsV, holesR, insul) {
+    const n0 = items.length; try { pgObjDraw0(vk, M, items, apres, HsV, holesR, insul); } finally {
+      // ORDRE D'AFFICHAGE choisi sur l'objet (comme les calques d'AutoCAD) : « premier plan » passe devant tous les autres objets,
+      //   « arrière-plan » derrière les autres objets (mais toujours devant le mur où il est posé) ; vide = selon la profondeur
+      const OB = pgData().objets || []; items.slice(n0).forEach(it => { const o = it.obj != null ? OB[it.obj] : null; if (!o || !o.ord) return;
+        if (o.ord === 'avant') it.z += 0.05; else if (o.ord === 'arriere' && it.z > 1) it.z = 1 + 2e-9 + (it.z - 1) * 1e-3; }); }
+  }
+  function pgObjDraw0(vk, M, items, apres, HsV, holesR, insul) {
     const parts0 = pgObjAll(M); if (!parts0.length) return;
     const parts = parts0.map(q => { const dz = (HsV || 0) - (q.hg || 0); if (!dz) return q; const r = Object.assign({}, q); ['z0', 'z1'].forEach(c => { if (r[c] != null) r[c] += dz; }); if (r.a) { r.a = [r.a[0], r.a[1], r.a[2] + dz]; r.b = [r.b[0], r.b[1], r.b[2] + dz]; } r.dz = dz; return r; });   // hauteurs depuis le sol AU PIED de l'objet
     const k = v => Math.round((+v || 0) * 1000), bx = pgBoxes(M, k), X0 = Math.min(...bx.map(b => b.x)), X1 = Math.max(...bx.map(b => b.x + b.w)), Y0 = Math.min(...bx.map(b => b.y)), Y1 = Math.max(...bx.map(b => b.y + b.d));
@@ -8267,7 +8274,15 @@
       if (o.type === 'escalier') { const E = pgStairEnds(o), z = +o.z || 0;
         if (E) { add('t', E.t, z, '#ff5a5a', f2(z) + ' m', 'HAUT de l’escalier : glisse (gauche / droite = où il arrive, haut / bas = hauteur)'); add('b', E.b, 0, '#3ecf8e', '', 'BAS de l’escalier (au sol) : glisse à gauche / droite = où il démarre'); }
         else add('t', u + L / 2, z, '#ff5a5a', f2(z) + ' m', 'HAUT de l’escalier : glisse haut / bas = hauteur à monter'); }
-      else if (o.type === 'balcon' || o.type === 'palier') add('z', u + L / 2, +o.z || 0, '#EDA020', f2(+o.z || 0) + ' m', 'DESSUS du ' + o.type + ' (depuis le sol) : glisse haut / bas — se cale sous une porte');
+      else if (o.type === 'balcon' || o.type === 'palier') { const z = +o.z || 0, ep = Math.max(0.05, +o.ep || 0.18), nm = o.type === 'balcon' ? 'balcon' : 'palier';
+        add('z', u + L / 2, z, '#EDA020', f2(z) + ' m', 'DESSUS du ' + nm + ' (depuis le sol) : glisse haut / bas — se cale sous une porte');
+        add('l', u, z - ep / 2, '#4aa3ff', '', 'bord GAUCHE du ' + nm + ' : glisse pour élargir / rétrécir');
+        add('r', u + L, z - ep / 2, '#4aa3ff', f2(L) + ' m', 'bord DROIT du ' + nm + ' : glisse pour élargir / rétrécir');
+        if (o.gc) add('g', u + L / 4, z + Math.max(0.3, +o.gch || 1), '#3ecf8e', f2(Math.max(0.3, +o.gch || 1)) + ' m', 'HAUT du garde-corps : glisse haut / bas = sa hauteur');
+        add('e', u + 3 * L / 4, z - ep, '#a78bfa', f2(ep) + ' m', 'DESSOUS de la dalle : glisse haut / bas = épaisseur'); }
+      else if (o.type === 'pierre' || o.type === 'lib') { const z0 = +o.z0 || 0, h = Math.max(0.1, +o.h || 0.6);
+        add('l', u, z0 + h / 2, '#4aa3ff', '', 'bord GAUCHE : glisse pour élargir / rétrécir'); add('r', u + L, z0 + h / 2, '#4aa3ff', f2(L) + ' m', 'bord DROIT : glisse pour élargir / rétrécir');
+        add('h', u + L / 2, z0 + h, '#EDA020', f2(h) + ' m', 'HAUT : glisse haut / bas = hauteur'); }
       else if (o.type === 'barriere') { const z0 = +o.z0 || 0, h = Math.max(0.2, +o.h || 1); add('l', u, z0 + h / 2, '#4aa3ff', '', 'bout GAUCHE : glisse pour allonger / raccourcir'); add('r', u + L, z0 + h / 2, '#4aa3ff', f2(L) + ' m', 'bout DROIT : glisse pour allonger / raccourcir'); add('h', u + L / 2, z0 + h, '#EDA020', f2(h) + ' m', 'HAUTEUR de la barrière : glisse haut / bas'); }
       else if (PUI.ROOF_O && PUI.ROOF_O[o.type]) {   // TOITURE : bouts (largeur) + point haut (cheminée, lucarne, pignon) — hauteurs depuis le niveau 0
         const M = pgData().maison, R = PUI.roofFn(M), F = PUI.roofFrame(pgRoofB(M), vk), pn = R.pan(vk), og = pgOrigins[tag]; if (!og) return;
@@ -8320,6 +8335,12 @@
       if (o.type === 'escalier') { const E = pgStairEnds(o);
         if (!E) o.z = r2(Math.max(0.1, (+o.z || 0) + dy));
         else { let ut = E.t, ub = E.b, zt = +o.z || 0; if (op.h === 't') { ut += dx; zt += dy; } else ub += dx; const l = stairSet(o, ut, zt, ub); if (op.h === 't') o.land = l ? OB.indexOf(l) : ''; if (l && o.land !== '' && PUI.stairOnto) PUI.stairOnto(o, l); msg = '🪜 Escalier : ' + fmtM(o.z * 1000) + ' m à monter sur ' + fmtM(o.run * 1000) + ' m' + (l ? ' — arrive sur le ' + l.type : ''); } }
+      else if ((o.type === 'balcon' || o.type === 'palier' || o.type === 'pierre' || o.type === 'lib') && (op.h === 'l' || op.h === 'r')) { const u = +o.u || 0, L = Math.max(0.3, +o.L || 1);
+        if (op.h === 'l') { const nu = Math.min(u + L - 0.3, r05(u + dx)); o.L = r2(L - (nu - u)); o.u = r2(nu); } else o.L = Math.max(0.3, r05(L + dx));
+        msg = (PUI.OBJ_K || {})[o.type] + ' : ' + fmtM(o.L * 1000) + ' m de large'; }
+      else if ((o.type === 'balcon' || o.type === 'palier') && op.h === 'g') { o.gch = Math.max(0.3, r05((+o.gch || 1) + dy)); msg = 'Garde-corps : ' + fmtM(o.gch * 1000) + ' m de haut'; }
+      else if ((o.type === 'balcon' || o.type === 'palier') && op.h === 'e') { o.ep = Math.max(0.05, Math.min(0.6, r2((+o.ep || 0.18) - dy))); msg = (PUI.OBJ_K || {})[o.type] + ' : dalle de ' + fmtM(o.ep * 1000) + ' m'; }
+      else if ((o.type === 'pierre' || o.type === 'lib') && op.h === 'h') { o.h = Math.max(0.1, r05((+o.h || 0.6) + dy)); msg = (PUI.OBJ_K || {})[o.type] + ' : ' + fmtM(o.h * 1000) + ' m de haut'; }
       else if (o.type === 'balcon' || o.type === 'palier') { let z = Math.max(0.1, (+o.z || 0) + dy); const L = Math.max(0.3, +o.L || 1), sl = pgSill(tag, +o.u || 0, (+o.u || 0) + L, z, 0.12); if (sl) z = sl.z; o.z = r2(z); msg = (PUI.OBJ_K || {})[o.type] + ' : dessus à ' + fmtM(o.z * 1000) + ' m du sol' + (sl ? ' (calé sous ' + sl.lbl + ')' : ''); }
       else if (o.type === 'barriere') { const u = +o.u || 0, L = Math.max(0.3, +o.L || 1);
         // bouts : libres (même au-delà de la maison), calés sur le bout d'un trait à la même hauteur (à 15 cm près)

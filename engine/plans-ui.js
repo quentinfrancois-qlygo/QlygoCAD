@@ -319,7 +319,7 @@
     });
     if (iteAny && !(+M.ite > 0)) add('bloc', 'fin', 'Épaisseur d’ITE manquante');
     if (finAny && !M.teinte) add('bloc', 'fin', G0.dosTeinte && G0.dosTeinte.code ? 'Teinte de l’enduit « ' + G0.dosTeinte.code + ' » (page Renseignements) introuvable dans le nuancier : la choisir' : 'Teinte de l’enduit : aucune dans la page Renseignements du dossier — la renseigner dans le dossier, ou la choisir ici', '', 'teinte');
-    if (iteAny && +M.ite > 0 && M.toit !== 'plat') { const D = +M.D || 0, r = D - +M.ite;
+    if (iteAny && +M.ite > 0 && M.toit !== 'plat') { const D = Math.min(...PG_VIEWS.map(([f]) => dOf(M, f))), r = D - +M.ite;
       if (r < DP_COUV) add('warn', 'fin', 'ITE ' + cm(+M.ite) + ' pour un débord de toit de ' + cm(D) + (r < 0 ? ' : l’isolant DÉPASSE le toit de ' + cm(-r) : ' : il ne reste que ' + cm(r)) + ' → couvertine à prévoir (possible, à vérifier)'); }
     return out;
   }
@@ -466,8 +466,10 @@
   }
   // DESCENTE D'EAUX PLUVIALES : du sol jusqu'à la gouttière (bas de la bande de gouttière = égout He, depuis le niveau 0) ;
   //   col de cygne jusqu'au bord du débord de toit (deb) quand la façade porte un pan (gouttière) ; drop = ce que descend la pente sur le débord
+  // débord de toit d'UNE façade : M.Ds[face] s'il est renseigné (2 pans / monopente), sinon le débord commun M.D
+  function dOf(M, face) { const v = (M.Ds || {})[face], t = M.toit || '2pans'; return (t === '2pans' || t === '1pan') && v !== '' && v != null && isFinite(+v) ? Math.max(0, +v) : Math.max(0, +M.D || 0); }
   function dpTop(o, M) { M = M || {}; let pn = null; try { pn = roofFn(M).pan(o.face || 'avant'); } catch (e) { pn = null; }
-    const auto = Math.max(1, +M.He || 2.7), zt = o.zt === '' || o.zt == null || !isFinite(+o.zt) || +o.zt <= 0 ? auto : +o.zt, D = Math.max(0, +M.D || 0);
+    const auto = Math.max(1, +M.He || 2.7), zt = o.zt === '' || o.zt == null || !isFinite(+o.zt) || +o.zt <= 0 ? auto : +o.zt, D = dOf(M, o.face || 'avant');
     return { zt, deb: pn && D > 0.05 ? D : 0, drop: pn && D > 0.05 ? pn.tan * D : 0, auto }; }
   // ---- OBJETS DE TOITURE (sur le corps principal) : velux, cheminée, lucarne (chien assis), pignon en façade (façade divisée) ----
   //   positions : u le long de la façade (comme les autres objets), s = recul depuis le mur vers l'intérieur (velux : le long de la pente)
@@ -969,6 +971,12 @@
         '</div><div class="pg-hsfk"><b>Pente du terrain</b> <small class="pg-mut">(de … à …, en m depuis le bord gauche vu de dehors ; vide = toute la façade — ex. la pente démarre après la véranda. Aussi : glisse les ◆ orange sur l’aperçu de la façade)</small>' +
         PG_VIEWS.map(([k, nm]) => { const K = (M.hsK || {})[k] || {}; return '<label>' + nm + '<span><input type="number" step="0.05" min="0" data-hsk="' + k + '|a" value="' + (K.a == null ? '' : K.a) + '" placeholder="0"> à <input type="number" step="0.05" min="0" data-hsk="' + k + '|b" value="' + (K.b == null ? '' : K.b) + '" placeholder="fin"></span></label>'; }).join('') +
         '</div><small class="pg-mut">vide = soubassement général. Une façade vide entre deux façades différentes reçoit un terrain EN PENTE.</small></details>'; };
+    // débord de toit PAR FAÇADE (ex. grand débord devant / derrière, aucun sur les pignons) ; vide = le débord commun
+    const dsRow = () => { const S = M.Ds || {}, ok = M.toit === '2pans' || M.toit === '1pan', on = ok && Object.keys(S).some(k => S[k] !== '' && S[k] != null);
+      if (!ok) return '';
+      return '<details class="pg-hsf pg-dsf"' + (on ? ' open' : '') + '><summary title="un débord différent sur chaque façade (ex. 50 cm devant et derrière, 0 sur les pignons) : plans DP4, coupe DP3 et 3D suivent">↔ Débord par façade' + (on ? ' ✓' : '') + '</summary><div class="pg-hsfg">' +
+        PG_VIEWS.map(([k, nm]) => '<label>' + nm + '<input type="number" step="0.05" min="0" data-dsf="' + k + '" value="' + (S[k] === '' || S[k] == null ? '' : S[k]) + '" placeholder="' + (+M.D || 0) + '"></label>').join('') +
+        '</div><small class="pg-mut">vide = le débord commun (' + (+M.D || 0) + ' m). Côté pignon : la rive ; côté gouttière : l’égout descend avec la pente.</small></details>'; };
     const num = (k, lbl, hint) => '<label class="pg-f"' + (hint ? ' title="' + esc(hint) + '"' : '') + '><span>' + lbl + (hint ? ' <i>ⓘ</i>' : '') + '</span><div><input type="number" step="0.05" min="0" data-mk="' + k + '" value="' + M[k] + '"><em>m</em></div></label>';
     // MONOPENTE : une hauteur d'égout PAR CÔTÉ (avant / arrière, ou pignon gauche / droit) — le côté le plus bas porte la pente
     const hts1 = () => { const S1 = sides1(M), low = low1(M);
@@ -1169,7 +1177,7 @@
       '<div class="pg-col"><h4>Hauteurs</h4>' + (M.toit === '1pan' ? hts1() : num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit')) + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (vide sanitaire, marches…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + hsfRow() + '</div>' +
       ssCol() +
       '<div class="pg-col"><h4>Toiture</h4><label class="pg-f"><span>Toit</span><div><select data-mk="toit">' + opt(ROOFS, M.toit) + '</select></div></label>' +
-      (M.toit === '1pan' ? '<label class="pg-f"><span>Sens de la pente</span><div><select data-mk="faitage">' + opt(RIDGE1, M.faitage) + '</select></div></label>' : '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>') + num('D', 'Débord de toit', 'le même tout autour : gouttières ET rives des pignons') + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
+      (M.toit === '1pan' ? '<label class="pg-f"><span>Sens de la pente</span><div><select data-mk="faitage">' + opt(RIDGE1, M.faitage) + '</select></div></label>' : '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>') + num('D', 'Débord de toit', 'le débord commun : gouttières ET rives des pignons ; « Débord par façade » pour en changer un côté') + dsRow() + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
       '</div>' +
       '<div class="pg-addann"><h4>➕ Ajouter à la maison <small>garage, véranda, carport… : il apparaît sur le plan masse, sur toutes les façades, en 3D, et ses menuiseries se posent en ③</small></h4><div class="pg-addg">' +
         NADD.map(([k, nm]) => '<button data-a="addnat" data-t="' + k + '" class="pg-add">＋ ' + nm + '</button>').join('') + '</div>' +
@@ -1400,6 +1408,7 @@
     on('[data-a="addpac"]', () => { (V.objs = V.objs || []).push(Object.assign({ type: 'pac', x: '', pose: 'sol', obj: (OBJ_CHOICES.find(c => /pac|pompe|clim/i.test(c[1]) && c[0].indexOf('cust:') === 0) || [''])[0] }, PAC_DEF)); chg(true); });
     q('[data-hsk]').forEach(el => el.addEventListener('change', () => { const [f, c] = el.dataset.hsk.split('|'); M.hsK = M.hsK || {}; const K = M.hsK[f] = Object.assign({}, M.hsK[f]);
       if (el.value === '') delete K[c]; else K[c] = Math.max(0, +el.value || 0); if (!Object.keys(K).length) delete M.hsK[f]; chg(true); }));
+    q('[data-dsf]').forEach(el => el.addEventListener('change', () => { M.Ds = M.Ds || {}; M.Ds[el.dataset.dsf] = el.value === '' ? '' : Math.max(0, +el.value || 0); chg(true); }));
     q('[data-hsf]').forEach(el => el.addEventListener('change', () => { M.hsF = M.hsF || {}; M.hsF[el.dataset.hsf] = el.value === '' ? '' : Math.max(0, +el.value || 0); chg(true); }));
     // ---- ③ objets ----
     const OBJS = () => (G0.objets = G0.objets || []);

@@ -312,8 +312,10 @@ function stepGable(root, mb, sb, sd, Hs) {
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }), MAT.enduit); m.applyMatrix4(sideMatrix(sdg, -200)); m.castShadow = true; m.receiveShadow = true; root.add(m);
   });
 }
+// débord PAR FAÇADE (b.Ds, corps principal en 2 pans / monopente) : mm par côté ; sinon D partout
+const dSide = (b, D) => b && b.Ds ? b.Ds : { avant: D, arriere: D, 'pignon-g': D, 'pignon-d': D };
 function roofOf(b, Hs, D, B) {
-  const ep = 160, g = new THREE.Group(), x0 = b.x - D, x1 = b.x + b.w + D, y0 = b.y - D, y1 = b.y + b.d + D, flat = b.toit === 'plat' || b.hf <= b.he + 1, he = Hs + b.he + (flat ? 0 : ep), hf = Hs + b.hf + (flat ? 0 : ep), rx = b.ridge !== 'y';   // toit posé SUR les murs (dessous = haut du mur)
+  const Dz = dSide(b, D), ep = 160, g = new THREE.Group(), x0 = b.x - Dz['pignon-g'], x1 = b.x + b.w + Dz['pignon-d'], y0 = b.y - Dz.avant, y1 = b.y + b.d + Dz.arriere, flat = b.toit === 'plat' || b.hf <= b.he + 1, he = Hs + b.he + (flat ? 0 : ep), hf = Hs + b.hf + (flat ? 0 : ep), rx = b.ridge !== 'y';   // toit posé SUR les murs (dessous = haut du mur)
   if (b.toit === 'maison' && B && stepSide(B.find(o => o.main) || B[0], b)) return g;   // décroché : couvert par le toit de la maison
   if (flat) {   // toit plat : dalle grise + couvertine sur les murs
     g.add(boxM(b.w / 1000 - 0.1, 0.12, b.d / 1000 - 0.1, MAT.plat, (b.x + b.w / 2) / 1000, (he - 150) / 1000, -(b.y + b.d / 2) / 1000));
@@ -321,7 +323,7 @@ function roofOf(b, Hs, D, B) {
     return g;
   }
   if (b.toit === '1pan') {
-    const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere', s = (hf - he) / (alongY ? b.d : b.w), lo = he - s * D, hi = hf + s * D;
+    const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere', hs = ({ avant: 'arriere', arriere: 'avant', 'pignon-g': 'pignon-d', 'pignon-d': 'pignon-g' })[ls], s = (hf - he) / (alongY ? b.d : b.w), lo = he - s * Dz[ls], hi = hf + s * Dz[hs];
     const z = (x, y) => ls === 'avant' ? (y === y0 ? lo : hi) : ls === 'arriere' ? (y === y1 ? lo : hi) : ls === 'pignon-g' ? (x === x0 ? lo : hi) : (x === x1 ? lo : hi);
     g.add(roofSlab([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, z(x, y)]), MAT.toit, ep, alongY ? [1, 0] : [0, 1]));
     return g;
@@ -345,8 +347,9 @@ function roofOf(b, Hs, D, B) {
     return g;
   }
   // 2 pans
-  if (rx) { const ym = b.y + b.d / 2; g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [x1, ym, hf], [x0, ym, hf]], MAT.toit, ep, [1, 0])); g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [x0, ym, hf], [x1, ym, hf]], MAT.toit, ep, [-1, 0])); g.add(boxM((x1 - x0) / 1000, 0.08, 0.22, MAT.toit, (x0 + x1) / 2000, (hf + 60) / 1000, -ym / 1000)); }
-  else { const xm = b.x + b.w / 2; g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [xm, y0, hf], [xm, y1, hf]], MAT.toit, ep, [0, -1])); g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [xm, y1, hf], [xm, y0, hf]], MAT.toit, ep, [0, 1])); g.add(boxM(0.22, 0.08, (y1 - y0) / 1000, MAT.toit, xm / 1000, (hf + 60) / 1000, -(y0 + y1) / 2000)); }
+  const zA = (sd) => he - s * Dz[sd];   // égout de chaque pan selon SON débord
+  if (rx) { const ym = b.y + b.d / 2, za = zA('avant'), zr = zA('arriere'); g.add(roofSlab([[x0, y0, za], [x1, y0, za], [x1, ym, hf], [x0, ym, hf]], MAT.toit, ep, [1, 0])); g.add(roofSlab([[x1, y1, zr], [x0, y1, zr], [x0, ym, hf], [x1, ym, hf]], MAT.toit, ep, [-1, 0])); g.add(boxM((x1 - x0) / 1000, 0.08, 0.22, MAT.toit, (x0 + x1) / 2000, (hf + 60) / 1000, -ym / 1000)); }
+  else { const xm = b.x + b.w / 2, zg = zA('pignon-g'), zd = zA('pignon-d'); g.add(roofSlab([[x0, y1, zg], [x0, y0, zg], [xm, y0, hf], [xm, y1, hf]], MAT.toit, ep, [0, -1])); g.add(roofSlab([[x1, y0, zd], [x1, y1, zd], [xm, y1, hf], [xm, y0, hf]], MAT.toit, ep, [0, 1])); g.add(boxM(0.22, 0.08, (y1 - y0) / 1000, MAT.toit, xm / 1000, (hf + 60) / 1000, -(y0 + y1) / 2000)); }
   return g;
 }
 
@@ -358,12 +361,12 @@ function gutterOf(b, Hs, D, B) {
   const g = new THREE.Group(); if (!data || data.gout === false) return g;
   const flat = b.toit === 'plat' || b.hf <= b.he + 1; if (flat) return g;
   if (b.toit === 'maison' && B && stepSide(B.find(o => o.main) || B[0], b)) return g;
-  const ep = 160, x0 = b.x - D, x1 = b.x + b.w + D, y0 = b.y - D, y1 = b.y + b.d + D, he = Hs + b.he + ep, hf = Hs + b.hf + ep, rx = b.ridge !== 'y', r = 60, off = 50;
-  let ze, sides;
-  if (b.toit === '1pan') { const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere', s = (hf - he) / (alongY ? b.d : b.w); ze = he - s * D; sides = [ls]; }
-  else { const half = (rx ? b.d : b.w) / 2, s = (hf - he) / half; ze = he - s * D; sides = b.toit === '4pans' ? ['avant', 'arriere', 'pignon-g', 'pignon-d'] : rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; }
-  const z = ze - ep - r * 0.35, m = gtMat();
-  sides.forEach(sd => {
+  const Dz = dSide(b, D), ep = 160, x0 = b.x - Dz['pignon-g'], x1 = b.x + b.w + Dz['pignon-d'], y0 = b.y - Dz.avant, y1 = b.y + b.d + Dz.arriere, he = Hs + b.he + ep, hf = Hs + b.hf + ep, rx = b.ridge !== 'y', r = 60, off = 50;
+  let sl, sides;
+  if (b.toit === '1pan') { const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere'; sl = (hf - he) / (alongY ? b.d : b.w); sides = [ls]; }
+  else { const half = (rx ? b.d : b.w) / 2; sl = (hf - he) / half; sides = b.toit === '4pans' ? ['avant', 'arriere', 'pignon-g', 'pignon-d'] : rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; }
+  const m = gtMat();
+  sides.forEach(sd => { const z = he - sl * Dz[sd] - ep - r * 0.35;
     const alongX = sd === 'avant' || sd === 'arriere', L = alongX ? x1 - x0 : y1 - y0, c = sd === 'avant' ? [(x0 + x1) / 2, y0 - off] : sd === 'arriere' ? [(x0 + x1) / 2, y1 + off] : sd === 'pignon-g' ? [x0 - off, (y0 + y1) / 2] : [x1 + off, (y0 + y1) / 2];
     const geo = new THREE.CylinderGeometry(r / 1000, r / 1000, L / 1000, 14, 1, true, 0, Math.PI), mesh = new THREE.Mesh(geo, m);
     mesh.position.copy(P3(c[0], c[1], z));   // couchée le long du bord, ouverte vers le haut (demi-coque en dessous)

@@ -6732,7 +6732,7 @@
   function pgView(vk, M, V, apres) {
     const k = v => Math.round((+v || 0) * 1000), pignon = vk.indexOf('pignon') === 0;
     const He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf)), D0 = Math.max(0, k(M.D)), T = Math.max(0, k(M.T)), SSv = pgSS(M), HsLR = pgHsFace(M, vk), Hs = Math.max(HsLR[0], HsLR[1]);   // soubassement : AU-DESSUS du niveau 0 (sol / route) ; le sous-sol, lui, est SOUS le niveau 0
-    let D = D0;   // débord du toit du volume en cours (chaque volume accolé peut avoir le sien)
+    let D = D0, DL = D0, DR = D0;   // débord du toit du volume en cours (chaque volume accolé peut avoir le sien) ; DL / DR = à gauche / à droite de la vue (débord par façade)
     const items = [], mk = z => { const it = { z, polys: [], lines: [], hatches: [] }; items.push(it); return it; };
     const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed, _occl: !!occl }); if (occl) it.polys.push(pts); };
     const Hh = (it, pts) => it.hatches.push({ pts, lay: 'toit' });
@@ -6741,11 +6741,11 @@
       L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0, he]], 'murs', true, true);
       el = el || 0; er = er || 0; const ra = x0 - el, rw = w + el + er;   // le toit couvre [ra, ra + rw] (+ débord)
       if (tt === 'plat') { L(it, [[ra - 100, he], [ra + rw + 100, he], [ra + rw + 100, he + Math.max(T, 400)], [ra - 100, he + Math.max(T, 400)]], 'toit', true, true); return { hl: he, hr: he }; }
-      const g = [[ra - D, he], [ra + rw + D, he], [ra + rw + D, he + T], [ra - D, he + T]]; L(it, g, 'toit', true, true);   // gouttière PLATE
+      const g = [[ra - DL, he], [ra + rw + DR, he], [ra + rw + DR, he + T], [ra - DL, he + T]]; L(it, g, 'toit', true, true);   // gouttière PLATE
       const y0 = he + T; if (hf <= y0) return { hl: he, hr: he };
       let roof;
       if (tt === '4pans') { const Pd = Math.max(500, dep || k(M.P)), ins = Math.min(Pd / 2 + D, (rw + 2 * D) / 2); roof = (ins >= (rw + 2 * D) / 2 - 1) ? [[ra - D, y0], [ra + rw + D, y0], [ra + rw / 2, hf]] : [[ra - D, y0], [ra + rw + D, y0], [ra + rw + D - ins, hf], [ra - D + ins, hf]]; }
-      else roof = [[ra - D, y0], [ra + rw + D, y0], [ra + rw + D, hf], [ra - D, hf]];
+      else roof = [[ra - DL, y0], [ra + rw + DR, y0], [ra + rw + DR, hf], [ra - DL, hf]];
       L(it, roof, 'toit', true, true); if (hatch) Hh(it, roof);   // hachure AU-DESSUS de la gouttière
       return { hl: he, hr: he };
     }
@@ -6760,14 +6760,14 @@
       if (tt === '1pan') {   // pignon monopente (pignon gauche : bas à droite, côté face avant)
         const lowLeft = lowLeft0 != null ? lowLeft0 : vk === 'pignon-d', t = (hf - he) / w, yl = lowLeft ? he : hf, yr = lowLeft ? hf : he, sg = lowLeft ? 1 : -1;
         L(it, [[x0, 0], [x0 + w, 0], [x0 + w, yr], [x0, yl]], 'murs', true, true);
-        const ax = x0 - D, ay = yl - sg * D * t, bx = x0 + w + D, by = yr + sg * D * t;
+        const ax = x0 - DL, ay = yl - sg * DL * t, bx = x0 + w + DR, by = yr + sg * DR * t;
         L(it, [[ax, ay], [bx, by], [bx, by + T], [ax, ay + T]], 'toit', true, true);
         return { hl: yl, hr: yr };
       }
       el = el || 0; er = er || 0; const tl = (hf - he) / (w / 2 + el), tr = (hf - he) / (w / 2 + er), xl = x0 - el, xr = x0 + w + er;   // 2 pans : mur en triangle + rives de profil
       L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he]].concat(er ? [[xr, he]] : []).concat([[x0 + w / 2, hf]]).concat(el ? [[xl, he]] : []).concat([[x0, he]]), 'murs', true, true);
-      L(it, [[xl - D, he - D * tl], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [xl - D, he - D * tl + T]], 'toit', true, true);
-      L(it, [[xr + D, he - D * tr], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [xr + D, he - D * tr + T]], 'toit', true, true);
+      L(it, [[xl - DL, he - DL * tl], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [xl - DL, he - DL * tl + T]], 'toit', true, true);
+      L(it, [[xr + DR, he - DR * tr], [x0 + w / 2, hf], [x0 + w / 2, hf + T], [xr + DR, he - DR * tr + T]], 'toit', true, true);
       return { hl: he, hr: he };
     }
     // ---- maison = VOLUMES RECTANGULAIRES (le corps principal + les annexes : garage, aile en L…) ----
@@ -6819,7 +6819,7 @@
     boxes.forEach((b, bi) => {
       const p = pj(b), u0 = p.u0 - sh, it = bi === 0 ? main : mk(1 + (mp.dep - p.dep) / 1e6), tt = b.toit;
       if (bi > 0 && b.ai != null && b.nature && b.nature !== 'maison') { it.ann = b.ai; it.albl = b.nom || b.nature; }   // annexe : un BLOC glissable sur le plan
-      let h; D = b.D != null ? b.D : D0;
+      let h; D = b.D != null ? b.D : D0; DL = DR = D; if (bi === 0 && b.Ds) { const s2 = ({ avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] })[vk]; DL = b.Ds[s2[0]]; DR = b.Ds[s2[1]]; }
       if (bi > 0 && tt === 'maison' && pgStepSide(mb, b)) h = stepVol(it, b, p, u0);   // DÉCROCHÉ : même égout, pan relié au faîtage de la maison
       else if (p.gut && tt === '1pan' && p.low === 'high') {   // monopente vue du côté HAUT : mur jusqu'en haut + rive
         L(it, [[u0, 0], [u0 + p.w, 0], [u0 + p.w, b.hf], [u0, b.hf]], 'murs', true, true);
@@ -6828,10 +6828,10 @@
       else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null, bi === 0 ? gext.l : 0, bi === 0 ? gext.r : 0);
       if (bi > 0 && b.nature) pgNatDraw(it, b, u0, p.w, L);   // véranda vitrée, carport / pergola ouverts, terrasse / perron = dalle
       if (bi === 0) { hl = h.hl; hr = h.hr; }
-      faces.push({ b, u0, u1: u0 + p.w, dep: p.dep, it });
-    }); D = D0;
+      faces.push({ b, u0, u1: u0 + p.w, dep: p.dep, it, dl: DL, dr: DR });
+    }); D = D0; DL = DR = D0;
     // ---- extensions (propres à cette vue) ----
-    let xmin = Math.min(...faces.map(f => f.u0)) - D, xmax = Math.max(...faces.map(f => f.u1)) + D;
+    let xmin = Math.min(...faces.map(f => f.u0 - f.dl)), xmax = Math.max(...faces.map(f => f.u1 + f.dr));
     (V.ext || []).forEach(x => {
       const w = Math.max(300, k(x.w)), he = Math.max(500, k(x.he)), hh = Math.max(he, k(x.hh));
       if ((x.kind || 'cote') === 'aile') {   // aile en L DEVANT la vue : on voit son pignon ou sa façade
@@ -7142,9 +7142,14 @@
     if (Math.abs(ug - uc) > 20) poly([[uc - r, zs], [uc + r, zs], [ug + r, zg], [ug - r, zg]]);
     poly(rect(ug - r, ug + r, zg, zt));
   }
+  // DÉBORD DE TOIT PAR FAÇADE (M.Ds = { avant, arriere, 'pignon-g', 'pignon-d' } en m ; vide = le débord commun M.D) -> mm par côté,
+  //   ou null si aucun n'est renseigné. 2 pans / monopente seulement (en 4 pans les arêtiers imposent le même débord tout autour).
+  function pgDs(M, k) { const S = M.Ds || {}, t = M.toit || '2pans'; if (t !== '2pans' && t !== '1pan') return null;
+    if (!['avant', 'arriere', 'pignon-g', 'pignon-d'].some(f => S[f] !== '' && S[f] != null && isFinite(+S[f]))) return null;
+    const d0 = Math.max(0, k(M.D)), o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(f => { o[f] = S[f] !== '' && S[f] != null && isFinite(+S[f]) ? Math.max(0, k(+S[f])) : d0; }); return o; }
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
-    const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true, low1: M.toit === '1pan' && PUI.low1 ? PUI.low1(M) : null }];   // monopente : côté BAS choisi (égouts avant / arrière différents)
+    const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true, Ds: pgDs(M, k), low1: M.toit === '1pan' && PUI.low1 ? PUI.low1(M) : null }];   // monopente : côté BAS choisi (égouts avant / arrière différents)
     ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M);
       if (a.step && a.toit === '1pan' && !a.stepOk) { a.toit = 'maison'; a.nature = a.nature === 'extension' ? 'maison' : a.nature; a.nom = a.nom === 'Décroché' ? 'Décroché de la maison' : a.nom; }   // décroché v1.1.165 (appentis) -> toit de la maison
       if (a.step) a.stepOk = true;
@@ -7860,13 +7865,14 @@
     const alongY = vk === 'pignon-g' || vk === 'pignon-d', W = k(alongY ? RF.P : RF.L), mid = (alongY ? RF.L : RF.P) / 2, Wm = W / 1000;
     const at = t => { const u = t / 1000; return vk === 'avant' ? [u, mid] : vk === 'arriere' ? [Wm - u, mid] : vk === 'pignon-g' ? [mid, Wm - u] : [mid, u]; };
     const zr = t => RF.z(...at(Math.max(0, Math.min(W, t)))) * 1000, flat = RF.t === 'plat' || RF.Hf <= RF.He + 0.01;
-    const D = flat ? 0 : Math.max(0, k(M.D == null ? 0.5 : M.D)), z0 = zr(0), zW = zr(W), s0 = (zr(20) - zr(10)) / 10, sW = (zr(W - 10) - zr(W - 20)) / 10;
-    const N = Math.max(8, Math.min(80, Math.round(W / 250))), top = []; top.push([-D, z0 - s0 * D]); for (let i = 0; i <= N; i++) { const t = W * i / N; top.push([t, zr(t)]); } top.push([W + D, zW + sW * D]);
+    const sd0 = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] }[vk], Dz = flat ? null : pgDs(M, k), D0 = flat ? 0 : Math.max(0, k(M.D == null ? 0.5 : M.D));
+    const DL = Dz ? Dz[sd0[0]] : D0, DR = Dz ? Dz[sd0[1]] : D0, D = Math.max(DL, DR), z0 = zr(0), zW = zr(W), s0 = (zr(20) - zr(10)) / 10, sW = (zr(W - 10) - zr(W - 20)) / 10;   // débord PAR FAÇADE (M.Ds) : gauche / droite de la coupe
+    const N = Math.max(8, Math.min(80, Math.round(W / 250))), top = []; top.push([-DL, z0 - s0 * DL]); for (let i = 0; i <= N; i++) { const t = W * i / N; top.push([t, zr(t)]); } top.push([W + DR, zW + sW * DR]);
     const pts = top.filter((q, i) => i === 0 || i === top.length - 1 || Math.abs(q[1] - (top[i - 1][1] + top[i + 1][1]) / 2) > 0.5);   // seulement les cassures
     const sides = { avant: ['pignon-g', 'pignon-d'], arriere: ['pignon-d', 'pignon-g'], 'pignon-g': ['arriere', 'avant'], 'pignon-d': ['avant', 'arriere'] }[vk], et = Array.isArray(M.etages) ? M.etages.map(v => k(v)).filter(v => v > 0) : [], He = k(RF.He);
     const lv = []; let z = He; for (let i = et.length - 1; i >= 0; i--) { z -= et[i]; if (z > 1800) lv.unshift(z); }   // planchers des étages
     const zm = Math.max(...top.slice(1, -1).map(q => q[1])), um = top.slice(1, -1).filter(q => q[1] > zm - 1).map(q => q[0]);
-    return { W, D, top: pts, zmax: zm, umax: (Math.min(...um) + Math.max(...um)) / 2, zw: [z0, zW], He, Hf: k(RF.Hf), Hs: Math.max(0, k(M.Hs)), lv, flat, sides, ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: Math.max(10, k(M.d3 == null ? 0.01 : M.d3)) };
+    return { W, D, DL, DR, top: pts, zmax: zm, umax: (Math.min(...um) + Math.max(...um)) / 2, zw: [z0, zW], He, Hf: k(RF.Hf), Hs: Math.max(0, k(M.Hs)), lv, flat, sides, ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: Math.max(10, k(M.d3 == null ? 0.01 : M.d3)) };
   }
   function dp3Place(G0) {
     scene.entities = scene.entities.filter(e => !e.dp3); selected = selected.filter(e => !e.dp3);
@@ -7897,7 +7903,7 @@
       const hatch = (pts, pat, sp) => add({ type: 'hatch', points: pts, pattern: pat, spacingMm: sp || 120, angleDeg: 45, layer: L.cut });
       const rect = (t0, t1, za, zb) => [P(t0, za), P(t1, za), P(t1, zb), P(t0, zb)];
       // sol (+ terre hachurée sous le sol)
-      const gx0 = -g.D - 2500, gx1 = g.W + g.D + 2500, gy = -g.Hs;
+      const gx0 = -g.DL - 2500, gx1 = g.W + g.DR + 2500, gy = -g.Hs;
       poly([P(gx0, gy), P(gx1, gy)], L.sol, false, 0.35);
       [[gx0, -ew], [g.W + ew, gx1]].forEach(([a, c]) => hatch(rect(a, c, gy - 300, gy), 'lines', 150));
       // murs coupés (avec fondations) jusqu'au haut du mur de chaque côté
@@ -7914,15 +7920,15 @@
       if (apres) g.sides.forEach((vk, i) => { const F2 = finOf(vk); if (F2 !== 'ite' && F2 !== 'd3') return; const e = F2 === 'ite' ? g.ite : g.d3, zb = ((pgData().vues[vk] || {}).iteBas === 'sol') ? -g.Hs : 0, zt = g.zw[i];
         const pl = i === 0 ? rect(-e, 0, zb, zt) : rect(g.W, g.W + e, zb, zt); poly(pl, F2 === 'ite' ? L.ite : L.d3, true, 0.35); });
       // cotes : niveau 0 → égout et → faîtage (à gauche), largeur (dessous)
-      const xl = -g.D - 1200, zE = g.He, eav = g.flat || Math.min(Math.abs(g.zw[0] - zE), Math.abs(g.zw[1] - zE)) < 60, zF = g.zmax, rid = !g.flat && Math.abs(zF - g.Hf) < 60;   // égout coté seulement s'il est coupé (pas en coupe longitudinale)
-      if (eav) add({ type: 'dim', points: [P(-g.D, 0), P(-g.D, zE)], offMm: -1200, layer: dimLay });
-      if (rid) add({ type: 'dim', points: [P(-g.D, 0), P(-g.D, zF)], offMm: -2600, layer: dimLay });
+      const xl = -g.DL - 1200, zE = g.He, eav = g.flat || Math.min(Math.abs(g.zw[0] - zE), Math.abs(g.zw[1] - zE)) < 60, zF = g.zmax, rid = !g.flat && Math.abs(zF - g.Hf) < 60;   // égout coté seulement s'il est coupé (pas en coupe longitudinale)
+      if (eav) add({ type: 'dim', points: [P(-g.DL, 0), P(-g.DL, zE)], offMm: -1200, layer: dimLay });
+      if (rid) add({ type: 'dim', points: [P(-g.DL, 0), P(-g.DL, zF)], offMm: -2600, layer: dimLay });
       const eL = apres && (finOf(g.sides[0]) === 'ite' || finOf(g.sides[0]) === 'd3') ? (finOf(g.sides[0]) === 'ite' ? g.ite : g.d3) : 0, eR = apres && (finOf(g.sides[1]) === 'ite' || finOf(g.sides[1]) === 'd3') ? (finOf(g.sides[1]) === 'ite' ? g.ite : g.d3) : 0;
       add({ type: 'dim', points: [P(-eL, gy), P(g.W + eR, gy)], offMm: -1500, layer: dimLay });
       const th = 220; add({ type: 'text', points: [P(xl - 1900, 0)], text: '±0,00', hMm: th, angleDeg: 0, align: 'right', valign: 'middle', layer: L.cut });
-      poly([P(-g.D - 400, 0), P(-ew, 0)], L.cut, false, 0.18);
+      poly([P(-g.DL - 400, 0), P(-ew, 0)], L.cut, false, 0.18);
       const fm = v => (Math.round(v / 10) / 100).toFixed(2).replace('.', ',');
-      if (eav) add({ type: 'text', points: [P(g.W + g.D + 400, zE)], text: 'égout +' + fm(zE), hMm: th, angleDeg: 0, align: 'left', valign: 'middle', layer: L.cut });
+      if (eav) add({ type: 'text', points: [P(g.W + g.DR + 400, zE)], text: 'égout +' + fm(zE), hMm: th, angleDeg: 0, align: 'left', valign: 'middle', layer: L.cut });
       if (rid) add({ type: 'text', points: [P(g.umax, zF + 450)], text: 'faîtage +' + fm(zF), hMm: th, angleDeg: 0, align: 'center', valign: 'middle', layer: L.cut });
       if (own) { poly([{ x: b[0], y: b[1] }, { x: b[2], y: b[1] }, { x: b[2], y: b[3] }, { x: b[0], y: b[3] }], L.fr, true);
         add({ type: 'text', points: [{ x: b[0], y: b[3] + 700 }], text: 'DPC03 - PLAN EN COUPE — ' + (apres ? 'APRÈS TRAVAUX' : 'AVANT TRAVAUX'), hMm: 450, angleDeg: 0, layer: L.fr }); }

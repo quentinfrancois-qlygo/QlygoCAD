@@ -7207,12 +7207,21 @@
     const half = (P, a, b, keepLeft) => { const out = [], f = p => ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * (keepLeft ? 1 : -1);
       for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], fp = f(p), fq = f(q); if (fp >= 0) out.push(p); if ((fp >= 0) !== (fq >= 0)) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }
       return out; };
-    const diff = (A, B) => { if (!convex(B)) return [A]; const ccw = ar(B) > 0, res = []; let rest = A;   // ar > 0 : sens trigo (y vers le haut)
+    // v1.1.175 : boîtes englobantes + sortie anticipée (deux cheminées faisaient exploser le nombre de morceaux -> page gelée)
+    const bb = P => { let a = 1e18, b = 1e18, c = -1e18, d = -1e18; P.forEach(q => { if (q[0] < a) a = q[0]; if (q[0] > c) c = q[0]; if (q[1] < b) b = q[1]; if (q[1] > d) d = q[1]; }); return [a, b, c, d]; };
+    const meet = (u, v) => u[0] < v[2] - 0.5 && v[0] < u[2] - 0.5 && u[1] < v[3] - 0.5 && v[1] < u[3] - 0.5;
+    const diff = (A, B, bA, bB) => { if (!meet(bA, bB) || !convex(B)) return [A]; const ccw = ar(B) > 0, res = []; let rest = A;   // ar > 0 : sens trigo (y vers le haut)
       for (let i = 0; i < B.length && rest.length >= 3; i++) { const a = B[i], b = B[(i + 1) % B.length], inL = ccw;
-        const o = half(rest, a, b, !inL); if (o.length >= 3 && Math.abs(ar(o)) > 1) res.push(o); rest = half(rest, a, b, inL); }
+        const o = half(rest, a, b, !inL); if (o.length >= 3 && Math.abs(ar(o)) > 1) res.push(o); rest = half(rest, a, b, inL); if (Math.abs(ar(rest)) < 1) break; }
       return res; };
-    const H = [];
-    list.forEach(P => { if (!P || P.length < 3 || Math.abs(ar(P)) < 1) return; let parts = [P]; H.forEach(h => { parts = parts.flatMap(q => diff(q, h)); }); parts.forEach(q => H.push(q)); });
+    // points en double / alignés retirés (le profil du toit est échantillonné tous les 1-2 cm : des dizaines de sommets alignés par trou)
+    const simp = P => { let Q = P.filter((q, i) => { const r = P[(i + P.length - 1) % P.length]; return Math.hypot(q[0] - r[0], q[1] - r[1]) > 0.5; }), ch = true;
+      while (ch && Q.length > 3) { ch = false; for (let i = 0; i < Q.length && Q.length > 3; i++) { const a = Q[(i + Q.length - 1) % Q.length], b = Q[i], c = Q[(i + 1) % Q.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+        if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / L < 0.3) { Q.splice(i, 1); i--; ch = true; } } } return Q; };
+    const H = [], HB = []; let budget = 4000;
+    list.forEach(P0 => { const P = P0 && P0.length >= 3 ? simp(P0) : P0; if (!P || P.length < 3 || Math.abs(ar(P)) < 1) return; let parts = [P];
+      H.forEach((h, k) => { if (!parts.length || budget <= 0) return; const np = []; parts.forEach(q => { const r = budget > 0 ? diff(q, h, bb(q), HB[k]) : [q]; budget -= r.length + 1; r.forEach(x => np.push(x)); }); parts = np; });
+      parts.forEach(q => { H.push(q); HB.push(bb(q)); }); });
     return H;
   }
   function pgClipConvex(subject, clip) {   // Sutherland–Hodgman : partie de « subject » DANS « clip » (convexe)

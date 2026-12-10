@@ -7355,15 +7355,16 @@
           const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: SSm || SB ? 0 : Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
           Gm.forEach((o, k2) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push([o.p[i] - b0.x + cx, o.p[i + 1] - b0.y + top]); host.lines.push({ pts, lay: 'menu', closed: !!o.k, color: o.c || null, menu: { gid: gid + win, sig: libSig(it), vol, k: k2, pgm } }); });
           holesR.push({ x0: cx - it.w / 2, x1: cx + it.w / 2, y0: top - it.h, y1: top, ref: pgm.lbl });
-          if (m.appui) {   // APPUI (fenêtre : débordant, 5 cm) / SEUIL (porte : 3 cm) sous la menuiserie
-            const fen = m.type === 'fenetre', dx = fen ? 40 : 20, hh = fen ? 50 : 30, yb = top - it.h, ax0 = cx - it.w / 2 - dx, ax1 = cx + it.w / 2 + dx;
+          const apF = (() => { const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0]; return hf ? pgFin(V, hf.b) : ''; })();
+          if (m.appui && !(apres && apF === 'ite' && m.apAp === 'englobe')) {   // APPUI (fenêtre : débordant, 5 cm) / SEUIL (porte : 3 cm) sous la menuiserie ; après ITE « englobé » = caché par l'isolant
+            const fen = m.type === 'fenetre', nb = (v, d) => v === '' || v == null || !isFinite(+v) ? d : Math.max(0, Math.round(+v * 1000)), dx = nb(m.apDl, fen ? 40 : 20), hh = Math.max(10, nb(m.apEp, fen ? 50 : 30)), yb = top - it.h, ax0 = cx - it.w / 2 - dx, ax1 = cx + it.w / 2 + dx;
             host.lines.push({ pts: [[ax0, yb - hh], [ax1, yb - hh], [ax1, yb], [ax0, yb]], lay: 'menu', closed: true, color: m.appui === 'pierre' ? '#C8B48A' : null });
             appR.push({ x0: ax0, x1: ax1, y0: yb - hh, y1: yb });   // pas dans holesR : un appui ne se déduit pas des surfaces
           }
           m._lib = (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : '');
           if (!apres) {   // VUE 3D : la même menuiserie, dans le mur du volume qui la porte (u depuis le bord gauche de CE mur, vu de dehors)
             const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0], wA = PUI.volAfter(m) === 'solaire' ? 'roulant' : PUI.volAfter(m);
-            pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - it.h - (Hs - pgHs3(M)), w: it.w, h: it.h, nv: it.v || 1, vol, volA: (wA === 'battant' && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1, appui: m.appui || '' });
+            pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - it.h - (Hs - pgHs3(M)), w: it.w, h: it.h, nv: it.v || 1, vol, volA: (wA === 'battant' && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1, appui: m.appui || '', apEp: m.apEp, apDl: m.apDl, apSa: m.apSa, apAp: m.apAp || '' });
           }
         });
         if (apres) { G0.surf = G0.surf || {}; G0.surf[vk] = pgSurfaces(vk, V, M, items, faces, holesR, Hs); }

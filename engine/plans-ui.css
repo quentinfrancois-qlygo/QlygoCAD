@@ -400,3 +400,7 @@ tr.pg-sel td{background:rgba(237,160,32,.12)}
 .pg-c-osk .pg-osvg{display:block;max-height:max(180px,calc(100vh - 700px));margin:auto}
 .pg-vsw{display:inline-flex;gap:0;margin-left:10px;vertical-align:middle}.pg-vsw button{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:4px 10px;font:600 11.5px Inter,sans-serif;cursor:pointer}
 .pg-vsw button:first-child{border-radius:6px 0 0 6px}.pg-vsw button:last-child{border-radius:0 6px 6px 0;border-left:none}.pg-vsw button.on{background:var(--primary);border-color:var(--primary);color:#111}
+/* v1.1.174 : réglages d'appui (③) */
+.pg-apc{display:inline-flex;gap:4px;align-items:center}.pg-apb{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;padding:3px 6px;font-size:12px}.pg-apb.on,.pg-apb:hover{border-color:var(--primary);color:var(--primary)}
+tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:6px 4px;font-size:12px}.pg-apd b{color:var(--primary);font-weight:600}
+.pg-apd label{display:inline-flex;gap:6px;align-items:center;color:var(--muted)}.pg-apd input{width:64px}.pg-apd em{font-style:normal;color:var(--muted)}

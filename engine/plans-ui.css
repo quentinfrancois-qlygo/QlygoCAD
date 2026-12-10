@@ -5,6 +5,7 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-wait{padding:40px;text-align:center;color:var(--muted);font-size:14px}
 #plansPanel{position:fixed;display:none;top:58px;left:8px;right:8px;height:calc(100vh - 72px);background:var(--surface);border:1px solid var(--primary);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:900;color:var(--text);font-size:12.5px;flex-direction:column}
 #plansPanel.open{display:flex}
+#plansPanel.pg-x{z-index:950;top:var(--pg-top,46px)!important;left:0!important;right:0!important;bottom:0;height:auto!important;border:none;border-top:2px solid var(--primary);border-radius:0;box-shadow:none}#plansPanel.pg-x .pg-head{cursor:default}
 .pg-full{display:flex;flex-direction:column;height:100vh;background:var(--surface);color:var(--text);font:12.5px Inter,system-ui,sans-serif}
 .pg-head{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);cursor:move;user-select:none;font-size:16px;flex:0 0 auto}
 .pg-head .pg-sub{font-size:12px;color:var(--muted)}
@@ -225,6 +226,7 @@ body.pg-standalone .pg-head{cursor:default}
 .pg-guide{position:absolute;pointer-events:none;background:rgba(237,160,32,.75);z-index:3}
 .pg-guide.v{width:1px;top:0;bottom:0}
 .pg-guide.h{height:1px;left:0;right:0}
+.pg-snapmk{position:absolute;width:13px;height:13px;margin:-7px 0 0 -7px;pointer-events:none;z-index:4;border:1.5px solid rgba(255,255,255,.55);border-radius:50%}.pg-snapmk.on{border-color:#EDA020;background:rgba(237,160,32,.25)}
 .pg-s.pg-c-apr{--c:#5EC8F2;--cbg:rgba(94,200,242,.10);--cbd:rgba(94,200,242,.40)}
 .pg-tab select.pg-chg{border-color:#5EC8F2;font-weight:600}
 @media (max-width:1100px){.pg-split{grid-template-columns:1fr}.pg-scroll.pg-noscr{overflow:auto;display:block}}

@@ -296,7 +296,7 @@
     else {
       const L = pmLabels(pm), E = pm.edges;
       const noFac = VS.filter(f => !E.some(e => e.fac === f)); if (noFac.length) add('bloc', 'masse', 'Façade' + (noFac.length > 1 ? 's' : '') + ' pas attribuée' + (noFac.length > 1 ? 's' : '') + ' à un trait du plan masse : ' + noFac.map(nm).join(', '));
-      const byT = (a, b) => (+String(L[a]).slice(1) || 0) - (+String(L[b]).slice(1) || 0), miss = E.map((e, i) => i).filter(i => pmLen(pm.poly, i) >= 500 && !(E[i].cote > 0)).sort(byT); if (miss.length) add('bloc', 'masse', 'Cote manquante sur le plan masse : ' + miss.map(i => L[i]).join(', ') + ' (taper la vraie longueur de chaque trait)');
+      const byT = (a, b) => (+String(L[a]).slice(1) || 0) - (+String(L[b]).slice(1) || 0), miss = E.map((e, i) => i).filter(i => pmLen(pm.poly, i) >= 500 && !(E[i].cote > 0)).sort(byT); if (miss.length) add('warn', 'masse', 'Cote non mesurée sur le plan masse : ' + miss.map(i => L[i] + ' (' + f2(pmLen(pm.poly, i) / 1000) + ' m)').join(', ') + ' — longueur reprise du cadastre recalé sur tes cotes ; à taper si tu la connais');   // cotes PARTIELLES : on valide quand même
       const bad = E.map((e, i) => i).filter(i => pmBad(pm, i)).sort(byT); if (bad.length) add('bloc', 'masse', 'Cotes impossibles ensemble : ' + bad.map(i => L[i]).join(', ') + ' — la forme ne peut pas tenir toutes ces longueurs');
       pmIncoh(pm).forEach(o => add('warn', 'masse', nm(o.fa) + ' ' + f2(o.sa) + ' m / ' + nm(o.fb) + ' ' + f2(o.sb) + ' m : façades opposées différentes, à vérifier'));
       if (!((pm.ctx || {}).mine || []).length) add('bloc', 'masse', 'Pas de parcelle du projet sur le plan masse (limites séparatives) : recharger le cadastre');
@@ -330,7 +330,7 @@
     if (!G0 || !G0.vues) return out;
     if (pm && pm.ok) { ok('masse', 'Plan masse validé');
       if (!has('masse', /attribu/)) ok('masse', 'Les 4 façades sont placées sur le plan masse');
-      if (!has('masse', /Cote manquante|impossibles/)) ok('masse', 'Toutes les cotes du plan masse sont tapées');
+      if (!has('masse', /Cote non mesurée|impossibles/)) ok('masse', 'Toutes les cotes du plan masse sont tapées');
       if (((pm.ctx || {}).mine || []).length) ok('masse', 'Parcelle du projet et limites séparatives');
       if ((pm.voirie || []).length) ok('masse', 'Voirie indiquée (' + (pm.voirie.map(v => v.nom).filter(Boolean)[0] || 'bord de rue') + ')');
       if (pm.adj) ok('masse', 'Maison recalée sur les limites (📍 Position de la maison)'); }
@@ -1043,7 +1043,7 @@
       const cm = v => String(Math.round((+v || 0) * 1000) / 10).replace('.', ','), finT = e => e.fin === 'ite' ? 'ITE' : e.fin === 'd3' ? 'enduit D3' : 'rien';
       const rows = ORD.map(i => { const e = E[i]; return '<tr class="pm-r' + (i === pmSel ? ' on' : '') + '" data-r="' + i + '"><td class="pg-ref" data-pe="' + i + '">' + TL[i] + (pm.ref === i ? ' <span title="trait qui a mis tout le plan à l’échelle">📏</span>' : '') + '</td><td class="pg-mut">' + fm((pm.raw ? pm.raw[i] : pmLen(pm.base, i)) / 1000) + '</td>' +
         '<td><input type="text" inputmode="decimal" data-pc="' + i + '" value="' + (e.cote > 0 ? fm(e.cote) : '') + '" placeholder="' + fm(pmLen(P, i) / 1000) + '" title="vraie longueur mesurée (m) — Entrée pour appliquer"></td>' +
-        '<td>' + (INC[i] != null ? '<span class="pm-bad" title="Attention : façades opposées de longueurs presque égales mais pas tout à fait — erreur de mesure ?">⚠ ≠ ' + TL[INC[i]] + '</span>' : pmBad(pm, i) ? '<span class="pm-bad" title="les cotes tapées sont impossibles ensemble (la forme ne peut pas toutes les tenir) : vérifie-les">⚠ ' + fm(pmLen(P, i) / 1000) + '</span>' : e.cote > 0 ? '<span class="pm-okc"' + (e.coteAuto ? ' title="reprise automatiquement de la façade opposée (même longueur)">✓ =' + TL[pmTwin(pm, i)] : '>✓') + '</span>' : '') + '</td>' +
+        '<td>' + (INC[i] != null ? '<span class="pm-bad" title="Attention : façades opposées de longueurs presque égales mais pas tout à fait — erreur de mesure ?">⚠ ≠ ' + TL[INC[i]] + '</span>' : pmBad(pm, i) ? '<span class="pm-bad" title="les cotes tapées sont impossibles ensemble (la forme ne peut pas toutes les tenir) : vérifie-les">⚠ ' + fm(pmLen(P, i) / 1000) + '</span>' : e.cote > 0 ? '<span class="pm-okc"' + (e.coteAuto ? ' title="reprise automatiquement de la façade opposée (même longueur)">✓ =' + TL[pmTwin(pm, i)] : '>✓') + '</span>' : pmLen(P, i) >= 500 ? '<span class="pg-mut" title="pas mesurée : la longueur est reprise du cadastre (recalé sur les cotes que tu as tapées). Tu peux valider quand même.">auto</span>' : '') + '</td>' +
         '<td><select data-pf="' + i + '" class="' + (e.fac ? '' : 'pg-todo') + '">' + opt(PM_FAC, e.fac) + '</select></td><td><select data-pn="' + i + '" class="pm-fin-' + e.fin + '">' + opt(PM_FIN, e.fin) + '</select></td></tr>'; }).join('');
       const sum = PG_VIEWS.map(([k, n]) => { const L = (by[k] || []).sort((x, y) => ORD.indexOf(x) - ORD.indexOf(y)); if (!L.length) return '<div class="ko">⚠ ' + n + ' : aucun trait</div>';
         const fins = [...new Set(L.map(i => finT(E[i])))]; return '<div><b>' + n + '</b> : ' + L.map(i => TL[i]).join(' + ') + ' · ' + fm(L.reduce((t, i) => t + pmLen(P, i), 0) / 1000) + ' m de murs · ' + fins.join(' / ') + '</div>'; }).join('');

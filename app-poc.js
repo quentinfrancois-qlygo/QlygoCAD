@@ -7013,7 +7013,7 @@
         const nb = Math.max(1, Math.round((b - a) / 120)); for (let i = 1; i < nb; i++) { const x = a + (b - a) * i / nb; Lp([[x, z0 + 160], [x, z1 - 110]], 'menu'); } }
       return; }
     Lp(rect(u0, u1, z0, z1), 'menu', true); if (!face || W < 150) return;
-    if (st === 'barreaux') { const n = Math.max(1, Math.round(W / 110)); for (let i = 1; i < n; i++) { const x = u0 + W * i / n; Lp([[x, z0 + 60], [x, z1 - 40]], 'menu'); } Lp([[u0, z0 + 60], [u1, z0 + 60]], 'menu'); }
+    if (st === 'barreaux') { const n = Math.max(1, Math.round(W / 110)); for (let i = 1; i < n; i++) { const x = u0 + W * i / n; Lp([[x, z0 + 60], [x, z1 - 50]], 'menu'); } Lp([[u0, z0 + 60], [u1, z0 + 60]], 'menu'); Lp([[u0, z1 - 50], [u1, z1 - 50]], 'menu'); }   // barreaux pris entre la lisse basse et la main courante
     else if (st === 'rampe') { Lp([[u0, z1 - 50], [u1, z1 - 50]], 'menu'); Lp([[u0, z0 + Hh * 0.45], [u1, z0 + Hh * 0.45]], 'menu'); posts(1200); }
     else if (st === 'verre') { Lp([[u0, z1 - 50], [u1, z1 - 50]], 'menu'); for (let x = u0 + 300; x < u1 - 300; x += 900) Lp([[x, z0 + Hh * 0.25], [x + Math.min(250, Hh * 0.3), z0 + Hh * 0.6]], 'menu'); }
     else if (st === 'lisses') { [0.2, 0.55, 0.9].forEach(t => Lp(rect(u0, u1, z0 + Hh * t - 25, z0 + Hh * t + 25), 'menu', true)); posts(2000); }

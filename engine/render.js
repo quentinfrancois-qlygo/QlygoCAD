@@ -625,6 +625,13 @@
     ctx.stroke();
   }
 
+  // Motif « canal » (tuiles canal / romanes vues de face) : rangs de tuiles creuses -> traits dans la pente + arrondis du bas de chaque tuile
+  function hatchCanal(ctx, minx, miny, maxx, maxy, sp) {
+    const r = Math.max(2, sp / 2), hh = Math.max(6, sp * 2.2); ctx.beginPath();
+    for (let x = minx - (minx % sp); x <= maxx + sp; x += sp) { ctx.moveTo(x, miny); ctx.lineTo(x, maxy); }
+    let row = 0; for (let y = miny; y <= maxy + hh; y += hh) { const off = (row % 2) * sp; for (let x = minx - (minx % (2 * sp)) - 2 * sp + off; x <= maxx + sp; x += 2 * sp) { ctx.moveTo(x + 2 * r, y); ctx.arc(x + r, y, r, 0, Math.PI, false); } row++; }
+    ctx.stroke();
+  }
   // Motif « pierre » (moellons de soubassement) : rangées décalées de pierres
   // irrégulières (quasi-aléatoires mais DÉTERMINISTES -> stables au rafraîchissement).
   // Rend une liste de polygones {x,y} dans l'espace (minx..maxy) reçu ; partagé par
@@ -689,6 +696,7 @@
       if (p === 'briques' || p === 'tiles') hatchTiles(ctx, minx, miny, maxx, maxy, sp);   // 'tiles' = ancien nom des briques (compat)
       else if (p === 'pierre') { const polys = hatchStone(minx, miny, maxx, maxy, sp); ctx.beginPath(); for (const poly of polys) { poly.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); } ctx.stroke(); }
       else if (p === 'tuiles') hatchRoof(ctx, minx, miny, maxx, maxy, sp);
+      else if (p === 'canal') hatchCanal(ctx, minx, miny, maxx, maxy, sp);
       else if (p === 'vert') hatchLines(ctx, minx, miny, maxx, maxy, sp, 90);
       else if (p === 'horiz') hatchLines(ctx, minx, miny, maxx, maxy, sp, 0);
       else { hatchLines(ctx, minx, miny, maxx, maxy, sp, e.angleDeg || 45); if (p === 'cross') hatchLines(ctx, minx, miny, maxx, maxy, sp, (e.angleDeg || 45) + 90); }

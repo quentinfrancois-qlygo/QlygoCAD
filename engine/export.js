@@ -159,6 +159,8 @@
     const lw = U.mmToPt(0.18);
     if (e.pattern === 'tiles' || e.pattern === 'briques') tilesPdf(page, col, lw, minx, miny, maxx, maxy, sp);
     else if (e.pattern === 'pierre' && QCAD.hatchStone) { const polys = QCAD.hatchStone(minx, miny, maxx, maxy, sp); for (const poly of polys) page.polyline(poly, col, lw, true); }
+    else if (e.pattern === 'vert' || e.pattern === 'canal') linesPdf(page, col, lw, minx, miny, maxx, maxy, sp, 90);
+    else if (e.pattern === 'horiz') linesPdf(page, col, lw, minx, miny, maxx, maxy, sp, 0);
     else { linesPdf(page, col, lw, minx, miny, maxx, maxy, sp, e.angleDeg || 45); if (e.pattern === 'cross') linesPdf(page, col, lw, minx, miny, maxx, maxy, sp, (e.angleDeg || 45) + 90); }
     page.restore();
   }

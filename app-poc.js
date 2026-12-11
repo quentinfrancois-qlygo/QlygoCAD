@@ -508,7 +508,7 @@
     dynread.innerHTML = hatchHover ? '▦ <b>cliquez pour hachurer</b> (' + hatchPatternName() + ')' + (hatchGaps && hatchGaps.length ? ' — <span style="color:#ff6b6b">⭕ ' + hatchGaps.length + ' trait(s) s’arrêtent dans la zone sans rien toucher</span>' : '') : (hatchGaps && hatchGaps.length ? '▦ zone <b>non fermée</b> — <span style="color:#ff6b6b">⭕</span> = extrémités qui ne touchent rien' : '▦ survolez une zone fermée (délimitée par des traits)');
     editMode(false); dyn.style.display = 'block'; placeDyn(); paintOverlay();
   }
-  function hatchPatternName() { return { solid: 'pleine', lines: 'lignes 45°', vert: 'verticales', horiz: 'horizontales', cross: 'croisées', briques: 'briques', tiles: 'briques', pierre: 'pierre', tuiles: 'tuiles', canal: 'tuiles canal' }[hatchPattern] || hatchPattern; }
+  function hatchPatternName() { return { solid: 'pleine', lines: 'lignes 45°', vert: 'verticales', horiz: 'horizontales', cross: 'croisées', briques: 'briques', tiles: 'briques', pierre: 'pierre', tuiles: 'tuiles', meuliere: 'meulière', grille: 'panneaux', canal: 'tuiles canal' }[hatchPattern] || hatchPattern; }
   function hatchColor() { const el = $('hcolor'); return el ? el.value : $('color').value; }
 
   function handleSelectMove() {
@@ -2058,6 +2058,11 @@
       ['🏘 Changer de style (② Maison & toiture)', 'En haut de la carte Maison : la maison type choisie (clic = la reposer telle quelle) et « 🔄 Changer de style… », qui rouvre le bandeau des 27 maisons types. Les éléments posés par l’ancien style et jamais retouchés sont remplacés par ceux du nouveau ; tout le reste est gardé. Tout reste modifiable ensuite.'],
       ['🛖 Chien assis : 3 poignées vue de côté (④ Objets)', 'Sur un PIGNON (vue de côté), le chien assis a 3 poignées : BLEUE (haut de sa façade) = glisser vers le haut / le bas pour sa hauteur, en avant / arrière pour son recul ; VERTE (pied) = glisser le long de la pente ; ROUGE (faîtage) = sa hauteur (la pente de son toit suit, sur toutes les façades). Puis ajuster au chiffre dans la carte. Gouttières sous ses 2 bas de pente.'],
       ['🛖 Chien assis : pointe vue de face (④ Objets)', 'Sur la façade côté pente, le chien assis sélectionné a un point ROUGE à sa POINTE (en haut) : glisse-le vers le haut / le bas = la pente de son toit. Il s’aimante sur la HAUTEUR DU FAÎTAGE de la maison (jamais au-dessus) pour aligner les deux sommets. Point BLEU = haut de sa façade, points ORANGE = largeur.'],
+      ['🎨 Matériaux de façade : meulière, granit, préfabriqué', 'Carte « 🎨 Façade existante » (dernière étape) : la liste Matériau propose aussi Meulière (pierres irrégulières à gros joints), Granit (gros moellons gris) et Panneaux préfabriqués (joints tous les 1,20 m × 2,50 m, maisons Phénix). Hachure sur les plans AVANT, texture en 3D ; boutons rapides « meulière » et « granit ».'],
+      ['🏠 Rez-de-chaussée d’un autre matériau (Façade existante)', '« Rez-de-chaussée en » : le rez (du haut du soubassement au plancher de l’étage, ou jusqu’à l’égout en plain-pied) prend un autre matériau que le reste de la façade — ex. rez en pierre, étage en bardage (chalet). Un trait sépare les deux matériaux sur le plan ; en 3D le mur est coupé au plancher. « comme la façade » = un seul matériau.'],
+      ['🖼 Encadrements des baies (Façade existante)', '« Encadrements des baies » : un cadre autour de chaque fenêtre et porte de la façade (jambages + linteau) — Pierre (harpée : une pierre longue, une courte, linteau en 3 claveaux), Brique (harpée, linteau en briques debout) ou Enduit lisse (plate-bande). Couronne autour d’un œil-de-bœuf. Dessiné sur le plan AVANT et en 3D, caché après ITE / enduit ; les volets ouverts se posent à côté du cadre.'],
+      ['🪟 Volets persiennés (③ Menuiseries)', 'Colonne Volet : « Persienné » = volets battants à lames horizontales (cadre, traverse au milieu, lames tous les 4,5 cm) sur le plan et en 3D. Aussi dans la colonne « volet après travaux ». Les maisons types du Sud, de ville et de maître proposent les persiennes pour les nouvelles fenêtres.'],
+      ['⭕ Œil-de-bœuf (③ Menuiseries)', 'Bouton ＋ Œil-de-bœuf (ou Type = Œil-de-bœuf) : baie RONDE, Largeur = diamètre (60 cm par défaut), allège = hauteur de son bas depuis le RDC. Dessin : dormant rond et petits bois en croix ; trou rond dans le mur en 3D. Se glisse sur le plan comme une fenêtre.'],
       ['🧱 Couverture (② Maison & toiture)', 'Dans Toiture, la liste « Couverture » choisit le matériau du toit : tuiles mécaniques, romanes, canal, plates, ardoise, zinc (joints debout) ou bac acier. Les plans de façade prennent la hachure qui va avec (tuiles, canal, petits rangs, lignes verticales…) et la Vue 3D sa texture et sa couleur (sauf si une couleur de toit est choisie à la main). Chaque maison type pose sa couverture (ardoise pour une longère, canal pour un mas…).'],
       ['🧱 Pignons maçonnés (② Maison & toiture)', 'Toit 2 pans : le bouton « Pignons maçonnés » fait monter les murs pignons AU-DESSUS du toit, avec un chaperon le long des rampants et des « pas de moineau » (épaulements) en bas — comme sur les longères bretonnes. Il met le débord de toit des pignons à 0. Re-cliquer l’enlève.'],
       ['🔥 Souche sur le pignon (④ Objets, cheminée)', 'Dans la carte d’une cheminée : « ⬅ Souche sur le pignon » / « Souche sur le pignon ➡ » la place contre le mur pignon de gauche / de droite, à cheval sur le faîtage (cheminée bretonne).'],
@@ -2684,7 +2689,7 @@
   { const el = $('hcolor'); if (el) el.addEventListener('change', () => { if (tool !== 'hatch') setTool('hatch'); renderHatchGrid(); cv.focus(); }); }
 
   // ---------- Fenêtre HACHURES (façon bibliothèque : une case = un motif, aperçu live) ----------
-  const HATCH_PATTERNS = [{ pat: 'solid', name: 'Pleine (aplat)' }, { pat: 'lines', name: 'Lignes 45°' }, { pat: 'vert', name: 'Lignes verticales' }, { pat: 'horiz', name: 'Lignes horizontales' }, { pat: 'cross', name: 'Croisées' }, { pat: 'briques', name: 'Briques' }, { pat: 'pierre', name: 'Pierre (moellons)' }, { pat: 'tuiles', name: 'Tuiles (toiture)' }, { pat: 'canal', name: 'Tuiles canal (toiture)' }];
+  const HATCH_PATTERNS = [{ pat: 'solid', name: 'Pleine (aplat)' }, { pat: 'lines', name: 'Lignes 45°' }, { pat: 'vert', name: 'Lignes verticales' }, { pat: 'horiz', name: 'Lignes horizontales' }, { pat: 'cross', name: 'Croisées' }, { pat: 'briques', name: 'Briques' }, { pat: 'pierre', name: 'Pierre (moellons)' }, { pat: 'tuiles', name: 'Tuiles (toiture)' }, { pat: 'canal', name: 'Tuiles canal (toiture)' }, { pat: 'meuliere', name: 'Meulière' }, { pat: 'grille', name: 'Panneaux (préfabriqué)' }];
   function hpLines(ctx, w, h, sp, angDeg) {
     const a = angDeg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
     const cx = w / 2, cy = h / 2, diag = Math.hypot(w, h), n = Math.ceil(diag / sp) + 2;
@@ -2715,6 +2720,8 @@
     if (pat === 'solid') { ctx.globalAlpha = 0.85; ctx.fillRect(0, 0, W, H); }
     else if (pat === 'briques' || pat === 'tiles') hpTiles(ctx, W, H, sp);
     else if (pat === 'pierre' && QCAD.hatchStone) { const polys = QCAD.hatchStone(0, 0, W, H, sp); ctx.beginPath(); for (const poly of polys) { poly.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); } ctx.stroke(); }
+    else if (pat === 'meuliere' && QCAD.hatchMeuliere) { const polys = QCAD.hatchMeuliere(0, 0, W, H, sp); ctx.beginPath(); for (const poly of polys) { poly.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); } ctx.stroke(); }
+    else if (pat === 'grille') { hpLines(ctx, W, H, sp, 90); hpLines(ctx, W, H, sp * 2.1, 0); }
     else if (pat === 'tuiles') hpRoof(ctx, W, H, sp);
     else if (pat === 'canal') { const r = sp / 2; ctx.beginPath(); for (let x = 0; x <= W; x += sp) { ctx.moveTo(x, 0); ctx.lineTo(x, H); } let row = 0; for (let y = 0; y <= H + 2.2 * sp; y += 2.2 * sp) { for (let x = (row % 2) * sp - 2 * sp; x <= W; x += 2 * sp) { ctx.moveTo(x + 2 * r, y); ctx.arc(x + r, y, r, 0, Math.PI, false); } row++; } ctx.stroke(); }
     else if (pat === 'vert') hpLines(ctx, W, H, sp, 90);
@@ -6275,7 +6282,17 @@
       } });
     return out;
   }
-  function variantGeom(it, v) { return v === 'battant' ? (it.battant || it.vierge) : v === 'roulant' ? (it.roulant || it.vierge) : it.vierge; }
+  function variantGeom(it, v) { return v === 'battant' ? (it.battant || it.vierge) : v === 'persienne' ? (persGeom(it) || it.vierge) : v === 'roulant' ? (it.roulant || it.vierge) : it.vierge; }
+  // VOLETS PERSIENNÉS : le dessin du volet battant de la bibliothèque, dont chaque vantail (rectangle à côté de la fenêtre) est redessiné
+  //   en persiennes : cadre de 5 cm, traverse au milieu, lames horizontales tous les 4,5 cm (planches et écharpe en Z retirées)
+  function persGeom(it) { if (!it.battant) return null; if (it._pers) return it._pers;
+    const bb = o => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < o.p.length; i += 2) { a = Math.min(a, o.p[i]); c = Math.max(c, o.p[i]); b = Math.min(b, o.p[i + 1]); d = Math.max(d, o.p[i + 1]); } return [a, b, c, d]; };
+    let vx0 = 1e9, vx1 = -1e9; it.vierge.forEach(o => { const q = bb(o); vx0 = Math.min(vx0, q[0]); vx1 = Math.max(vx1, q[2]); });
+    const out = (q => q[2] <= vx0 + 1 || q[0] >= vx1 - 1), leaves = it.battant.filter(o => o.k && o.p.length === 8 && out(bb(o)) && bb(o)[3] - bb(o)[1] > 200).map(bb), G = it.battant.filter(o => !out(bb(o)));
+    const R = (a, b, c, d) => ({ p: [a, b, c, b, c, d, a, d], k: 1 }), L = (a, b, c, d) => ({ p: [a, b, c, d] });
+    leaves.forEach(([a, b, c, d]) => { const e = 50, m = (b + d) / 2; G.push(R(a, b, c, d), R(a + e, b + e, c - e, d - e), L(a + e, m - 20, c - e, m - 20), L(a + e, m + 20, c - e, m + 20));
+      for (let y = b + e + 45; y < d - e - 10; y += 45) if (Math.abs(y - m) > 30) G.push(L(a + e, y, c - e, y)); });
+    return (it._pers = leaves.length ? G : null); }
   function variantBase(it, v) { return (v === 'roulant' && it.roulant && it.rbx != null) ? { x: it.rbx, y: it.rby } : { x: it.bx, y: it.by }; }
   // Transformation affine (moindres carrés) qui envoie les points du modèle sur les points posés :
   // garde la position, mais aussi une rotation / mise à l'échelle / symétrie faite après la pose.
@@ -7180,7 +7197,7 @@
           const fa = n[0] * (a[0] - p[0]) + n[1] * (a[1] - p[1]), fb = n[0] * (b[0] - p[0]) + n[1] * (b[1] - p[1]);
           if (fa < 0 && fb < 0) return null; if (fa < 0) t0 = Math.max(t0, fa / (fa - fb)); else if (fb < 0) t1 = Math.min(t1, fa / (fa - fb)); }
         return t1 - t0 > 1e-6 ? [[a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]] : null; };
-      const LAY = { tuile: 'toit', verre: 'menu', cadre: 'menu', pv: 'menu' }, PAT = { tuile: pgCouv()[0], brique: 'briques', pierre: 'pierre', bardage: 'vert', ardoise: 'horiz' };
+      const LAY = { tuile: 'toit', verre: 'menu', cadre: 'menu', pv: 'menu' }, PAT = { tuile: pgCouv()[0], brique: 'briques', pierre: 'pierre', bardage: 'vert', ardoise: 'horiz', meuliere: 'meuliere', granit: 'pierre', prefa: 'grille' };
       [...new Set(rparts.map(q => q.oi))].forEach(oi => {
         const F = rparts.filter(q => q.oi === oi).map(q => ({ q, P: q.pts.map(p => [pu(p[0], p[1]), p[2] + H0]), d: q.pts.reduce((s, p) => s + pd(p[0], p[1]), 0) / q.pts.length, dmin: Math.min(...q.pts.map(p => pd(p[0], p[1]))) }));
         const all = F.flatMap(f => f.P), ua = Math.min(...all.map(p => p[0])), ub = Math.max(...all.map(p => p[0])), zlo = Math.min(...all.map(p => p[1])); if (ub - ua < 1) return; const ua0 = ua, ub0 = ub;
@@ -7545,6 +7562,33 @@
         const ms = (VO.menus || []).filter(m => m && m.w > 0 && m.h > 0), auto = ms.filter(m => m.x === '' || m.x == null || isNaN(parseFloat(m.x)));
         const SSv = pgSS(M), ssR = SSv && SSv.f[vk] ? pgSSRange(SSv, vk, m0, W) : null, autoS = SSv ? auto.filter(m => +m.niv < 0) : [], autoM = auto.filter(m => autoS.indexOf(m) < 0); let aiS = 0;   // menuiseries du sous-sol : réparties dans SA partie visible
         let ai = 0; const holesR = [], appR = [];   // menuiseries posées (mm, repère de la vue) : retirées des surfaces d'ITE / D3
+        const encW = E => E === 'brique' ? 220 : E === 'pierre' ? 180 : E ? 150 : 0;
+        const finAt = cx => { const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0]; return hf ? pgFin(V, hf.b) : ''; };
+        // ENCADREMENT d'une baie (VO.enc : pierre harpée, brique, enduit lisse) : jambages + linteau, caché après ITE / D3 ; la zone n'est pas hachurée
+        const pgEncad = (host, x0, x1, yb, yt, cx, rnd) => { const E = VO.enc; if (!E || (apres && finAt(cx))) return;
+          const J = encW(E), T = E === 'enduit' ? 160 : 220, Lw = (pts, closed) => host.lines.push({ pts, lay: 'murs', closed: !!closed, color: null });
+          if (rnd) { const c = [(x0 + x1) / 2, (yb + yt) / 2], r0 = (x1 - x0) / 2, r1 = r0 + J * 0.8, n = 48, ring = r => { const P = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; P.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); } return P; };
+            Lw(ring(r1), true); if (E !== 'enduit') for (let i = 0; i < (E === 'brique' ? 16 : 8); i++) { const a = (i + 0.5) / (E === 'brique' ? 16 : 8) * 2 * Math.PI; Lw([[c[0] + r0 * Math.cos(a), c[1] + r0 * Math.sin(a)], [c[0] + r1 * Math.cos(a), c[1] + r1 * Math.sin(a)]]); }
+            appR.push({ x0: c[0] - r1, x1: c[0] + r1, y0: c[1] - r1, y1: c[1] + r1, poly: ring(r1) }); return; }
+          if (E === 'enduit') Lw([[x0 - J, yb], [x0 - J, yt + T], [x1 + J, yt + T], [x1 + J, yb]]);
+          else { const ch = E === 'brique' ? 75 : 250, nC = Math.max(1, Math.round((yt - yb) / ch)), h = (yt - yb) / nC;   // assises des jambages, en harpe (une longue, une courte)
+            for (let k = 0; k < nC; k++) { const w = k % 2 ? J * (E === 'brique' ? 0.5 : 0.62) : J, y0 = yb + k * h; Lw([[x0 - w, y0], [x0, y0], [x0, y0 + h], [x0 - w, y0 + h]], true); Lw([[x1, y0], [x1 + w, y0], [x1 + w, y0 + h], [x1, y0 + h]], true); }
+            Lw([[x0 - J, yt], [x1 + J, yt], [x1 + J, yt + T], [x0 - J, yt + T]], true);   // linteau
+            if (E === 'brique') for (let x = x0 - J + 70; x < x1 + J - 30; x += 70) Lw([[x, yt], [x, yt + T]]);   // briques posées debout (en « soldat »)
+            else { const w = x1 - x0 + 2 * J; [0.36, 0.64].forEach(f => { const xa = x0 - J + w * f, d = (f - 0.5) * 80; Lw([[xa - d, yt], [xa + d, yt + T]]); }); } }   // 3 claveaux
+          appR.push({ x0: x0 - J, x1: x1 + J, y0: yb, y1: yt + T }); };
+        // ŒIL-DE-BŒUF : baie ronde (w = diamètre) : dormant, petits bois en croix, encadrement en couronne
+        const pgOeil = m => { const D = Math.max(200, Math.round((+m.w || 0.6) * 1000)), SSm = +m.niv < 0 ? pgSS(M) : null, base = SSm ? -SSm.h : Hs;   // allège depuis le RDC (comme une fenêtre réglée à la main)
+          const cx = autoS.indexOf(m) >= 0 && ssR ? ssR[0] + (ssR[1] - ssR[0]) * (++aiS) / (autoS.length + 1) : (autoM.indexOf(m) >= 0) ? m0 + W * (++ai) / (autoM.length + 1) : (parseFloat(m.x) * 1000 + D / 2);
+          const host = (faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0] || {}).it || main, top = base + (+m.all || 0) * 1000 + D, cy = top - D / 2, gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - D / 2, all: +m.all || 0, hs: SSm ? 0 : Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };
+          const ring = r => { const P = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return P; }, ri = D / 2 - Math.min(70, D * 0.12);
+          [[ring(D / 2), true], [ring(ri), true], [[[cx - ri, cy], [cx + ri, cy]], false], [[[cx, cy - ri], [cx, cy + ri]], false]].forEach(([pts, cl], k2) => host.lines.push({ pts, lay: 'menu', closed: cl, color: null, menu: { gid: gid + win, sig: 'oeil', vol: 'vierge', k: k2, pgm } }));
+          holesR.push({ x0: cx - D / 2, x1: cx + D / 2, y0: top - D, y1: top, ref: pgm.lbl, poly: ring(D / 2) });
+          pgEncad(host, cx - D / 2, cx + D / 2, top - D, top, cx, true);
+          m._lib = 'Ø ' + (D / 10) + ' cm';
+          if (!apres) { const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0];
+            pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: 'oeil', ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - D - (Hs - pgHs3(M)), w: D, h: D, nv: 1, vol: 'vierge', volA: 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1, appui: '', enc: VO.enc || '' }); } };
         ms.forEach(m => {
           // portes et portes-fenêtres montent jusqu'à la ligne des menuiseries (sauf hauteur réglée à la main)
           // niveau (RDC / étage n) : la ligne de ce niveau ; une porte(-fenêtre) d'étage part du plancher de l'étage (ligne - hauteur de porte)
@@ -7556,8 +7600,9 @@
           if (SSm) { if (m.type !== 'fenetre' && !m.allLibre) m.all = 0; }
           else if (SB) { if (m.type !== 'fenetre' && !m.allLibre) m.all = 0; }
           else if (hm > 0 && (m.type === 'pf' || m.type === 'porte') && !m.allLibre) { m.h = hm; m.all = Math.round((ln - hm) * 100) / 100; }
+          if (m.type === 'oeil') { pgOeil(m); return; }
           const it = facPickLib(m.type, pgR1(m.w), pgR1(m.h), m.vt); if (!it) return;
-          const w0 = apres ? PUI.volAfter(m) : m.vol, want = w0 === 'solaire' ? 'roulant' : w0, vol = (want === 'battant' && it.battant) || (want === 'roulant' && it.roulant) ? want : 'vierge';   // roulant solaire = dessin d'un volet roulant
+          const w0 = apres ? PUI.volAfter(m) : m.vol, want = w0 === 'solaire' ? 'roulant' : w0, vol = ((want === 'battant' || want === 'persienne') && it.battant) || (want === 'roulant' && it.roulant) ? want : 'vierge';   // roulant solaire = dessin d'un volet roulant
           const cx = autoS.indexOf(m) >= 0 && ssR ? ssR[0] + (ssR[1] - ssR[0]) * (++aiS) / (autoS.length + 1) : (autoM.indexOf(m) >= 0) ? m0 + W * (++ai) / (autoM.length + 1) : (parseFloat(m.x) * 1000 + it.w / 2);
           const host = (faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0] || {}).it || main;
           // fenêtres ALIGNÉES sous la ligne des menuiseries (haut de la menuiserie = la ligne), sauf allège réglée à la main
@@ -7566,8 +7611,11 @@
           if (SB && m.type === 'fenetre' && !m.allLibre) m.all = Math.max(0, Math.round((sbLine - it.h) / 10) / 100);
           const top = align ? Hs + ln * 1000 : base + (+m.all || 0) * 1000 + it.h, Gm = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: SSm || SB ? 0 : Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
-          Gm.forEach((o, k2) => { const pts = []; for (let i = 0; i < o.p.length; i += 2) pts.push([o.p[i] - b0.x + cx, o.p[i + 1] - b0.y + top]); host.lines.push({ pts, lay: 'menu', closed: !!o.k, color: o.c || null, menu: { gid: gid + win, sig: libSig(it), vol, k: k2, pgm } }); });
+          const eJ = (vol === 'battant' || vol === 'persienne') && VO.enc && !(apres && finAt(cx)) ? encW(VO.enc) : 0, vxr = eJ ? (() => { let a = 1e9, c = -1e9; it.vierge.forEach(o => { for (let i = 0; i < o.p.length; i += 2) { a = Math.min(a, o.p[i]); c = Math.max(c, o.p[i]); } }); return [a, c]; })() : null;   // volets ouverts : écartés de la largeur de l'encadrement
+          const dxOf = o => { if (!eJ) return 0; let a = 1e9, c = -1e9; for (let i = 0; i < o.p.length; i += 2) { a = Math.min(a, o.p[i]); c = Math.max(c, o.p[i]); } return c <= vxr[0] + 1 ? -eJ : a >= vxr[1] - 1 ? eJ : 0; };   // un trait entièrement à gauche / à droite de la fenêtre = un volet
+          Gm.forEach((o, k2) => { const pts = [], dx = dxOf(o); for (let i = 0; i < o.p.length; i += 2) pts.push([o.p[i] + dx - b0.x + cx, o.p[i + 1] - b0.y + top]); host.lines.push({ pts, lay: 'menu', closed: !!o.k, color: o.c || null, menu: { gid: gid + win, sig: libSig(it), vol, k: k2, pgm } }); });
           holesR.push({ x0: cx - it.w / 2, x1: cx + it.w / 2, y0: top - it.h, y1: top, ref: pgm.lbl });
+          pgEncad(host, cx - it.w / 2, cx + it.w / 2, top - it.h, top, cx);
           const apF = (() => { const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0]; return hf ? pgFin(V, hf.b) : ''; })();
           if (m.appui && !(apres && apF === 'ite' && m.apAp === 'englobe')) {   // APPUI (fenêtre : débordant, 5 cm) / SEUIL (porte : 3 cm) sous la menuiserie ; après ITE « englobé » = caché par l'isolant
             const fen = m.type === 'fenetre', nb = (v, d) => v === '' || v == null || !isFinite(+v) ? d : Math.max(0, Math.round(+v * 1000)), dx = nb(m.apDl, fen ? 40 : 20), hh = Math.max(10, nb(m.apEp, fen ? 50 : 30)), yb = top - it.h, ax0 = cx - it.w / 2 - dx, ax1 = cx + it.w / 2 + dx;
@@ -7577,16 +7625,21 @@
           m._lib = (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : '');
           if (!apres) {   // VUE 3D : la même menuiserie, dans le mur du volume qui la porte (u depuis le bord gauche de CE mur, vu de dehors)
             const hf = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0], wA = PUI.volAfter(m) === 'solaire' ? 'roulant' : PUI.volAfter(m);
-            pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - it.h - (Hs - pgHs3(M)), w: it.w, h: it.h, nv: it.v || 1, vol, volA: (wA === 'battant' && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1, appui: m.appui || '', apEp: m.apEp, apDl: m.apDl, apSa: m.apSa, apAp: m.apAp || '' });
+            pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - it.h - (Hs - pgHs3(M)), w: it.w, h: it.h, nv: it.v || 1, vol, volA: ((wA === 'battant' || wA === 'persienne') && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1, appui: m.appui || '', apEp: m.apEp, apDl: m.apDl, apSa: m.apSa, apAp: m.apAp || '', enc: VO.enc || '' });
           }
         });
         if (apres) { G0.surf = G0.surf || {}; G0.surf[vk] = pgSurfaces(vk, V, M, items, faces, holesR, Hs); }
         // MATÉRIAU DE LA FAÇADE EXISTANTE (pierre, brique, bardage…) : hachuré sur les murs, sauf là où sont les menuiseries ;
         //   rangée APRÈS : seulement si la face n'est ni isolée ni enduite (sinon c'est l'enduit qu'on voit)
-        { const mt = (VO.mat || {}).t, PAT = { pierre: ['pierre', 300], brique: ['briques', 75], bardage: ['vert', 150], beton: ['briques', 200] }[mt];
-          if (PAT) faces.forEach(f => { if (f.b.indep) return; const F = pgFin(V, f.b); if (apres && (F === 'ite' || F === 'd3')) return;
+        { const PATS = { pierre: ['pierre', 300], meuliere: ['meuliere', 200], granit: ['pierre', 420], brique: ['briques', 75], bardage: ['vert', 150], beton: ['briques', 200], prefa: ['grille', 1200] }, PAT = PATS[(VO.mat || {}).t], PR = VO.matR && VO.matR.t ? PATS[VO.matR.t] || 'enduit' : null;
+          // REZ-DE-CHAUSSÉE d'un autre matériau (VO.matR) : du haut du soubassement au plancher de l'étage (plain-pied : jusqu'à l'égout)
+          const zR = Hs + Math.round(((M.etages || [])[0] > 0 ? +M.etages[0] : +M.He || 2.7) * 1000), HO = holesR.concat(appR).map(h => h.poly || [[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]]);
+          if (PAT || PR) faces.forEach(f => { if (f.b.indep) return; const F = pgFin(V, f.b); if (apres && (F === 'ite' || F === 'd3')) return;
             f.it.lines.filter(ln => ln.lay === 'murs' && ln.closed && ln._occl).forEach(ln => { let pl = ln.pts.map(q => q.slice()); if (Hs > 20) pl = pgClipConvex(pl, [[-1e8, Hs], [1e8, Hs], [1e8, 1e8], [-1e8, 1e8]]); if (pl.length < 3) return;
-              f.it.hatches.push({ pts: pl, pat: PAT[0], lay: 'murs', sp: PAT[1], holes0: holesR.concat(appR).map(h => [[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]]) }); }); }); }
+              const up = PR ? pgClipConvex(pl, [[-1e8, zR], [1e8, zR], [1e8, 1e8], [-1e8, 1e8]]) : pl, lo = PR ? pgClipConvex(pl, [[-1e8, -1e8], [1e8, -1e8], [1e8, zR], [-1e8, zR]]) : [];
+              if (PAT && up.length >= 3) f.it.hatches.push({ pts: up, pat: PAT[0], lay: 'murs', sp: PAT[1], holes0: HO });
+              if (PR && lo.length >= 3) { if (PR !== 'enduit') f.it.hatches.push({ pts: lo, pat: PR[0], lay: 'murs', sp: PR[1], holes0: HO });
+                const xs = lo.filter(q => Math.abs(q[1] - zR) < 2).map(q => q[0]); if (xs.length >= 2 && up.length >= 3) f.it.lines.push({ pts: [[Math.min(...xs), zR], [Math.max(...xs), zR]], lay: 'murs', closed: false, color: null }); } }); }); }
         // ÉQUIPEMENTS APRÈS TRAVAUX (pompe à chaleur…) : posés sur la façade, rangée APRÈS seulement ; x depuis le bord gauche de la façade, hauteur depuis le sol
         if (apres) (VO.objs || []).forEach((o, oi) => { if (o.type !== 'pac') return; const w = Math.max(200, (+o.w || 0.9) * 1000), h = Math.max(200, (+o.h || 0.7) * 1000);
           const x0 = (o.x === '' || o.x == null || isNaN(parseFloat(o.x))) ? m0 + W / 2 - w / 2 : parseFloat(o.x) * 1000, y0 = Math.max(0, (+o.all || 0) * 1000), cxF = x0 + h * 0.48, cyF = y0 + h / 2, rF = h * 0.36;
@@ -9294,7 +9347,7 @@
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
-    return { boxes: B, fin, menus: pg3dMenus, objs: pg3dObjs, objets: pgObjAll(M), gout: M.gout !== false, gtMat: M.gtMat || 'zinc', matFac: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const m = ((pgData().vues || {})[v] || {}).mat; if (m && (m.t && m.t !== 'enduit' || m.col)) o[v] = { t: m.t || 'enduit', col: m.col || '' }; }); return o; })(), Hs: pgHs3(M), hsC: pgHsC(M), hsP: (() => { const k = v => Math.round((+v || 0) * 1000), BM = pgBoxes(M, k).filter(b => !b.indep), W = { x: Math.max(...BM.map(b => b.x + b.w)) - Math.min(...BM.map(b => b.x)), y: Math.max(...BM.map(b => b.y + b.d)) - Math.min(...BM.map(b => b.y)) }, o = {};   // profil du terrain le long de chaque façade (pente de a à b)
+    return { boxes: B, fin, menus: pg3dMenus, objs: pg3dObjs, objets: pgObjAll(M), gout: M.gout !== false, gtMat: M.gtMat || 'zinc', matFac: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const m = ((pgData().vues || {})[v] || {}).mat; if (m && (m.t && m.t !== 'enduit' || m.col)) o[v] = { t: m.t || 'enduit', col: m.col || '' }; }); return o; })(), matFacR: (() => { const o = {}, z = pgHs3(M) + Math.round(((M.etages || [])[0] > 0 ? +M.etages[0] : +M.He || 2.7) * 1000); ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const m = ((pgData().vues || {})[v] || {}).matR; if (m && m.t) o[v] = { t: m.t, col: m.col || '', z }; }); return o; })(), Hs: pgHs3(M), hsC: pgHsC(M), hsP: (() => { const k = v => Math.round((+v || 0) * 1000), BM = pgBoxes(M, k).filter(b => !b.indep), W = { x: Math.max(...BM.map(b => b.x + b.w)) - Math.min(...BM.map(b => b.x)), y: Math.max(...BM.map(b => b.y + b.d)) - Math.min(...BM.map(b => b.y)) }, o = {};   // profil du terrain le long de chaque façade (pente de a à b)
       PG_VIEWS.forEach(([vk]) => { const Wf = vk === 'avant' || vk === 'arriere' ? W.x : W.y; o[vk] = { lr: pgHsFace(M, vk), kn: pgHsKnee(M, vk, Wf), W: Wf }; }); return o; })(), D: Math.max(0, k(M.D)), ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: k(M.d3 == null ? 0.01 : M.d3), rail: Math.max(0, k(M.rail)), iteCap: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const c = pgIteTop(M, v, k); if (c != null) o[v] = Math.max(0, Math.max(k(M.He), k(M.Hf)) - c); }); return o; })(),   // pignon : haut de l'ITE = faîtage − cet écart (mm)
       iteBas: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const VO = pgData().vues[v] || {}; o[v] = { b: VO.iteBas === 'sol' ? 'sol' : 'rdc', sb: VO.iteBas !== 'sol' && VO.sbFin === 'd3' ? 'd3' : '' }; }); return o; })(), T: Math.max(0, k(M.T)), teinte: M.teinte || '', teinteNom: M.teinteNom || '', teinteSrc: M.teinteSrc || '', dosTeinte: pgData().dosTeinte || null, toitCol: M.toitCol || '', toitColNom: M.toitColNom || '', toitTpl: M.toitTpl || '', rive: M.toit === '2pans' && M.rive === 'mac' ? 'mac' : '', couv: M.toit === 'plat' ? '' : (M.couv || ''), ...pgMenuCol(M), ss: (() => { const S = pgSS(M); return S ? { z: -S.h, f: S.f, p: S.p } : null; })(), vois: (() => { const o = {}; ['avant', 'arriere', 'pignon-g', 'pignon-d'].forEach(v => { const L = ((pgData().vues[v] || {}).vois || []).filter(x => +x.w > 0 && +x.h > 0).map(x => ({ x: k(x.x), w: k(x.w), h: k(x.h), h2: +x.h2 > 0 ? k(x.h2) : k(x.h), d: +x.d > 0 ? k(x.d) : 3000, nom: x.nom || '' })); if (L.length) o[v] = L; }); return o; })(), geo: pg3dGeo(), parc: pg3dParc(), clot: pgData().maison.clot || null, geoWhy: pg3dGeo() ? '' : !scene.cadastre ? 'cad' : !(pgData().vol && pgData().vol.frame) ? 'pm' : !scene.cadastre.l93 ? 'l93' : 'zone', nom: (typeof clientLabel === 'function' ? clientLabel() : '') || '' };
   }

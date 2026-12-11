@@ -666,6 +666,21 @@
     return out;
   }
 
+  // Motif « meulière » : pierres irrégulières de tailles variées, joints épais (opus incertum) ; mêmes règles que hatchStone
+  function hatchMeuliere(minx, miny, maxx, maxy, sp) {
+    const out = []; let y = miny, row = 0;
+    while (y < maxy + sp) { const rh = sp * (0.55 + _h2(row, 9.1) * 0.5), mg = sp * 0.11; let x = minx - sp + (_h2(row, 4.7) - 0.5) * sp, col = 0;
+      while (x < maxx + sp) { const w = sp * (0.5 + _h2(row, col + 0.3) * 0.85), x0 = x + mg, x1 = x + w - mg, y0 = y + mg, y1 = y + rh - mg;
+        if (x1 > x0 && y1 > y0) { const r = (a, b) => (_h2(row * 29 + a, col * 13 + b) - 0.5), jx = (x1 - x0) * 0.35, jy = (y1 - y0) * 0.35, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+          out.push([{ x: x0 + r(1, 1) * jx, y: y0 + r(1, 2) * jy }, { x: mx + r(1, 3) * jx, y: y0 + r(1, 4) * jy * 0.5 }, { x: x1 + r(1, 5) * jx, y: y0 + r(1, 6) * jy }, { x: x1 + r(1, 7) * jx * 0.5, y: my + r(1, 8) * jy },
+            { x: x1 + r(1, 9) * jx, y: y1 + r(1, 10) * jy }, { x: mx + r(1, 11) * jx, y: y1 + r(1, 12) * jy * 0.5 }, { x: x0 + r(1, 13) * jx, y: y1 + r(1, 14) * jy }, { x: x0 + r(1, 15) * jx * 0.5, y: my + r(1, 16) * jy }]); }
+        x += w; col++; }
+      y += rh; row++; }
+    return out;
+  }
+  // Motif « panneaux » (préfabriqué) : joints verticaux tous les sp, joints horizontaux tous les 2,1 sp
+  function hatchGrille(ctx, minx, miny, maxx, maxy, sp) { ctx.beginPath(); for (let x = minx - (minx % sp); x <= maxx; x += sp) { ctx.moveTo(x, miny); ctx.lineTo(x, maxy); } const h = sp * 2.1; for (let y = miny - (miny % h); y <= maxy; y += h) { ctx.moveTo(minx, y); ctx.lineTo(maxx, y); } ctx.stroke(); }
+
   // Hachure d'une zone fermée (clip au contour puis motif)
   R.drawHatch = function (ctx, view, e, fallback) {
     if (!e.points || e.points.length < 3) return;
@@ -695,6 +710,8 @@
       const p = e.pattern;
       if (p === 'briques' || p === 'tiles') hatchTiles(ctx, minx, miny, maxx, maxy, sp);   // 'tiles' = ancien nom des briques (compat)
       else if (p === 'pierre') { const polys = hatchStone(minx, miny, maxx, maxy, sp); ctx.beginPath(); for (const poly of polys) { poly.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); } ctx.stroke(); }
+      else if (p === 'meuliere') { const polys = hatchMeuliere(minx, miny, maxx, maxy, sp); ctx.beginPath(); for (const poly of polys) { poly.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); } ctx.stroke(); }
+      else if (p === 'grille') hatchGrille(ctx, minx, miny, maxx, maxy, sp);
       else if (p === 'tuiles') hatchRoof(ctx, minx, miny, maxx, maxy, sp);
       else if (p === 'canal') hatchCanal(ctx, minx, miny, maxx, maxy, sp);
       else if (p === 'vert') hatchLines(ctx, minx, miny, maxx, maxy, sp, 90);
@@ -707,5 +724,6 @@
   root.QCAD = root.QCAD || {};
   root.QCAD.render = R;
   root.QCAD.hatchStone = hatchStone;   // partagé avec export PDF + aperçu panneau
+  root.QCAD.hatchMeuliere = hatchMeuliere;
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);

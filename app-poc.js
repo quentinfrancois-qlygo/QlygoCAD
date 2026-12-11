@@ -2063,6 +2063,11 @@
       ['🖼 Encadrements des baies (Façade existante)', '« Encadrements des baies » : un cadre autour de chaque fenêtre et porte de la façade (jambages + linteau) — Pierre (harpée : une pierre longue, une courte, linteau en 3 claveaux), Brique (harpée, linteau en briques debout) ou Enduit lisse (plate-bande). Couronne autour d’un œil-de-bœuf. Dessiné sur le plan AVANT et en 3D, caché après ITE / enduit ; les volets ouverts se posent à côté du cadre.'],
       ['🪟 Volets persiennés (③ Menuiseries)', 'Colonne Volet : « Persienné » = volets battants à lames horizontales (cadre, traverse au milieu, lames tous les 4,5 cm) sur le plan et en 3D. Aussi dans la colonne « volet après travaux ». Les maisons types du Sud, de ville et de maître proposent les persiennes pour les nouvelles fenêtres.'],
       ['⭕ Œil-de-bœuf (③ Menuiseries)', 'Bouton ＋ Œil-de-bœuf (ou Type = Œil-de-bœuf) : baie RONDE, Largeur = diamètre (60 cm par défaut), allège = hauteur de son bas depuis le RDC. Dessin : dormant rond et petits bois en croix ; trou rond dans le mur en 3D. Se glisse sur le plan comme une fenêtre.'],
+      ['🔆 Marquise / ⛺ Auvent (④ Objets › Avancées)', 'Bouton ＋ : posée tout de suite sur la façade affichée, centrée au-dessus de la porte d’entrée (si sa position est tapée), sinon au milieu. Carte : position, largeur, avancée, « Bord avant à » (depuis le sol) ; auvent : un pan (appentis) ou deux pans avec petit pignon bois, pente. Dessinée sur les élévations ET en 3D ; après ITE elle avance avec l’isolant.'],
+      ['🔷 Bow-window (④ Objets › Avancées)', 'Avancée vitrée à pans coupés (ou carrée) : allège maçonnée, vitrages, linteau et petit toit de tuiles en croupe contre le mur. Carte : avancée, bas (0 = au sol ; plus haut = bow-window d’étage avec dessous), hauteur, allège, pente, matériau. Après ITE ses murs passent en enduit.'],
+      ['🧊 Porte-à-faux (④ Objets › Avancées)', 'Encorbellement : l’étage avance au-dessus du rez-de-chaussée sur toute la largeur de la façade (réglable). Sa façade est percée des menuiseries de la façade (elles restent visibles) ; case « corbeaux dessous » = consoles en pierre (en bois si bardage).'],
+      ['🔻 Fenêtre triangulaire / 〽 Lambrequins (④ Objets › Avancées)', 'Fenêtre triangulaire : dans un PIGNON, sa pente suit celle du toit (ou la pente tapée) ; « Base à » depuis le sol. Lambrequins : planche de bois découpée (dents ou festons) sous le bord du toit — sous l’égout au bout du débord, ou sous les rampants sur un pignon ; hauteur et largeur du motif réglables.'],
+      ['↔ Glisser une avancée (plan de façade)', 'Clic sur l’avancée = sélection ; glisser = déplacer (gauche / droite, haut / bas ; les lambrequins restent sous le toit) ; points ORANGE gauche / droit = largeur.'],
       ['🧱 Couverture (② Maison & toiture)', 'Dans Toiture, la liste « Couverture » choisit le matériau du toit : tuiles mécaniques, romanes, canal, plates, ardoise, zinc (joints debout) ou bac acier. Les plans de façade prennent la hachure qui va avec (tuiles, canal, petits rangs, lignes verticales…) et la Vue 3D sa texture et sa couleur (sauf si une couleur de toit est choisie à la main). Chaque maison type pose sa couverture (ardoise pour une longère, canal pour un mas…).'],
       ['🧱 Pignons maçonnés (② Maison & toiture)', 'Toit 2 pans : le bouton « Pignons maçonnés » fait monter les murs pignons AU-DESSUS du toit, avec un chaperon le long des rampants et des « pas de moineau » (épaulements) en bas — comme sur les longères bretonnes. Il met le débord de toit des pignons à 0. Re-cliquer l’enlève.'],
       ['🔥 Souche sur le pignon (④ Objets, cheminée)', 'Dans la carte d’une cheminée : « ⬅ Souche sur le pignon » / « Souche sur le pignon ➡ » la place contre le mur pignon de gauche / de droite, à cheval sur le faîtage (cheminée bretonne).'],
@@ -7108,7 +7113,7 @@
     const G0 = pgData(), OB = G0.objets || []; if (!OB.length || !PUI.objParts) return [];
     const k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M || G0.maison, k).map(b => ({ x: b.x / 1000, y: b.y / 1000, w: b.w / 1000, d: b.d / 1000, main: b.main, indep: b.indep }));
     const out = []; OB.forEach((o, oi) => { let P = []; try { P = PUI.objParts(o, B, OB, M || G0.maison); } catch (e) { P = []; }
-      P.forEach(q => { const r = Object.assign({}, q, { oi, otype: o.type, of: o.face || 'avant', pid: o.pid ? 1 : 0 }); ['x', 'y', 'w', 'd', 'z0', 'z1', 'z', 'gh', 'lep'].forEach(c => { if (q[c] != null) r[c] = k(q[c]); }); if (q.a) { r.a = q.a.map(k); r.b = q.b.map(k); } if (q.mem) r.mem = q.mem.map(m => m.map(k)); if (q.role === 'gt3') { r.hg = 0; out.push(r); return; }   // gouttière d'un objet de toiture : z depuis le niveau 0
+      P.forEach(q => { const r = Object.assign({}, q, { oi, otype: o.type, of: o.face || 'avant', pid: o.pid ? 1 : 0 }); ['x', 'y', 'w', 'd', 'z0', 'z1', 'z', 'gh', 'lep', 'd2'].forEach(c => { if (q[c] != null) r[c] = k(q[c]); }); if (q.a) { r.a = q.a.map(k); r.b = q.b.map(k); } if (q.mem) r.mem = q.mem.map(m => m.map(k)); if (q.role === 'gt3') { r.hg = 0; out.push(r); return; }   // gouttière d'un objet de toiture : z depuis le niveau 0
         if (q.pts) { r.pts = q.pts.map(p => p.map(k)); if (q.fo) { r.fo = q.fo.map(k); r.ua = k(q.ua); r.ub = k(q.ub); } r.hg = 0; out.push(r); return; }   // toiture : z depuis le NIVEAU 0
         const MM = M || G0.maison, f = o.face || 'avant', BM = B.filter(b => !b.indep), Wf = k(f === 'avant' || f === 'arriere' ? Math.max(...BM.map(b => b.x + b.w)) - Math.min(...BM.map(b => b.x)) : Math.max(...BM.map(b => b.y + b.d)) - Math.min(...BM.map(b => b.y)));
         r.hg = o ? pgHsProf(pgHsFace(MM, f), pgHsKnee(MM, f, Wf), k((+o.u || 0) + (o.type === 'escalier' && o.dir && o.dir !== 'mur' ? (+o.run || 0) : o.type === 'descente' ? 0.08 : Math.max(0.3, +o.L || 1)) / 2)) : 0; if (q.zn1 != null) { r.z1 = k(q.zn1) + r.hg; r.deb = k(q.deb); r.drop = k(q.drop); } out.push(r); }); });   // soubassement sous l'objet : profil de SA façade (pente réglable)
@@ -7187,7 +7192,7 @@
     const KNo = pgHsKnee(M, vk, uMax - uMin), gview = (a, b) => (HsV || 0) - pgHsProf(HLR, KNo, (a + b) / 2 - uMin);   // sol de la vue à cet endroit
     // OBJETS DE TOITURE (velux, cheminée, lucarne, pignon en façade) : faces 3D projetées, coupées sous la SILHOUETTE du toit
     //   vue depuis cette façade (ce qui est derrière le faîtage ou sous la pente vue de côté reste caché)
-    const RF = PUI.roofFn ? PUI.roofFn(M) : null, rparts = parts.filter(q => q.role === 'p3');
+    const RF = PUI.roofFn ? PUI.roofFn(M) : null, rparts = parts.filter(q => q.role === 'p3' && !(q.otype === 'trifen' && q.face !== vk));   // fenêtre triangulaire : plaquée sur son pignon, vue seulement de face
     if (RF && rparts.length) {
       const inv = (u, d) => { const w = u + sh; return vk === 'avant' ? [w, Y0 + d] : vk === 'arriere' ? [X1 - w, Y1 - d] : vk === 'pignon-g' ? [X0 + d, Y1 - w] : [X1 - d, w + Y0]; };
       const zr = (x, y) => RF.z(x / 1000, y / 1000) * 1000, H0 = HsV || 0, tol = 4, BIG = 1e7;
@@ -7199,7 +7204,7 @@
         return t1 - t0 > 1e-6 ? [[a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]] : null; };
       const LAY = { tuile: 'toit', verre: 'menu', cadre: 'menu', pv: 'menu' }, PAT = { tuile: pgCouv()[0], brique: 'briques', pierre: 'pierre', bardage: 'vert', ardoise: 'horiz', meuliere: 'meuliere', granit: 'pierre', prefa: 'grille' };
       [...new Set(rparts.map(q => q.oi))].forEach(oi => {
-        const F = rparts.filter(q => q.oi === oi).map(q => ({ q, P: q.pts.map(p => [pu(p[0], p[1]), p[2] + H0]), d: q.pts.reduce((s, p) => s + pd(p[0], p[1]), 0) / q.pts.length, dmin: Math.min(...q.pts.map(p => pd(p[0], p[1]))) }));
+        const F = rparts.filter(q => q.oi === oi).map(q => ({ q, P: q.pts.map(p => [pu(p[0], p[1]), p[2] + H0 + (q.d2 && (q.face === vk || q.face === opp[vk]) ? q.d2 : 0)]), d: q.pts.reduce((s, p) => s + pd(p[0], p[1]), 0) / q.pts.length, dmin: Math.min(...q.pts.map(p => pd(p[0], p[1]))) }));
         const all = F.flatMap(f => f.P), ua = Math.min(...all.map(p => p[0])), ub = Math.max(...all.map(p => p[0])), zlo = Math.min(...all.map(p => p[1])); if (ub - ua < 1) return; const ua0 = ua, ub0 = ub;
         const dF = Math.min(...F.map(f => f.dmin)), N = Math.max(8, Math.min(60, Math.ceil((ub - ua) / 60))), S = [];
         for (let i = 0; i <= N; i++) { const u = ua + (ub - ua) * i / N; let m = -BIG; for (let d = 0; d < dF - 2; d += 40) { const z = zr(...inv(u, d)); if (z > m) m = z; } S.push([u, m > -BIG ? m + H0 : -BIG]); }
@@ -7216,12 +7221,12 @@
         F.sort((a, b) => b.d - a.d).forEach((f, n) => {
           const it = { z: 3 + (1e6 - f.d) / 1e9 + n * 1e-9, polys: [], lines: [], hatches: [], obj: oi, olbl: (PUI.OBJ_K || {})[f.q.otype] || 'Objet' }, mat = f.q.mat || 'enduit', lay = LAY[mat] || 'murs', flat = area(f.P) < 2000;
           const C = cut(f.P), pieces = C.pieces; if (!pieces.length) return;
-          if (!flat && !f.q.bas) pieces.forEach(p => it.polys.push(p));
+          if (!flat && !f.q.bas && !f.q.holes) pieces.forEach(p => it.polys.push(p));   // porte-à-faux (holes) : pas de masque, ses menuiseries restent vues
           const wIns = f.q.wall && insul && f.q.face === vk;   // après travaux, façade isolée / enduite : le pignon est en enduit
-          if (!flat && PAT[mat] && !f.q.win && !wIns) pieces.forEach(p => it.hatches.push({ pts: p.map(q => q.slice()), pat: PAT[mat], lay: mat === 'tuile' ? 'toit' : 'murs', sp: mat === 'tuile' ? pgCouv()[1] : mat === 'brique' ? 75 : 200, holes0: f.q.bas ? (holesR || []).map(h => [[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]]) : null }));
+          if (!flat && PAT[mat] && !f.q.win && !wIns) pieces.forEach(p => it.hatches.push({ pts: p.map(q => q.slice()), pat: PAT[mat], lay: mat === 'tuile' ? 'toit' : 'murs', sp: mat === 'tuile' ? pgCouv()[1] : mat === 'brique' ? 75 : 200, holes0: f.q.bas || f.q.holes ? (holesR || []).map(h => [[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]]) : null }));
           if (f.q.bas && wIns) return;
           if (!flat) C.pen.forEach(pts => it.lines.push({ pts, lay: 'toit', closed: false, color: null }));
-          f.P.forEach((a, i) => { const b = f.P[(i + 1) % f.P.length]; if ((f.q.wall && !f.q.bas && !f.q.win && i === 0) || (f.q.bas && (i === 0 || i === 2))) return;   // pignon en façade : pas de trait en bas (le mur continue) ; partie basse : seulement ses 2 bords verticaux
+          f.P.forEach((a, i) => { const b = f.P[(i + 1) % f.P.length]; if ((f.q.wall && !f.q.bas && !f.q.win && !f.q.av && i === 0) || (f.q.bas && (i === 0 || i === 2))) return;   // pignon en façade : pas de trait en bas (le mur continue) ; partie basse : seulement ses 2 bords verticaux
             const segs = free ? [[a, b]] : strips.map(Q => segIn(a, b, Q)).filter(Boolean), run = [];
             segs.forEach(sg => { const l = run[run.length - 1]; if (l && Math.hypot(l[l.length - 1][0] - sg[0][0], l[l.length - 1][1] - sg[0][1]) < 1) l.push(sg[1]); else run.push([sg[0], sg[1]]); });
             run.forEach(pts => it.lines.push({ pts: pts.length > 2 ? [pts[0], pts[pts.length - 1]] : pts, lay, closed: false, color: null })); });
@@ -8750,6 +8755,8 @@
       else if (o.type === 'pierre' || o.type === 'lib') { const z0 = +o.z0 || 0, h = Math.max(0.1, +o.h || 0.6);
         add('l', u, z0 + h / 2, HC.side, '', 'bord GAUCHE : glisse pour élargir / rétrécir'); add('r', u + L, z0 + h / 2, HC.side, f2(L) + ' m', 'bord DROIT : glisse pour élargir / rétrécir');
         add('h', u + L / 2, z0 + h, HC.top, f2(h) + ' m', 'HAUT : glisse haut / bas = hauteur'); add('b', u + L / 2, z0, HC.bot, f2(z0) + ' m', 'BAS : glisse haut / bas (le haut ne bouge pas)'); }
+      else if (PUI.FAC_O && PUI.FAC_O[o.type]) { const M = pgData().maison, z = o.type === 'lambreq' ? Math.max(0, +M.Hs || 0) + (+M.He || 2.7) - 0.3 : (+o.z0 || 0) + 0.15;   // AVANCÉE : bouts gauche / droit (largeur)
+        add('l', u, z, HC.side, '', 'bord GAUCHE : glisse pour élargir / rétrécir'); add('r', u + L, z, HC.side, f2(L) + ' m', 'bord DROIT : glisse pour élargir / rétrécir'); }
       else if (o.type === 'barriere') { const z0 = +o.z0 || 0, h = Math.max(0.2, +o.h || 1); add('l', u, z0 + h / 2, HC.side, '', 'bout GAUCHE : glisse pour allonger / raccourcir'); add('r', u + L, z0 + h / 2, HC.side, f2(L) + ' m', 'bout DROIT : glisse pour allonger / raccourcir'); add('h', u + L / 2, z0 + h, HC.top, f2(h) + ' m', 'HAUTEUR de la barrière : glisse haut / bas'); }
       else if (PUI.ROOF_O && PUI.ROOF_O[o.type]) {   // TOITURE : bouts (largeur) + point haut (cheminée, lucarne, pignon) — hauteurs depuis le niveau 0
         const M = pgData().maison, R = PUI.roofFn(M), F = PUI.roofFrame(pgRoofB(M), vk), pn = R.pan(vk), og = pgOrigins[tag]; if (!og) return;
@@ -8804,7 +8811,7 @@
       if (o.type === 'escalier') { const E = pgStairEnds(o);
         if (!E) o.z = r2(Math.max(0.1, (+o.z || 0) + dy));
         else { let ut = E.t, ub = E.b, zt = +o.z || 0; if (op.h === 't') { ut += dx; zt += dy; } else ub += dx; const l = stairSet(o, ut, zt, ub); if (op.h === 't') o.land = l ? OB.indexOf(l) : ''; if (l && o.land !== '' && PUI.stairOnto) PUI.stairOnto(o, l); msg = '🪜 Escalier : ' + fmtM(o.z * 1000) + ' m à monter sur ' + fmtM(o.run * 1000) + ' m' + (l ? ' — arrive sur le ' + l.type : ''); } }
-      else if ((o.type === 'balcon' || o.type === 'palier' || o.type === 'pierre' || o.type === 'lib') && (op.h === 'l' || op.h === 'r')) { const u = +o.u || 0, L = Math.max(0.3, +o.L || 1);
+      else if ((o.type === 'balcon' || o.type === 'palier' || o.type === 'pierre' || o.type === 'lib' || (PUI.FAC_O && PUI.FAC_O[o.type])) && (op.h === 'l' || op.h === 'r')) { const u = +o.u || 0, L = Math.max(0.3, +o.L || 1);
         if (op.h === 'l') { const nu = Math.min(u + L - 0.3, r05(u + dx)); o.L = r2(L - (nu - u)); o.u = r2(nu); } else o.L = Math.max(0.3, r05(L + dx));
         msg = (PUI.OBJ_K || {})[o.type] + ' : ' + fmtM(o.L * 1000) + ' m de large'; }
       else if ((o.type === 'balcon' || o.type === 'palier') && op.h === 'g') { o.gch = Math.max(0.3, r05((+o.gch || 1) + dy)); msg = 'Garde-corps : ' + fmtM(o.gch * 1000) + ' m de haut'; }
@@ -8856,14 +8863,14 @@
     const AX = { avant: [1, 0], arriere: [-1, 0], 'pignon-g': [0, -1], 'pignon-d': [0, 1] }, NO = { avant: [0, -1], arriere: [0, 1], 'pignon-g': [-1, 0], 'pignon-d': [1, 0] };
     const f = o.face || 'avant', d = [AX[vk][0] * dx / 1000, AX[vk][1] * dx / 1000], du = d[0] * AX[f][0] + d[1] * AX[f][1], dn = d[0] * NO[f][0] + d[1] * NO[f][1], r2 = v => Math.round(v * 100) / 100;
     pushHistory();
-    if (Math.abs(du) > 1e-4) o.u = r2(o.type === 'barriere' ? (+o.u || 0) + du : Math.max(0, (+o.u || 0) + du));   // une barrière peut sortir de la maison
+    if (Math.abs(du) > 1e-4) o.u = r2(o.type === 'barriere' || o.type === 'lambreq' ? (+o.u || 0) + du : Math.max(0, (+o.u || 0) + du));   // une barrière peut sortir de la maison
     if (Math.abs(dn) > 1e-4 && o.type === 'barriere') o.off = r2(Math.max(0, (+o.off || 0) + dn));
     if (Math.abs(dn) > 1e-4 && o.type === 'escalier') o.off = r2(Math.max(0, (+o.off || 0) + dn));
     const RO = PUI.ROOF_O && PUI.ROOF_O[o.type], pn = RO ? PUI.roofFn(G0.maison).pan(f) : null;
     if (RO && Math.abs(dn) > 1e-4 && o.type !== 'fronton') o.s = r2(Math.max(0, (+o.s || 0) - dn / ((o.type === 'velux' || o.type === 'solaire') && pn ? pn.cos : 1)));   // vu de côté : glisser = avancer / reculer dans la pente
     if (RO && dy && vk === f) { const z = dy / 1000; if (o.type === 'fronton') o.hf2 = r2(Math.max((+G0.maison.He || 0) + 0.3, Math.min(+G0.maison.Hf || 99, (+o.hf2 || 0) + z))); else if (pn) o.s = r2(Math.max(0, (+o.s || 0) + z / pn.tan / (o.type === 'velux' || o.type === 'solaire' ? pn.cos : 1))); else if (o.type === 'cheminee') o.dep = r2(Math.max(0.1, (+o.dep || 0.6) + z)); dy = 0; }
     else if (RO) dy = 0;
-    if (o.type === 'descente') dy = 0;   // du sol à la gouttière : seule la position compte
+    if (o.type === 'descente' || o.type === 'lambreq') dy = 0;   // du sol à la gouttière / sous le bord du toit : seule la position compte
     if (dy) { const z = dy / 1000; if (o.type === 'balcon' || o.type === 'palier' || o.type === 'escalier') o.z = r2(Math.max(0.1, (+o.z || 0) + z)); else o.z0 = r2(Math.max(0, (+o.z0 || 0) + z)); }
     dirtySinceSave = true; await pgGenerate(false);
     const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();

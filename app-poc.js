@@ -2028,6 +2028,7 @@
       ['⌨ Objet sélectionné au clavier (④ Objets)', 'Une fois un objet sélectionné (clic sur le plan ou sur sa carte) : flèches ← → ↑ ↓ = le pousser de 5 cm (Maj + flèche = 50 cm ; un objet relié emmène son bloc) · Suppr (ou ⌫) = le retirer (Ctrl+Z pour le remettre) · Échap = ne plus rien sélectionner.'],
       ['🎨 Code couleur des objets (④ Objets)', 'Chaque sorte d’objet a SA couleur, la même partout : pastille du bouton ＋, bande à gauche de sa carte, cadre sur le plan de façade et croquis vu de dessus. Balcon orange, palier brun, escalier orange foncé, pierre / bandeau sable, barrière / clôture gris, velux bleu ciel, panneaux solaires bleu, cheminée brique, chien assis ocre, pignon en façade saumon, descente EP gris-bleu, objet bibliothèque violet. Les points restent : ROUGE = haut, VERT = bas, ORANGE = côtés.'],
       ['🧩 Parties de la façade (② Maison & toiture)', 'Une barre de couleur = la façade affichée. « ▥ 2 parties » / « ▥ 3 parties égales » la coupe ; ✂ coupe une partie en deux, ✕ la fond avec sa voisine, « ↺ Une seule partie » revient au départ. Clic sur une partie (ou ses boutons 🏠 Façade / 🔺 Pignon) = BLEU façade ↔ ORANGE pignon : le mur de cette partie monte en triangle sous son propre petit toit (même pente que la maison), sur les plans, le plan masse et en 3D. Glisse le trait blanc entre deux parties (au 5 cm) ou tape la largeur ; la dernière partie prend le reste. Matière du pignon (enduit, pierre, brique, bardage…) : si elle diffère de la façade, toute la partie, jusqu’au sol, prend cette matière. Possible seulement sur une façade côté pente. Le pignon créé apparaît en ④ (son point ROUGE règle son sommet) ; ✕ sur sa carte = la partie redevient façade.'],
+      ['🎯 Plan DP4 précis comme la zone de dessin (③ Menuiseries, ④ Objets, ② Façade)', 'Molette = zoom : dès qu’on zoome, la partie visible du plan est REDESSINÉE en vrai, les traits restent fins et nets (plus de flou) ; ⟲ = plan entier. Tous les traits du plan DP4 sont accrochables (F3 : extrémité □, milieu △, intersection ✕, perpendiculaire ⊥, proche ⧗ avec « Proche »). POINT DE BASE : une menuiserie ou un objet se déplace depuis le point de SON dessin qu’on attrape (bout ou milieu d’un de ses traits, coin, milieu d’un bord — carré orange pendant le glisser), et c’est ce point qui vient se poser pile sur le trait visé (ex. coin du palier sur le bas de la porte). Les petits carrés sur l’objet sélectionné = ses points d’accroche. Ce qu’on déplace ne s’accroche jamais sur lui-même. Menuiserie : gauche / droite (Maj = aussi haut / bas). Alt = sans accroche.'],
       ['👻 Spectre (④ Objets)', 'Pendant un glisser sur le plan de façade, un SPECTRE (le dessin de l’objet, en transparence) montre exactement où il atterrira si tu lâches : tout l’objet (et son bloc) quand tu le glisses, le bord tiré quand tu tires un point. Une étiquette donne le déplacement (↔ / ↕ en m) et la cote du point se met à jour en direct.'],
       ['🚧 Barrière (④ Objets)', 'Types : barreaudée, grillage, lames bois, lisses (3 barres), pleine. ＋ Barrière puis, sur le plan de façade, SURVOLE le trait horizontal sur lequel elle se pose (dalle de terrasse, dessus d’un muret, sol…) : il s’allume en BLEU avec sa hauteur et sa longueur — zoome à la molette si les traits sont serrés — et CLIQUE dessus. Trait court (≤ 8 m) = barrière sur tout le trait, sinon 2 m autour du clic. Elle est RELIÉE au palier / balcon dont elle couvre le dessus (carte : « 🔗 Posée sur ») et le suit. Puis étire-la à l’horizontale (bouts ORANGE, même au-delà de la maison ; ils se calent sur le bout d’un trait à la même hauteur), règle sa hauteur (point ROUGE), glisse-la (une fois sélectionnée). Carte : longueur, hauteur, bas à, écart du mur (position sur la vue de dessus et le plan masse). Visible sur les élévations, le plan masse et en 3D.'],
       ['🔗 Escalier « Arrive sur » (④ Objets)', 'Dans la carte de l’escalier, « Arrive sur » choisit EXACTEMENT à quoi son haut (point rouge) s’accroche : un palier / balcon de la liste, « auto » (le plus proche) ou « rien » (seuil, sol). Accroché, il prend sa hauteur, se colle pile sur son bord et le SUIT quand on déplace le palier / balcon ; le limon d’un escalier à marches seules est raccordé à l’épaisseur de la dalle (dessus et dessous alignés).'],
@@ -8222,6 +8223,37 @@
   }
   // IMAGE d'une façade pour la page Création de plans (③ = rangée AVANT travaux, ④ = rangée APRÈS) : papier blanc, traits du
   // plan, + le cadre de chaque menuiserie (en px de l'image) pour la survoler / la glisser depuis la page.
+  // DESSIN d'un plan de façade sur un canevas (fond de la page objet, vraies couleurs des calques, traits d'aide blancs RDC / étage…)
+  //   k = grossissement par rapport à l'aperçu de base (les étiquettes RDC / Étage grossissent avec le plan, les traits restent fins)
+  function pgShotPaint(ents, v, W, H, lx, k) {
+    const th = (sceneOpts().theme || {}), c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.fillStyle = th.bg || '#1b1f28'; cx.fillRect(0, 0, W, H);
+    const lc = id => (layerById(id) || {}).color || '#e8ebf2', lp = id => { const l = layerById(id); return l && l.penMm != null ? l.penMm : 0.25; };
+    ents.forEach(e => { if (e.type === 'hatch') R.drawHatch(cx, v, e, e.color || lc(e.layer)); });
+    ents.forEach(e => { if (e.type === 'hatch' || e.type === 'image') return; const col = e.color || lc(e.layer); if (e.type === 'dim') R.drawDim(cx, v, e, false, col); else if (e.type === 'text') R.drawText(cx, v, e, col); else R.drawEntity(cx, v, e, col, lp(e.layer)); });
+    ents.filter(e => e.pgHm && e.points && e.points[0]).forEach(e => { const p0 = R.worldToScreen(v, Math.max(e.points[0].x, lx), e.points[0].y);
+      cx.save(); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = '700 ' + Math.round(22 * k) + 'px Inter,system-ui,sans-serif'; cx.fillText(e.pgHm === 'sb' ? 'Soubassement' : e.pgHm === 1 ? 'RDC' : 'Étage ' + (e.pgHm - 1), p0.x + 4 * k, p0.y - 6 * k); cx.restore(); });
+    return c;
+  }
+  // ZOOM NET : la partie VISIBLE de l'aperçu (fractions fx0..fx1, fy0..fy1) redessinée en vrai à pw × ph pixels — comme la zone de dessin,
+  //   les traits restent nets et fins quel que soit le zoom
+  function pgViewShotHi(vk, row, fx0, fy0, fx1, fy1, pw, ph) {
+    const sg = pgShotGeo[vk + ':' + row]; if (!sg || !sg.ents || !(fx1 > fx0) || !(fy1 > fy0)) return null;
+    { const k = Math.min(1, 4096 / pw, 4096 / ph); pw = Math.max(16, Math.round(pw * k)); ph = Math.max(16, Math.round(ph * k)); }   // même rapport largeur / hauteur que la zone demandée
+    const w0 = R.screenToWorld(sg.v, fx0 * sg.W, fy0 * sg.H), ppm = pw / ((fx1 - fx0) * sg.W / sg.v.pxPerMm);
+    const v = { pxPerMm: ppm, panXmm: w0.x, panYmm: w0.y - ph / ppm, canvasW: pw, canvasH: ph };
+    const q = R.worldToScreen(v, w0.x, w0.y); v.panYmm += (q.y) / ppm;   // le coin haut-gauche de la tuile = (fx0, fy0)
+    let url = ''; try { url = pgShotPaint(sg.ents, v, pw, ph, sg.lx, ppm / sg.v.pxPerMm).toDataURL('image/png'); } catch (e) { }
+    return url ? { url, fx0, fy0, fx1, fy1 } : null;
+  }
+  // POINTS D'ACCROCHE PROPRES à un objet / une menuiserie (clé : n° de menuiserie, 'o3', 'a1') : bouts et milieux de ses traits
+  //   -> on le déplace depuis le point qu'on attrape (point de base, comme DEPLACER dans la zone de dessin)
+  function pgShotPts(vk, row, key) {
+    const tag = vk + ':' + row, sg = pgShotGeo[tag]; if (!sg) return []; const out = [], seen = new Set(), K = String(key);
+    const add = (x, y, t) => { const q = R.worldToScreen(sg.v, x, y), k = Math.round(q.x * 4) + ',' + Math.round(q.y * 4); if (seen.has(k)) return; seen.add(k); out.push({ fx: q.x / sg.W, fy: q.y / sg.H, t }); };
+    scene.entities.forEach(e => { if (e.pg !== tag || !e.menu || !e.menu.pgm || String(e.menu.pgm.i) !== K || !e.points || e.type === 'hatch' || e.type === 'text' || e.type === 'dim' || e.type === 'image') return;
+      const P = e.closed && e.points.length > 2 ? e.points.concat([e.points[0]]) : e.points; P.forEach(p => add(p.x, p.y, 'end')); for (let i = 1; i < P.length; i++) add((P[i - 1].x + P[i].x) / 2, (P[i - 1].y + P[i].y) / 2, 'mid'); });
+    return out.length > 1500 ? out.filter(p => p.t === 'end').slice(0, 1500) : out;
+  }
   function pgViewShot(vk, row) {
     const tag = vk + ':' + row, vis = e => { const l = layerById(e.layer); return !l || l.visible !== false; };
     const ents = scene.entities.filter(e => e.pg === tag && !e.pgSep && (e.pgHm || (!e.noPrint && (() => { const l = layerById(e.layer); return !l || !l.noPrint; })())) && vis(e));
@@ -8230,14 +8262,8 @@
     y0 -= 1800;   // cote de largeur sous le sol (sa ligne et son texte sont décalés)
     const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0), pad = 900, W = 1400, ppm = W / (bw + 2 * pad), H = Math.round(Math.min(1100, Math.max(300, (bh + 2 * pad) * ppm)));
     const v = { pxPerMm: ppm, panXmm: x0 - pad, panYmm: (y0 + y1) / 2 - H / 2 / ppm, canvasW: W, canvasH: H };
-    // fond de la PAGE OBJET (sombre) et vraies couleurs des calques, avec les traits d'aide blancs (lignes des menuiseries RDC, étage 1…)
-    const th = (sceneOpts().theme || {}), c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.fillStyle = th.bg || '#1b1f28'; cx.fillRect(0, 0, W, H);
-    const lc = id => (layerById(id) || {}).color || '#e8ebf2', lp = id => { const l = layerById(id); return l && l.penMm != null ? l.penMm : 0.25; };
-    ents.forEach(e => { if (e.type === 'hatch') R.drawHatch(cx, v, e, e.color || lc(e.layer)); });
-    ents.forEach(e => { if (e.type === 'hatch' || e.type === 'image') return; const col = e.color || lc(e.layer); if (e.type === 'dim') R.drawDim(cx, v, e, false, col); else if (e.type === 'text') R.drawText(cx, v, e, col); else R.drawEntity(cx, v, e, col, lp(e.layer)); });
-    const hy = [];
-    ents.filter(e => e.pgHm && e.points && e.points[0]).forEach(e => { const p0 = R.worldToScreen(v, Math.max(e.points[0].x, x0 - pad * 0.9), e.points[0].y); hy.push(p0.y / H);
-      cx.save(); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = '700 22px Inter,system-ui,sans-serif'; cx.fillText(e.pgHm === 'sb' ? 'Soubassement' : e.pgHm === 1 ? 'RDC' : 'Étage ' + (e.pgHm - 1), Math.max(6, p0.x + 4), p0.y - 6); cx.restore(); });
+    const c = pgShotPaint(ents, v, W, H, x0 - pad * 0.9, 1), cx = c.getContext('2d'), hy = [];
+    ents.filter(e => e.pgHm && e.points && e.points[0]).forEach(e => { const p0 = R.worldToScreen(v, Math.max(e.points[0].x, x0 - pad * 0.9), e.points[0].y); hy.push(p0.y / H); });
     // axes verticaux de référence : faîtage (point le plus haut du toit — milieu du faîtage s'il est horizontal) + milieu de la façade
     let top = -1e18; const tp = []; body.forEach(e => { if (e.menu || !e.points || e.type === 'text' || e.type === 'dim') return; e.points.forEach(q => { if (q.y > top + 20) { top = q.y; tp.length = 0; } if (Math.abs(q.y - top) <= 20) tp.push(q.x); }); });
     const axes = []; if (tp.length) axes.push(R.worldToScreen(v, (Math.min(...tp) + Math.max(...tp)) / 2, 0).x / W);
@@ -8257,7 +8283,7 @@
       // un trait plus court POSÉ sur un plus long (dessus de palier sur la ligne du soubassement) reste à part ; doublons retirés
       raw.sort((p, q) => p[2] - q[2] || p[0] - q[0]); const mg = []; raw.forEach(q => { if (q[1] - q[0] < 250 || mg.some(m => Math.abs(m[2] - q[2]) < 2 && Math.abs(m[0] - q[0]) < 3 && Math.abs(m[1] - q[1]) < 3)) return; mg.push(q.slice()); });
       mg.forEach(q => { const p0 = R.worldToScreen(v, q[0], q[2]), p1 = R.worldToScreen(v, q[1], q[2]), um = (q[0] + q[1]) / 2 - og0.ox; hz.push({ x0: p0.x / W, x1: p1.x / W, y: p0.y / H, u0: (q[0] - og0.ox) / 1000, u1: (q[1] - og0.ox) / 1000, z: Math.max(0, (q[2] - og0.oy - pgGndAt(og0, um)) / 1000), L: (q[1] - q[0]) / 1000 }); }); }
-    pgShotGeo[tag] = { v, W, H, hz };
+    pgShotGeo[tag] = { v, W, H, hz, ents, lx: x0 - pad * 0.9 };
     const oh = pgObjHandles(vk, tag, v, W, H);   // poignées des objets de CETTE façade (escalier rouge / vert, hauteur, bouts de barrière)
     const kn = og && og.kn ? ['a', 'b'].map(c => { const p0 = R.worldToScreen(v, og.ox + og.kn[c], og.oy + og.kn['y' + c]); return { k: c, x: p0.x / W, y: p0.y / H, m: og.kn[c] / 1000 }; }) : [];   // cassures de pente du terrain
     return { url, W, H, boxes, axes, hy, kn, oh, hz, mmPx: 1 / ppm, row };
@@ -8287,11 +8313,12 @@
   }
   // ACCROCHAGE sur l'aperçu d'une façade (Création de plans) : MÊMES réglages que la zone de dessin (F3 accrochage objet,
   //   « proche » si activé) — extrémité, intersection, milieu, perpendiculaire (depuis fromF), proche. fx, fy : fractions de l'image.
-  function pgShotSnap(vk, row, fx, fy, tolPx, fromF) {
+  function pgShotSnap(vk, row, fx, fy, tolPx, fromF, ex) {
     if (!isOn('osnap')) return null; const tag = vk + ':' + row, sg = pgShotGeo[tag]; if (!sg) return null;
-    if (!sg.segs) { const S = []; scene.entities.forEach(e => { if (e.pg !== tag || e.pgHm || !e.points || e.type === 'hatch' || e.type === 'text' || e.type === 'dim' || e.type === 'image') return; const P = e.points; for (let i = 1; i < P.length; i++) S.push([P[i - 1], P[i]]); if (e.closed && P.length > 2) S.push([P[P.length - 1], P[0]]); }); sg.segs = S; }
+    if (!sg.segs) { const S = []; scene.entities.forEach(e => { if (e.pg !== tag || e.pgHm || !e.points || e.type === 'hatch' || e.type === 'text' || e.type === 'dim' || e.type === 'image') return; const P = e.points, k = e.menu && e.menu.pgm ? String(e.menu.pgm.i) : ''; for (let i = 1; i < P.length; i++) S.push([P[i - 1], P[i], k]); if (e.closed && P.length > 2) S.push([P[P.length - 1], P[0], k]); }); sg.segs = S; }
+    const EX = ex && ex.length ? new Set(ex.map(String)) : null;   // ce qu'on déplace ne s'accroche pas sur lui-même
     const raw = R.screenToWorld(sg.v, fx * sg.W, fy * sg.H), tol = Math.max(1, tolPx) / sg.v.pxPerMm, from = fromF ? R.screenToWorld(sg.v, fromF[0] * sg.W, fromF[1] * sg.H) : null;
-    const segs = sg.segs.filter(([a, b]) => Math.min(a.x, b.x) - tol <= raw.x && Math.max(a.x, b.x) + tol >= raw.x && Math.min(a.y, b.y) - tol <= raw.y && Math.max(a.y, b.y) + tol >= raw.y);   // seuls les traits sous le curseur
+    const segs = sg.segs.filter(([a, b, k]) => !(EX && k && EX.has(k)) && Math.min(a.x, b.x) - tol <= raw.x && Math.max(a.x, b.x) + tol >= raw.x && Math.min(a.y, b.y) - tol <= raw.y && Math.max(a.y, b.y) + tol >= raw.y);   // seuls les traits sous le curseur
     const hit = SN.query({ entities: segs.map(([a, b]) => ({ type: 'polyline', points: [a, b] })) }, raw, tol, { from, grid: false, types: { end: true, mid: true, center: false, quadrant: false, inter: segs.length < 400, perp: !!from, near: isOn('osnapnear'), grid: false } });
     if (!hit) return null; const q = R.worldToScreen(sg.v, hit.x, hit.y); return { fx: q.x / sg.W, fy: q.y / sg.H, type: hit.type, lbl: frType(hit.type) };
   }
@@ -8550,7 +8577,9 @@
     masseFront: (pi, i) => pmFront(pi, i),
     masseCad: () => pmFromCadastre(),
     pmValidate: () => pmValidate(),
-    snap: (vk, row, fx, fy, tolPx, fromF) => pgShotSnap(vk, row, fx, fy, tolPx, fromF),
+    snap: (vk, row, fx, fy, tolPx, fromF, ex) => pgShotSnap(vk, row, fx, fy, tolPx, fromF, ex),
+    shotHi: (vk, row, fx0, fy0, fx1, fy1, pw, ph) => pgViewShotHi(vk, row, fx0, fy0, fx1, fy1, pw, ph),
+    shotPts: (vk, row, key) => pgShotPts(vk, row, key),
     osnapState: () => ({ on: isOn('osnap'), near: isOn('osnapnear') }),
     osnapToggle: id => { if (id === 'osnap' || id === 'osnapnear') toggle(id, false); },
     pmReset: () => pmReset(),
@@ -9356,7 +9385,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { dpGate, openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, pmStart, pmInit, pmValidate, pmCadastrePolys, pmHouse, pgViewShot, pgMenuShift, pgKneeShift, pgObjOp, pgObjShift, pgShotSnap, pgShotPick, pgShotAt, pm2Frames, pm2Place, pmRects, pmBest, pmPick, pmDecomps, pmApply, pg3dScene, pgObjAll, pmCandidates, pmRectify, pgRepMap, get pm() { return pm; }, get pgRowHot() { return pgRowHot; }, get pgOrigins() { return pgOrigins; }, get selected() { return selected; }, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { dpGate, openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, pmStart, pmInit, pmValidate, pmCadastrePolys, pmHouse, pgViewShot, pgMenuShift, pgKneeShift, pgObjOp, pgObjShift, pgShotSnap, pgViewShotHi, pgShotPts, pgShotPick, pgShotAt, pm2Frames, pm2Place, pmRects, pmBest, pmPick, pmDecomps, pmApply, pg3dScene, pgObjAll, pmCandidates, pmRectify, pgRepMap, get pm() { return pm; }, get pgRowHot() { return pgRowHot; }, get pgOrigins() { return pgOrigins; }, get selected() { return selected; }, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

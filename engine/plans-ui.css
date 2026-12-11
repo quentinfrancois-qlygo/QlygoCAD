@@ -461,3 +461,11 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-pbtns .pg-add{width:auto;flex:none}
 .pg-addc{position:relative;padding-left:20px !important}
 .pg-addc::before{position:absolute;left:8px;top:50%;margin:-4.5px 0 0 0}
+/* plan DP4 précis (v1.1.177) : tuile nette au zoom, points d'accroche de l'objet, point de base pendant le déplacement */
+.pg-hi{position:absolute;pointer-events:none;z-index:0;image-rendering:auto}
+.pg-shw>img:first-child{position:relative;z-index:0}
+.pg-opt{position:absolute;width:0;height:0;pointer-events:none;z-index:4}
+.pg-opt::before{content:'';position:absolute;left:-3px;top:-3px;width:6px;height:6px;border:1px solid #fff;background:rgba(237,160,32,.55);box-sizing:border-box;scale:var(--iz,1)}
+.pg-basept{position:absolute;width:0;height:0;pointer-events:none;z-index:6}
+.pg-basept::before{content:'';position:absolute;left:-6px;top:-6px;width:12px;height:12px;border:2px solid #EDA020;background:rgba(237,160,32,.35);box-sizing:border-box;scale:var(--iz,1)}
+.pg-bdrag .pg-opt{display:none}

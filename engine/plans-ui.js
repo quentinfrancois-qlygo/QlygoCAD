@@ -831,6 +831,7 @@
       objPP.map((q, k) => '<div class="pg-ohd pg-opp" style="left:' + (q[0] * 100).toFixed(3) + '%;top:' + (q[1] * 100).toFixed(3) + '%;--c:' + (objMode === 'escalier' ? (k ? '#3ecf8e' : '#ff5a5a') : '#4aa3ff') + '"><i></i></div>').join('') + (objMode === 'barriere' ? '<div class="pg-hzl" style="display:none"><span></span></div>' : '') + '</div>' +
       '<button class="pg-zbt" style="display:none" title="Revenir au plan entier">⟲</button>' + selHint;
     const wrap = el.firstChild, row = i => host.querySelector('.pg-mc[data-i="' + i + '"]');
+    if (selOi >= 0 && bridge.shotPts) { const P = bridge.shotPts(vk, +(el.dataset.shot.split('|')[1] || 0), 'o' + selOi); if (Array.isArray(P)) P.filter(q => q.t === 'end').slice(0, 160).forEach(q => { const d = el.ownerDocument.createElement('div'); d.className = 'pg-opt'; d.style.left = (q.fx * 100).toFixed(3) + '%'; d.style.top = (q.fy * 100).toFixed(3) + '%'; wrap.appendChild(d); }); }   // ses points d'accroche (où l'attraper)
     el.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); bridge.osnapToggle && bridge.osnapToggle(b.dataset.os); paintShot(host, bridge, el, r); }));
     const selObj = n => { pgSel = n < 0 ? null : { k: 'obj', i: n }; host.querySelectorAll('.pg-sel').forEach(e => e.classList.remove('pg-sel'));
       const c = n < 0 ? null : host.querySelector('.pg-ocard[data-oi="' + n + '"]'); if (c) { c.classList.add('pg-sel'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } paintShot(host, bridge, el, r); };
@@ -840,7 +841,7 @@
     const ghostBg = (d, b) => { d.style.backgroundImage = 'url("' + r.url + '")'; d.style.backgroundSize = (100 / b.w).toFixed(4) + '% ' + (100 / b.h).toFixed(4) + '%';
       d.style.backgroundPosition = (b.w < 0.9999 ? b.x / (1 - b.w) * 100 : 0).toFixed(4) + '% ' + (b.h < 0.9999 ? b.y / (1 - b.h) * 100 : 0).toFixed(4) + '%'; d.style.backgroundRepeat = 'no-repeat'; };
     // ACCROCHES PRÉCISES (mêmes que la zone de dessin : F3, « proche ») : résultat immédiat seulement (fenêtre détachée : pas d'accroche fine)
-    const osq = (fx, fy, from) => { if (!bridge.snap) return null; const tol = 10 * r.W / wrap.getBoundingClientRect().width, q = bridge.snap(vk, row0, fx, fy, tol, from || null); return q && typeof q.then !== 'function' && isFinite(q.fx) ? q : null; };
+    const osq = (fx, fy, from, ex) => { if (!bridge.snap) return null; const tol = 10 * r.W / wrap.getBoundingClientRect().width, q = bridge.snap(vk, row0, fx, fy, tol, from || null, ex || null); return q && typeof q.then !== 'function' && isFinite(q.fx) ? q : null; };
     const OSG = { end: '□', mid: '△', inter: '✕', perp: '⊥', near: '⧗', center: '○', quadrant: '◇', grid: '＋' };
     let osm = null; const osShow = q => { if (!q) { if (osm) { osm.remove(); osm = null; } return; } if (!osm) { osm = el.ownerDocument.createElement('div'); osm.className = 'pg-osm'; wrap.appendChild(osm); }
       osm.style.left = (q.fx * 100).toFixed(3) + '%'; osm.style.top = (q.fy * 100).toFixed(3) + '%'; osm.innerHTML = '<i>' + (OSG[q.type] || '＋') + '</i><span>' + esc(q.lbl || q.type) + '</span>'; };
@@ -849,7 +850,15 @@
     const Z = shotZ[el.dataset.shot] || (shotZ[el.dataset.shot] = { z: 1, tx: 0, ty: 0 }), zbt = el.querySelector('.pg-zbt');
     const zf = () => { const w = wrap.offsetWidth; return w ? wrap.getBoundingClientRect().width / w : 1; };
     const zClamp = () => { const W0 = wrap.offsetWidth, H0 = wrap.offsetHeight; if (Z.z <= 1.001) { Z.z = 1; Z.tx = Z.ty = 0; return; } Z.tx = Math.min(0, Math.max(W0 - W0 * Z.z, Z.tx)); Z.ty = Math.min(0, Math.max(H0 - H0 * Z.z, Z.ty)); };
-    const zApply = () => { zClamp(); wrap.style.transformOrigin = '0 0'; wrap.style.transform = Z.z > 1.001 ? 'translate(' + Z.tx + 'px,' + Z.ty + 'px) scale(' + Z.z + ')' : ''; wrap.style.setProperty('--iz', (1 / Z.z).toFixed(4));
+    // ZOOM NET : dès qu'on zoome, la partie visible est redessinée en vrai (traits fins et nets, comme dans la zone de dessin)
+    let hiT = 0; const hiTile = () => { clearTimeout(hiT); if (Z.z <= 1.05 || !bridge.shotHi) { const o = wrap.querySelector('.pg-hi'); if (o) o.remove(); return; }
+      hiT = setTimeout(() => { if (!wrap.isConnected) return; const er = el.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), row = +(el.dataset.shot.split('|')[1] || 0);
+        const fx0 = Math.max(0, (er.left - wr.left) / wr.width), fy0 = Math.max(0, (er.top - wr.top) / wr.height), fx1 = Math.min(1, (er.right - wr.left) / wr.width), fy1 = Math.min(1, (er.bottom - wr.top) / wr.height); if (fx1 <= fx0 || fy1 <= fy0) return;
+        const dpr = (el.ownerDocument.defaultView || window).devicePixelRatio || 1, tok = Z.hiTok = (Z.hiTok || 0) + 1, url0 = r.url;
+        Promise.resolve(bridge.shotHi(vk, row, fx0, fy0, fx1, fy1, (fx1 - fx0) * wr.width * dpr, (fy1 - fy0) * wr.height * dpr)).then(t => { if (tok !== Z.hiTok || !t || !t.url || !wrap.isConnected) return; Z.hi = Object.assign({ url0 }, t); hiPut(); }); }, 140); };
+    const hiPut = () => { const t = Z.hi; if (!t || t.url0 !== r.url || Z.z <= 1.05) return; let im = wrap.querySelector('.pg-hi'); if (!im) { im = el.ownerDocument.createElement('img'); im.className = 'pg-hi'; im.alt = ''; im.draggable = false; wrap.insertBefore(im, wrap.firstChild.nextSibling); }
+      im.src = t.url; im.style.left = (t.fx0 * 100).toFixed(4) + '%'; im.style.top = (t.fy0 * 100).toFixed(4) + '%'; im.style.width = ((t.fx1 - t.fx0) * 100).toFixed(4) + '%'; im.style.height = ((t.fy1 - t.fy0) * 100).toFixed(4) + '%'; };
+    const zApply = () => { zClamp(); hiTile(); wrap.style.transformOrigin = '0 0'; wrap.style.transform = Z.z > 1.001 ? 'translate(' + Z.tx + 'px,' + Z.ty + 'px) scale(' + Z.z + ')' : ''; wrap.style.setProperty('--iz', (1 / Z.z).toFixed(4));
       if (zbt) { zbt.style.display = Z.z > 1.001 ? '' : 'none'; zbt.textContent = '🔍 ×' + Z.z.toFixed(1).replace('.', ',') + ' · ⟲'; } };
     el.onwheel = ev => { ev.preventDefault(); const wr = wrap.getBoundingClientRect(), mx = ev.clientX - (wr.left - Z.tx), my = ev.clientY - (wr.top - Z.ty), z0 = Z.z, z1 = Math.max(1, Math.min(12, z0 * (ev.deltaY < 0 ? 1.25 : 0.8)));
       Z.tx = mx - (mx - Z.tx) / z0 * z1; Z.ty = my - (my - Z.ty) / z0 * z1; Z.z = z1; zApply(); };
@@ -858,7 +867,7 @@
       const mv = e2 => { Z.tx = e2.clientX - sx; Z.ty = e2.clientY - sy; zApply(); }, up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); };
       doc.addEventListener('mousemove', mv); doc.addEventListener('mouseup', up); };
     if (zbt) zbt.onclick = ev => { ev.stopPropagation(); Z.z = 1; zApply(); };
-    zApply();
+    hiPut(); zApply();
     // GUIDES D'ALIGNEMENT (façon Canva) pendant le glisser : bords / milieu des autres menuiseries, axe du faîtage, milieu de la façade,
     // lignes des menuiseries (Maj = haut / bas). À moins de 7 px, la menuiserie se cale et un trait orange s'allume ; Alt = pas de calage.
     const guide = (cls, pos) => { const g = el.ownerDocument.createElement('div'); g.className = 'pg-guide ' + cls; g.style[cls === 'v' ? 'left' : 'top'] = (pos * 100).toFixed(3) + '%'; wrap.appendChild(g); };
@@ -910,7 +919,7 @@
       const mv = e2 => { dx = hx ? e2.clientX - sx : 0; dy = hy ? e2.clientY - sy : 0; wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); let O = null;
         const wr = wrap.getBoundingClientRect(), W = wr.width, H = wr.height;
         if (!e2.altKey) { const fx = fx0 + dx / W, fy = fy0 + dy / H; let bx = null, by = null;
-          O = osq(hx ? fx : fx0, hy ? fy : fy0, [fx0, fy0]); if (O) { if (hx) dx = (O.fx - fx0) * W; if (hy) dy = (O.fy - fy0) * H; }
+          O = osq(hx ? fx : fx0, hy ? fy : fy0, [fx0, fy0], ['o' + oi]); if (O) { if (hx) dx = (O.fx - fx0) * W; if (hy) dy = (O.fy - fy0) * H; }
           else {
             if (hx && hy) { let bd = 11; PT.forEach(p => { const d = Math.hypot((p[0] - fx) * W, (p[1] - fy) * H); if (d < bd) { bd = d; bx = p[0]; by = p[1]; } }); }   // coin d'une dalle : les deux d'un coup
             if (hx && bx == null) { let bd = 8; XS.forEach(x => { const d = Math.abs((x - fx) * W); if (d < bd) { bd = d; bx = x; } }); }
@@ -940,7 +949,13 @@
         const sx = ev.clientX, sy = ev.clientY, k = r.W / wrap.getBoundingClientRect().width, doc = el.ownerDocument; let dx = 0, dy = 0, fx = null, fy = null;
         const isObj = n >= 0, MB = isObj ? BLK.filter(q => q !== n).map(q => [el.querySelector('.pg-shb[data-mi="o' + q + '"]'), r.boxes.find(b => b.i === 'o' + q)]).filter(q => q[0] && q[1]) : [];   // autres objets du BLOC : bougent avec
         const wr0 = wrap.getBoundingClientRect(), gfx = (sx - wr0.left) / wr0.width, gfy = (sy - wr0.top) / wr0.height;
-        const ref = !me ? null : [[me.x, me.y], [me.x + me.w, me.y], [me.x, me.y + me.h], [me.x + me.w, me.y + me.h], [me.x + me.w / 2, me.y + me.h]].sort((p, q) => Math.hypot(p[0] - gfx, p[1] - gfy) - Math.hypot(q[0] - gfx, q[1] - gfy))[0];   // coin de l'objet le plus près de la souris : c'est lui qui s'accroche
+        // POINT DE BASE (comme DEPLACER dans la zone de dessin) : le point de SON dessin le plus proche de là où on l'attrape (bout ou milieu d'un trait,
+        //   coin, milieu d'un bord) — c'est lui qui vient s'accrocher sur les traits du plan
+        const own = bridge.shotPts ? bridge.shotPts(vk, row0, i) : null, OWN = Array.isArray(own) ? own.map(q => [q.fx, q.fy]) : [];
+        const ref = !me ? null : OWN.concat([[me.x, me.y], [me.x + me.w / 2, me.y], [me.x + me.w, me.y], [me.x, me.y + me.h / 2], [me.x + me.w, me.y + me.h / 2], [me.x, me.y + me.h], [me.x + me.w / 2, me.y + me.h], [me.x + me.w, me.y + me.h]])
+          .sort((p, q) => Math.hypot((p[0] - gfx) * wr0.width, (p[1] - gfy) * wr0.height) - Math.hypot((q[0] - gfx) * wr0.width, (q[1] - gfy) * wr0.height))[0];
+        const EXK = isObj ? BLK.map(q => 'o' + q) : [i];   // ce qu'on déplace (et son bloc) ne s'accroche pas sur lui-même
+        let bpt = null; const bShow = (x, y) => { if (!bpt) { bpt = doc.createElement('div'); bpt.className = 'pg-basept'; wrap.appendChild(bpt); } bpt.style.left = (x * 100).toFixed(3) + '%'; bpt.style.top = (y * 100).toFixed(3) + '%'; };
         const sp = bx.querySelector('span'), lbl0 = sp ? sp.textContent : '', mPx = r.W * r.mmPx / 1000, f2 = v => (v >= 0 ? '+' : '−') + (Math.round(Math.abs(v) * 100) / 100).toFixed(2).replace('.', ',');
         const others = r.boxes.filter(b => b.i !== i && !(isObj && BLK.includes(oN(b.i)))), GX = others.reduce((a, b) => a.concat([b.x, b.x + b.w / 2, b.x + b.w]), []).concat(r.axes || []), GY = others.reduce((a, b) => a.concat([b.y, b.y + b.h]), []).concat(r.hy || []);
         const snap = (d, mine, G, size) => { let best = null; mine.forEach(m0 => G.forEach(g => { const dd = (g - m0) * size - d; if (Math.abs(dd) < 7 && (!best || Math.abs(dd) < Math.abs(best.dd))) best = { dd, g }; })); return best; };
@@ -953,18 +968,19 @@
         const gapBar = (x0, g, y) => { const d = el.ownerDocument.createElement('div'); d.className = 'pg-guide pg-gap'; d.style.left = (x0 * 100).toFixed(3) + '%'; d.style.width = (g * 100).toFixed(3) + '%'; d.style.top = (y * 100).toFixed(3) + '%';
           d.innerHTML = '<span>= ' + (Math.round(g * r.W * r.mmPx / 10) / 100).toFixed(2).replace('.', ',') + ' m</span>'; wrap.appendChild(d); };
         const mv = e2 => { const vfree = isObj || e2.shiftKey; dx = e2.clientX - sx; dy = vfree ? e2.clientY - sy : 0; fx = fy = null; wrap.querySelectorAll('.pg-guide').forEach(g => g.remove());
-          const O = isObj && ref && !e2.altKey ? osq(ref[0] + dx / wrap.getBoundingClientRect().width, ref[1] + dy / wrap.getBoundingClientRect().height, ref) : null; osShow(O);
-          if (O) { dx = (O.fx - ref[0]) * wrap.getBoundingClientRect().width; dy = (O.fy - ref[1]) * wrap.getBoundingClientRect().height; }
+          const O = ref && !e2.altKey ? osq(ref[0] + dx / wrap.getBoundingClientRect().width, ref[1] + dy / wrap.getBoundingClientRect().height, ref, EXK) : null; osShow(O);
+          if (O) { dx = (O.fx - ref[0]) * wrap.getBoundingClientRect().width; if (vfree) dy = (O.fy - ref[1]) * wrap.getBoundingClientRect().height; }
           else if (me && !e2.altKey) { const Wp = wrap.getBoundingClientRect().width, Hp = wrap.getBoundingClientRect().height;
             const bxs = snap(dx, [me.x, me.x + me.w / 2, me.x + me.w], GX, Wp), eqs = eqSnap(dx, Wp);
             if (eqs && (!bxs || Math.abs(eqs.dd) <= Math.abs(bxs.dd) + 2)) { dx += eqs.dd; const yb = me.y + me.h + 0.025; gapBar(eqs.G.x0, eqs.G.g, yb); gapBar(eqs.x0, eqs.G.g, yb); }
             else if (bxs) { dx += bxs.dd; fx = bxs.g; guide('v', bxs.g); }
             if (vfree) { const bys = snap(dy, [me.y, me.y + me.h], GY, Hp); if (bys) { dy += bys.dd; fy = bys.g; guide('h', bys.g); } } }
           const tf = 'translate(' + dx / zf() + 'px,' + dy / zf() + 'px)'; bx.style.transform = tf; bx.classList.add('drag');
+          if (ref) { const wr = wrap.getBoundingClientRect(); bShow(ref[0] + dx / wr.width, ref[1] + dy / wr.height); }
           if (isObj) { if (!bx.classList.contains('pg-ghb')) { bx.classList.add('pg-ghb'); wrap.classList.add('pg-bdrag'); if (me) ghostBg(bx, me); MB.forEach(([e3, b3]) => { e3.classList.add('pg-ghb'); ghostBg(e3, b3); }); }   // SPECTRE : l'objet (et son bloc) là où il atterrira
             MB.forEach(([e3]) => { e3.style.transform = tf; }); const W = wrap.getBoundingClientRect().width, H = wrap.getBoundingClientRect().height, dmx = dx / W * mPx, dmy = -dy / H * r.H * r.mmPx / 1000;
             if (sp) sp.textContent = lbl0 + (MB.length ? ' + bloc' : '') + ' · ↔ ' + f2(dmx) + ' m' + (Math.abs(dmy) > 0.004 ? ' · ↕ ' + f2(dmy) + ' m' : ''); } };
-        const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); bx.classList.remove('drag'); wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); osShow(null);
+        const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); bx.classList.remove('drag'); wrap.querySelectorAll('.pg-guide').forEach(g => g.remove()); osShow(null); if (bpt) bpt.remove();
           if (Math.abs(dx) < 3 && Math.abs(dy) < 3) { bx.style.transform = ''; wrap.classList.remove('pg-bdrag'); [bx].concat(MB.map(q => q[0])).forEach(e3 => { e3.classList.remove('pg-ghb'); e3.style.transform = ''; e3.style.backgroundImage = ''; }); if (sp) sp.textContent = lbl0; const r2 = row(i); if (r2) { r2.classList.add('pg-hot'); r2.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = r2.querySelector('[data-m="w"]'); if (inp) inp.focus(); } return; }
           const mm = v => Math.round(v * k * r.mmPx / 10) * 10; bridge.moveMenu && bridge.moveMenu(vk, i, mm(dx), -mm(dy)); };
         doc.addEventListener('mousemove', mv); doc.addEventListener('mouseup', up); }); });

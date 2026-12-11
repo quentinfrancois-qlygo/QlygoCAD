@@ -226,9 +226,24 @@ function sideMatrix(sd, off) {
   const ex = new THREE.Vector3(sd.e[0], 0, -sd.e[1]), ey = new THREE.Vector3(0, 1, 0), ez = new THREE.Vector3(sd.n[0], 0, -sd.n[1]);
   const m = new THREE.Matrix4().makeBasis(ex, ey, ez); const o = P3(sd.O[0] + sd.n[0] * off, sd.O[1] + sd.n[1] * off, 0); m.setPosition(o); return m;
 }
+// FORMES DE TOIT « PAR PROFIL » (même calcul que plans-ui.js roofProf) : coupe en travers des gouttières, c = 0 côté avant
+// (ou côté pignon gauche si le faîtage va vers l'arrière) -> [[c, z]…] ; b.ro = { fx, mh, mr, dc } (mm), du corps principal
+function roofProf(t, C, he, hf, o) { o = o || {}; const H = hf - he, fx = o.fx > 0 ? Math.max(0.15, Math.min(0.85, o.fx)) : 0.5;
+  if (t === '2pans' || t === 'demicroupe') return [[0, he], [(t === 'demicroupe' ? 0.5 : fx) * C, hf], [C, he]];
+  if (t === 'papillon') return [[0, hf], [fx * C, he], [C, hf]];
+  if (t === 'mansarde') { const hb = he + (o.mh > 0 ? Math.min(o.mh, 0.95 * H) : 0.6 * H), r = o.mr > 0 ? Math.min(o.mr, 0.45 * C) : 0.12 * C; return [[0, he], [r, hb], [C / 2, hf], [C - r, hb], [C, he]]; }
+  return null; }
+const roofCut = (he, hf, o) => { const H = hf - he; return hf - (o && o.dc > 0 ? Math.max(0.1 * H, Math.min(0.9 * H, o.dc)) : H / 3); };
+const asym = b => b.toit === '2pans' && b.ro && b.ro.fx > 0 && b.ro.fx !== 0.5;
+const profT = b => (b.toit === 'mansarde' || b.toit === 'papillon' || b.toit === 'demicroupe' || asym(b)) && b.hf > b.he + 1;
 // profil du haut d'un mur (u en mm le long du côté -> hauteur du haut du mur, mm depuis le sol)
 function wallTop(b, s, Hs) {
   const sd = sideOf(b, s), L = sd.L, he = Hs + b.he, hf = Hs + b.hf, pign = s.indexOf('pignon') === 0, rx = b.ridge !== 'y';
+  if (profT(b)) {   // pignon = coupe du toit (écrêtée pour la demi-croupe) ; côté gouttière : à l'égout (en haut pour le papillon)
+    if (rx ? !pign : pign) return b.toit === 'papillon' ? [[0, hf], [L, hf]] : [[0, he], [L, he]];
+    const fw = s === 'pignon-d' || s === 'avant', pr = roofProf(b.toit, L, he, hf, b.ro).map(([c, z]) => [fw ? c : L - c, z]).sort((a, q) => a[0] - q[0]);
+    return b.toit === 'demicroupe' ? clipProf(pr, roofCut(he, hf, b.ro)) : pr;
+  }
   if (b.toit === '2pans' && (rx ? pign : !pign) && hf > he + 1) return [[0, he], [L / 2, hf], [L, he]];
   if (b.toit === '1pan' && hf > he + 1) {   // monopente : bas du côté ls (appentis collé : côté opposé à la maison)
     const ls = lowSide(b); if (s === ls) return [[0, he], [L, he]]; if (s === OPP[ls]) return [[0, hf], [L, hf]];
@@ -284,7 +299,7 @@ function roofSlab(poly, mat, ep, eave) {   // poly = [[x,y,z]...] (mm), sens que
 }
 // DÉCROCHÉ de la maison (toit « maison ») : collé côté gouttière d'une maison à 2 / 4 pans -> côté, sinon null
 function stepSide(mb, b) {
-  if (!mb || (mb.toit !== '2pans' && mb.toit !== '4pans')) return null; const t = 30, inY = b.y >= mb.y - t && b.y + b.d <= mb.y + mb.d + t, inX = b.x >= mb.x - t && b.x + b.w <= mb.x + mb.w + t;
+  if (!mb || (mb.toit !== '2pans' && mb.toit !== '4pans') || asym(mb)) return null; const t = 30, inY = b.y >= mb.y - t && b.y + b.d <= mb.y + mb.d + t, inX = b.x >= mb.x - t && b.x + b.w <= mb.x + mb.w + t;
   const sd = Math.abs(b.x + b.w - mb.x) < t && inY ? 'pignon-g' : Math.abs(b.x - mb.x - mb.w) < t && inY ? 'pignon-d' : Math.abs(b.y + b.d - mb.y) < t && inX ? 'avant' : Math.abs(b.y - mb.y - mb.d) < t && inX ? 'arriere' : null;
   if (!sd) return null; return (mb.ridge === 'y') === (sd.indexOf('pignon') === 0) ? sd : null;
 }
@@ -331,6 +346,28 @@ function roofOf(b, Hs, D, B) {
     g.add(roofSlab([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, z(x, y)]), MAT.toit, ep, alongY ? [1, 0] : [0, 1]));
     return g;
   }
+  if (profT(b)) {   // 2 pans dissymétrique, mansarde, papillon, demi-croupe : une dalle par segment du profil, prolongée par les débords
+    const C = rx ? b.d : b.w, A = rx ? b.w : b.d, cS = rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d'], aS = rx ? ['pignon-g', 'pignon-d'] : ['avant', 'arriere'];
+    const X = (a, c, z) => rx ? [b.x + a, b.y + c, z] : [b.x + c, b.y + a, z], ev = rx ? [1, 0] : [0, 1], en = rx ? [0, 1] : [1, 0];
+    const c0 = -Dz[cS[0]], c1 = C + Dz[cS[1]], a0 = -Dz[aS[0]], a1 = A + Dz[aS[1]];
+    if (b.toit === 'demicroupe') {   // 2 pans dont le haut des pignons est remplacé par une petite croupe (même pente que les pans)
+      const s2 = (hf - he) / (C / 2), hc = roofCut(he, hf, b.ro), cc = (hc - he) / s2, ins = Math.min(A / 2, (hf - hc) / s2), g0 = Dz[aS[0]], g1 = Dz[aS[1]], zl = he + s2 * c0, zr = he - s2 * Dz[cS[1]];
+      g.add(roofSlab([X(a0, c0, zl), X(a1, c0, zl), X(a1, cc - g1, hc - s2 * g1), X(A - ins, C / 2, hf), X(ins, C / 2, hf), X(a0, cc - g0, hc - s2 * g0)], MAT.toit, ep, ev));
+      g.add(roofSlab([X(a1, c1, zr), X(a0, c1, zr), X(a0, C - cc + g0, hc - s2 * g0), X(ins, C / 2, hf), X(A - ins, C / 2, hf), X(a1, C - cc + g1, hc - s2 * g1)], MAT.toit, ep, ev));
+      g.add(roofSlab([X(a0, cc - g0, hc - s2 * g0), X(a0, C - cc + g0, hc - s2 * g0), X(ins, C / 2, hf)], MAT.toit, ep, en));
+      g.add(roofSlab([X(a1, C - cc + g1, hc - s2 * g1), X(a1, cc - g1, hc - s2 * g1), X(A - ins, C / 2, hf)], MAT.toit, ep, en));
+      if (A - 2 * ins > 1) { const p = X(A / 2, C / 2, hf); g.add(boxM(rx ? (A - 2 * ins) / 1000 : 0.22, 0.08, rx ? 0.22 : (A - 2 * ins) / 1000, MAT.toit, (rx ? b.x + A / 2 : p[0]) / 1000, (hf + 60) / 1000, -(rx ? p[1] : b.y + A / 2) / 1000)); }
+      return g;
+    }
+    const pr = roofProf(b.toit, C, he, hf, b.ro), n = pr.length, sl = (p, q) => (q[1] - p[1]) / (q[0] - p[0]), ex = pr.map(q => q.slice());
+    ex[0] = [c0, pr[0][1] + sl(pr[0], pr[1]) * (c0 - pr[0][0])]; ex[n - 1] = [c1, pr[n - 1][1] + sl(pr[n - 2], pr[n - 1]) * (c1 - pr[n - 1][0])];
+    if (b.toit === 'mansarde') { ex[0] = pr[0].slice(); ex[n - 1] = pr[n - 1].slice(); if (c0 < -1) ex.unshift([c0, he - Math.min(1, sl(pr[0], pr[1])) * -c0]); if (c1 > C + 1) ex.push([c1, he - Math.min(1, -sl(pr[n - 2], pr[n - 1])) * (c1 - C)]); }   // brisis très raide : débord en COYAU (45° max) pour ne pas descendre devant les fenêtres
+    const m = ex.length;
+    for (let i = 0; i + 1 < m; i++) g.add(roofSlab([X(a0, ex[i][0], ex[i][1]), X(a1, ex[i][0], ex[i][1]), X(a1, ex[i + 1][0], ex[i + 1][1]), X(a0, ex[i + 1][0], ex[i + 1][1])], MAT.toit, ep, ev));
+    if (b.toit !== 'papillon') { const cr = pr.reduce((m, q) => q[1] > m[1] ? q : m, pr[0])[0], p = X(0, cr, hf);   // faîtière
+      g.add(boxM(rx ? (a1 - a0) / 1000 : 0.22, 0.08, rx ? 0.22 : (a1 - a0) / 1000, MAT.toit, (rx ? b.x + (a0 + a1) / 2 : p[0]) / 1000, (hf + 60) / 1000, -(rx ? p[1] : b.y + (a0 + a1) / 2) / 1000)); }
+    return g;
+  }
   const half = (rx ? b.d : b.w) / 2, s = (hf - he) / half, ze = he - s * D;
   const steps = b.main && B ? B.filter(o => o !== b && o.toit === 'maison').map(o => [o, stepSide(b, o)]).filter(q => q[1]) : [];
   if (steps.length) { const four = b.toit === '4pans', ra0 = rx ? Math.min(b.x + b.w / 2, b.x + half) : Math.min(b.y + b.d / 2, b.y + half), rb0 = rx ? Math.max(b.x + b.w / 2, b.x + b.w - half) : Math.max(b.y + b.d / 2, b.y + b.d - half);
@@ -365,11 +402,15 @@ function gutterOf(b, Hs, D, B) {
   const flat = b.toit === 'plat' || b.hf <= b.he + 1; if (flat) return g;
   if (b.toit === 'maison' && B && stepSide(B.find(o => o.main) || B[0], b)) return g;
   const Dz = dSide(b, D), ep = 160, x0 = b.x - Dz['pignon-g'], x1 = b.x + b.w + Dz['pignon-d'], y0 = b.y - Dz.avant, y1 = b.y + b.d + Dz.arriere, he = Hs + b.he + ep, hf = Hs + b.hf + ep, rx = b.ridge !== 'y', r = 60, off = 50;
-  let sl, sides;
+  let sl, sides, slS = {};
+  if (b.toit === 'papillon') return g;   // papillon : les bords sont les points HAUTS (l'eau descend vers la noue)
+  if (profT(b) && b.toit !== 'demicroupe') { const C = rx ? b.d : b.w, pr = roofProf(b.toit, C, he, hf, b.ro), n = pr.length;   // pente du pan au bord (brisis, pan court…)
+    slS[rx ? 'avant' : 'pignon-g'] = (pr[1][1] - pr[0][1]) / (pr[1][0] - pr[0][0]); slS[rx ? 'arriere' : 'pignon-d'] = (pr[n - 2][1] - pr[n - 1][1]) / (pr[n - 1][0] - pr[n - 2][0]);
+    if (b.toit === 'mansarde') Object.keys(slS).forEach(k => { slS[k] = Math.min(1, slS[k]); }); }
   if (b.toit === '1pan') { const ls = lowSide(b), alongY = ls === 'avant' || ls === 'arriere'; sl = (hf - he) / (alongY ? b.d : b.w); sides = [ls]; }
   else { const half = (rx ? b.d : b.w) / 2; sl = (hf - he) / half; sides = b.toit === '4pans' ? ['avant', 'arriere', 'pignon-g', 'pignon-d'] : rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; }
   const m = gtMat();
-  sides.forEach(sd => { const z = he - sl * Dz[sd] - ep - r * 0.35;
+  sides.forEach(sd => { const z = he - (slS[sd] != null ? slS[sd] : sl) * Dz[sd] - ep - r * 0.35;
     const alongX = sd === 'avant' || sd === 'arriere', L = alongX ? x1 - x0 : y1 - y0, c = sd === 'avant' ? [(x0 + x1) / 2, y0 - off] : sd === 'arriere' ? [(x0 + x1) / 2, y1 + off] : sd === 'pignon-g' ? [x0 - off, (y0 + y1) / 2] : [x1 + off, (y0 + y1) / 2];
     const geo = new THREE.CylinderGeometry(r / 1000, r / 1000, L / 1000, 14, 1, true, 0, Math.PI), mesh = new THREE.Mesh(geo, m);
     mesh.position.copy(P3(c[0], c[1], z));   // couchée le long du bord, ouverte vers le haut (demi-coque en dessous)

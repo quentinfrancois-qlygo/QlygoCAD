@@ -2069,6 +2069,7 @@
       ['Objet sélectionné = poignées seules (④ Objets)', 'SURVOL d’un objet = contour orange pointillé + son nom. Une fois CLIQUÉ (sélectionné) : plus de cadre ni d’étiquette, seulement ses POIGNÉES et ses POINTS D’ACCROCHE (petits carrés, zone de prise large) : glisser un point d’accroche = déplacer l’objet en le tenant par CE point, qui s’aimante sur les points du plan (angles, milieux, perpendiculaire…). Alt = sans aimantation.'],
       ['⛰ Pente du terrain (④ Objets, groupe Terrain)', 'Carte « ⛰ Pente du terrain » de la façade affichée : hauteur de soubassement VISIBLE au bout gauche et au bout droit (m), puis « la pente va de … à … » (m depuis le bord gauche vu de dehors) : plat avant et après. Le sol du plan de façade suit (poignées 4 m / 7 m glissables) et la 3D montre le talus le long de la façade. « ↺ Plat » = terrain plat sur cette façade.'],
       ['📐 Emprise au sol automatique (Création de plans)', 'Plus rien à mesurer : l’emprise AVANT travaux = contour de la maison du ① plan masse validé (zones découpées comprises : garage…) ; APRÈS travaux = ce contour élargi, trait par trait, de l’épaisseur de SA finition (ITE, enduit D3, rien = 0, retours contre un garage compris) + les volumes « en projet » (extension, carport… ; terrasse, perron et pergola non comptés). Sans plan masse validé : les volumes de ② et la finition de chaque façade. Recalculée à chaque changement, affichée dans ① et ⑤ (Avant / Après / Emprise créée) et reportée dans l’encadré « Emprise au sol » des pages et dans les champs Avant / Créée / Après. La mesure à la main (EMP) reste possible mais est remplacée au prochain changement dans Création de plans.'],
+      ['🏠 Formes de toit (② Maison, colonne Toiture)', 'Clic sur une IMAGE : 2 pans, « Décalé » (2 pans dissymétrique : faîtage décalé, case « Faîtage à » en % depuis la face avant — ou le pignon gauche si le faîtage va vers l’arrière ; vide = 50 % centré), 4 pans, « ½ croupe » (demi-croupe : pignons écrêtés par une petite croupe, case « Hauteur de croupe »), Mansarde (brisis raide + terrasson : cases « Hauteur du brisis » et « Recul du brisis », débord en coyau), Papillon (deux pans qui descendent vers une noue : case « Noue à » en % ; les murs côté gouttière montent jusqu’au « faîtage » = point haut, la noue est à « l’égout »), 1 pan, toit plat. Cases vides = automatique. Façades DP4, coupe DP3, plan masse (traits indicatifs), surfaces d’ITE et 3D suivent.'],
       ['Haut de l’ITE d’un pignon (⑤ Isolation & finitions)', 'Maison 2 pans, onglet d’un PIGNON : « Haut de l’ITE ». SANS débord de toit sur ce pignon (débord plus petit que l’ITE + 5 cm), l’ITE monte jusqu’au FAÎTAGE − 20 cm (point le plus haut du toit moins 20 cm) : trait bleu horizontal sous le faîtage sur le pignon, trait d’angle qui monte jusque-là (avec son trait du haut) sur les façades voisines, ITE écrêtée en 3D, surfaces recalculées. Avec un débord, l’ITE s’arrête sous le toit. Taper une hauteur (m) = réglage à la main (règlement contraire) ; vider = automatique.'],
       ['⬆⬇ Ordre d’affichage des objets (④ Objets)', 'Dans la carte d’un objet, « Affichage » : auto (le plus en avant passe devant), premier plan (devant tous les autres objets), arrière-plan (derrière les autres objets, toujours devant son mur) — comme l’ordre des calques d’AutoCAD, ex. un escalier devant un balcon.'],
       ['📏 Cotes partielles du plan masse (①)', 'Pas besoin de taper toutes les vraies longueurs : celles que tu connais recalent le cadastre, les autres (marquées « auto ») gardent la longueur du cadastre. Le plan masse se valide quand même ; la Validation signale seulement les cotes non mesurées.'],
@@ -6794,20 +6795,51 @@
     const L = (it, pts, lay, closed, occl) => { it.lines.push({ pts, lay, closed: !!closed, _occl: !!occl }); if (occl) it.polys.push(pts); };
     const Hh = (it, pts) => it.hatches.push({ pts, lay: 'toit' });
     // ---- volume « façade » (côté gouttière) ou « pignon » posé en [x0, x0+w] ----
-    function facadeVol(it, x0, w, he, hf, tt, hatch, dep, el, er) {   // el / er : toit PROLONGÉ à gauche / à droite (au-dessus d'un garage…)
-      L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0, he]], 'murs', true, true);
+    function facadeVol(it, x0, w, he, hf, tt, hatch, dep, el, er, bb) {   // el / er : toit PROLONGÉ à gauche / à droite (au-dessus d'un garage…) ; bb = le volume (réglages de forme du toit)
       el = el || 0; er = er || 0; const ra = x0 - el, rw = w + el + er;   // le toit couvre [ra, ra + rw] (+ débord)
+      if (tt === 'papillon' && hf > he + 1) {   // papillon vu côté gouttière : c'est le bord HAUT du pan -> mur jusqu'en haut + rive
+        L(it, [[x0, 0], [x0 + w, 0], [x0 + w, hf], [x0, hf]], 'murs', true, true);
+        L(it, [[ra - DL, hf], [ra + rw + DR, hf], [ra + rw + DR, hf + T], [ra - DL, hf + T]], 'toit', true, true); return { hl: hf, hr: hf };
+      }
+      L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0, he]], 'murs', true, true);
       if (tt === 'plat') { L(it, [[ra - 100, he], [ra + rw + 100, he], [ra + rw + 100, he + Math.max(T, 400)], [ra - 100, he + Math.max(T, 400)]], 'toit', true, true); return { hl: he, hr: he }; }
       const g = [[ra - DL, he], [ra + rw + DR, he], [ra + rw + DR, he + T], [ra - DL, he + T]]; L(it, g, 'toit', true, true);   // gouttière PLATE
       const y0 = he + T; if (hf <= y0) return { hl: he, hr: he };
       let roof;
+      const ro = (bb && bb.ro) || {}, C = Math.max(500, dep || k(M.P));
+      if (tt === 'mansarde') {   // brisis (raide) puis terrasson, séparés par la ligne de brisis
+        const hb = Math.max(y0, PUI.roofProf('mansarde', C, he, hf, ro)[1][1]), bri = [[ra - DL, y0], [ra + rw + DR, y0], [ra + rw + DR, hb], [ra - DL, hb]], ter = [[ra - DL, hb], [ra + rw + DR, hb], [ra + rw + DR, hf], [ra - DL, hf]];
+        L(it, bri, 'toit', true, true); if (hatch) Hh(it, bri); if (hf > hb + 1) { L(it, ter, 'toit', true, true); if (hatch) Hh(it, ter); }
+        return { hl: he, hr: he };
+      }
+      if (tt === 'demicroupe') {   // pan entier jusqu'au haut des pignons écrêtés, puis rétréci par les petites croupes jusqu'au faîtage
+        const hc = Math.max(y0, PUI.roofCut(he, hf, ro)), ins = Math.min(rw / 2, (hf - hc) / ((hf - he) / (C / 2) || 1));
+        const roof = [[ra - DL, y0], [ra + rw + DR, y0], [ra + rw + DR, hc], [ra + rw - ins, hf], [ra + ins, hf], [ra - DL, hc]];
+        L(it, roof, 'toit', true, true); if (hatch) Hh(it, roof); return { hl: he, hr: he };
+      }
       if (tt === '4pans') { const Pd = Math.max(500, dep || k(M.P)), ins = Math.min(Pd / 2 + D, (rw + 2 * D) / 2); roof = (ins >= (rw + 2 * D) / 2 - 1) ? [[ra - D, y0], [ra + rw + D, y0], [ra + rw / 2, hf]] : [[ra - D, y0], [ra + rw + D, y0], [ra + rw + D - ins, hf], [ra - D + ins, hf]]; }
       else roof = [[ra - DL, y0], [ra + rw + DR, y0], [ra + rw + DR, hf], [ra - DL, hf]];
       L(it, roof, 'toit', true, true); if (hatch) Hh(it, roof);   // hachure AU-DESSUS de la gouttière
       return { hl: he, hr: he };
     }
-    function pignonVol(it, x0, w, he, hf, tt, lowLeft0, el, er) {   // el / er : pignon ÉLARGI à gauche / à droite (décroché au même nu, maison 2 pans)
+    function pignonVol(it, x0, w, he, hf, tt, lowLeft0, el, er, bb) {   // el / er : pignon ÉLARGI à gauche / à droite (décroché au même nu, maison 2 pans) ; bb = le volume
       if (tt === 'plat') return facadeVol(it, x0, w, he, hf, 'plat', false);
+      const ro = (bb && bb.ro) || {};
+      if ((tt === 'mansarde' || tt === 'papillon' || tt === 'demicroupe' || (tt === '2pans' && ro.fx > 0 && ro.fx !== 0.5)) && hf > he + 1) {   // pignon « par profil » : mur = coupe du toit, rives le long de chaque pan
+        const rev = vk === 'pignon-g' || vk === 'arriere', pr = PUI.roofProf(tt, w, he, hf, ro).map(([c, z]) => [x0 + (rev ? w - c : c), z]).sort((a, b) => a[0] - b[0]);
+        const hc = tt === 'demicroupe' ? PUI.roofCut(he, hf, ro) : null, clip = (P, Z) => { const o = []; P.forEach((q, i) => { const r = P[i - 1]; if (r && (r[1] - Z) * (q[1] - Z) < 0) o.push([r[0] + (q[0] - r[0]) * (Z - r[1]) / (q[1] - r[1]), Z]); if (q[1] <= Z + 0.5) o.push(q); }); return o; };
+        const top = hc != null ? clip(pr, hc) : pr; L(it, [[x0, 0], [x0 + w, 0]].concat(top.slice().reverse()), 'murs', true, true);
+        const n = top.length, ext = (a, b, d) => [a[0] - d, a[1] - (b[1] - a[1]) / (b[0] - a[0]) * d];
+        for (let i = 0; i + 1 < n; i++) { let a = top[i], b = top[i + 1]; if (Math.abs(b[1] - a[1]) < 1) continue;   // palier (haut écrêté de la demi-croupe) : la petite croupe le couvre
+          if (tt === 'mansarde') {   // brisis très raide : débord en COYAU (45° max), sans descendre devant les fenêtres
+            const m = Math.min(1, Math.abs((b[1] - a[1]) / (b[0] - a[0]))), cy = (q, d, sg) => { if (d > 1) L(it, [[q[0] + sg * d, q[1] - m * d], q, [q[0], q[1] + T], [q[0] + sg * d, q[1] - m * d + T]], 'toit', true, true); };
+            if (i === 0) cy(a, DL, -1); if (i + 1 === n - 1) cy(b, DR, 1);
+          } else { if (i === 0) a = ext(a, b, DL); if (i + 1 === n - 1) b = ext(b, a, -DR); }
+          L(it, [a, b, [b[0], b[1] + T], [a[0], a[1] + T]], 'toit', true, true); }
+        if (hc != null && n >= 4 && hf > hc + T) { const xa = top[1][0], xb = top[n - 2][0], cr = [[xa, hc + T], [xb, hc + T], [(xa + xb) / 2, hf]];   // petite croupe : gouttière + triangle hachuré
+          L(it, [[xa, hc], [xb, hc], [xb, hc + T], [xa, hc + T]], 'toit', true, true); L(it, cr, 'toit', true, true); Hh(it, cr); }
+        return { hl: top[0][1], hr: top[n - 1][1] };
+      }
       if (tt === '4pans') {   // croupe vue de face : triangle de toit hachuré au-dessus de la gouttière
         L(it, [[x0, 0], [x0 + w, 0], [x0 + w, he], [x0, he]], 'murs', true, true);
         L(it, [[x0 - D, he], [x0 + w + D, he], [x0 + w + D, he + T], [x0 - D, he + T]], 'toit', true, true);
@@ -6882,8 +6914,8 @@
       else if (p.gut && tt === '1pan' && p.low === 'high') {   // monopente vue du côté HAUT : mur jusqu'en haut + rive
         L(it, [[u0, 0], [u0 + p.w, 0], [u0 + p.w, b.hf], [u0, b.hf]], 'murs', true, true);
         L(it, [[u0 - D, b.hf], [u0 + p.w + D, b.hf], [u0 + p.w + D, b.hf + T], [u0 - D, b.hf + T]], 'toit', true, true); h = { hl: b.hf, hr: b.hf };
-      } else if (p.gut) h = facadeVol(it, u0, p.w, b.he, b.hf, tt === '1pan' ? '2pans' : tt, true, p.size, bi === 0 ? ext.l : 0, bi === 0 ? ext.r : 0);
-      else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null, bi === 0 ? gext.l : 0, bi === 0 ? gext.r : 0);
+      } else if (p.gut) h = facadeVol(it, u0, p.w, b.he, b.hf, tt === '1pan' ? '2pans' : tt, true, p.size, bi === 0 ? ext.l : 0, bi === 0 ? ext.r : 0, b);
+      else h = pignonVol(it, u0, p.w, b.he, b.hf, tt, typeof p.low === 'boolean' ? p.low : null, bi === 0 ? gext.l : 0, bi === 0 ? gext.r : 0, b);
       if (bi > 0 && b.nature) pgNatDraw(it, b, u0, p.w, L);   // véranda vitrée, carport / pergola ouverts, terrasse / perron = dalle
       if (bi === 0) { hl = h.hl; hr = h.hr; }
       faces.push({ b, u0, u1: u0 + p.w, dep: p.dep, it, dl: DL, dr: DR });
@@ -6999,7 +7031,7 @@
   // Volumes de la maison (mm) : corps principal (Maison) + annexes (page « Volumes » ou lecture du plan masse).
   // côté de la maison où un volume est collé, s'il peut être un DÉCROCHÉ sous le toit de la maison (côté gouttière, maison à 2 ou 4 pans)
   function pgStepSide(mb, b) {
-    if (!mb || (mb.toit !== '2pans' && mb.toit !== '4pans')) return null; const t = 30, inY = b.y >= mb.y - t && b.y + b.d <= mb.y + mb.d + t, inX = b.x >= mb.x - t && b.x + b.w <= mb.x + mb.w + t;
+    if (!mb || (mb.toit !== '2pans' && mb.toit !== '4pans') || (mb.toit === '2pans' && mb.ro && mb.ro.fx !== 0.5)) return null; const t = 30, inY = b.y >= mb.y - t && b.y + b.d <= mb.y + mb.d + t, inX = b.x >= mb.x - t && b.x + b.w <= mb.x + mb.w + t;
     const sd = Math.abs(b.x + b.w - mb.x) < t && inY ? 'pignon-g' : Math.abs(b.x - mb.x - mb.w) < t && inY ? 'pignon-d' : Math.abs(b.y + b.d - mb.y) < t && inX ? 'avant' : Math.abs(b.y - mb.y - mb.d) < t && inX ? 'arriere' : null;
     if (!sd) return null; return (mb.ridge === 'y') === (sd.indexOf('pignon') === 0) ? sd : null;
   }
@@ -7227,7 +7259,7 @@
   // HAUT DE L'ITE D'UN PIGNON (mm, même repère que Hf) ou null = l'ITE file sous le toit comme avant. Maison 2 pans : pignon SANS
   //   débord (le toit ne couvre pas l'isolant : débord < épaisseur + 5 cm) -> faîtage − 20 cm ; réglage manuel G0.vues[vk].iteHaut (m) prioritaire.
   function pgIteTop(M, vk, k) {
-    if ((M.toit || '2pans') !== '2pans') return null; const gab = M.faitage === 'y' ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; if (gab.indexOf(vk) < 0) return null;
+    if ((M.toit || '2pans') !== '2pans' || (PUI.roofOpt && PUI.roofOpt(M).fx !== 0.5)) return null; const gab = M.faitage === 'y' ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; if (gab.indexOf(vk) < 0) return null;
     const VO = ((pgData() || {}).vues || {})[vk] || {}, He = k(M.He), Hf = Math.max(He, k(M.Hf)); if (!(Hf > He + 200)) return null;
     if (+VO.iteHaut > 0) return Math.max(He, Math.min(Hf, k(+VO.iteHaut)));
     const Dz = pgDs(M, k), d = Dz ? Dz[vk] : Math.max(0, k(M.D == null ? 0.5 : M.D)), e = Math.max(0, k(M.ite));
@@ -7235,7 +7267,7 @@
   }
   function pgBoxes(M, k) {
     const G0 = pgData(), He = Math.max(500, k(M.He)), Hf = Math.max(He, k(M.Hf));
-    const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true, Ds: pgDs(M, k), low1: M.toit === '1pan' && PUI.low1 ? PUI.low1(M) : null }];   // monopente : côté BAS choisi (égouts avant / arrière différents)
+    const out = [{ x: 0, y: 0, w: Math.max(500, k(M.L)), d: Math.max(500, k(M.P)), he: He, hf: Hf, toit: M.toit || '2pans', ridge: M.faitage === 'y' ? 'y' : 'x', ite: true, main: true, ro: PUI.roofOpt ? PUI.roofOpt(M, k) : null, Ds: pgDs(M, k), low1: M.toit === '1pan' && PUI.low1 ? PUI.low1(M) : null }];   // monopente : côté BAS choisi (égouts avant / arrière différents)
     ((G0.vol && G0.vol.annexes) || []).forEach((a, ai) => { if (!(+a.w > 0 && +a.d > 0)) return; pgAttach(a, M);
       if (a.step && a.toit === '1pan' && !a.stepOk) { a.toit = 'maison'; a.nature = a.nature === 'extension' ? 'maison' : a.nature; a.nom = a.nom === 'Décroché' ? 'Décroché de la maison' : a.nom; }   // décroché v1.1.165 (appentis) -> toit de la maison
       if (a.step) a.stepOk = true;

@@ -47,13 +47,27 @@
     return Object.assign({ nature: nat, nom: (NATS.find(n => n[0] === nat) || [, 'Volume'])[1].replace(/ \(.*\)$/, ''), sousToit: false, ajout: true }, D);
   }   // nature d'un volume accolé
   const natName = a => a.nom || (NATS.find(n => n[0] === a.nature && n[0]) || [, 'Volume'])[1];
-  const ROOFS = [['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)']];
+  const ROOFS = [['2pans', '2 pans'], ['4pans', '4 pans (croupe)'], ['1pan', '1 pan (monopente)'], ['plat', 'Toit plat (acrotère)'], ['demicroupe', 'Demi-croupe (pignons écrêtés)'], ['mansarde', 'Mansarde (brisis + terrasson)'], ['papillon', 'Papillon (noue au milieu)']];
+  // sélecteur en IMAGES de la maison : « dissymétrique » = 2 pans au faîtage décalé (M.fx en %)
+  const ROOFS_P = [ROOFS[0], ['dissym', '2 pans dissymétrique (faîtage décalé)'], ROOFS[1], ROOFS[4], ROOFS[5], ROOFS[6], ROOFS[2], ROOFS[3]];
   const ROOFS_A = ROOFS.concat([['maison', 'Toit de la maison (décroché, même égout)']]);   // volume accolé : peut être une simple partie de la maison
   const RIDGE = [['x', 'parallèle à la face avant'], ['y', 'vers l’arrière (pignon sur la face avant)']];
   const RIDGE1 = [['x', 'entre face avant et face arrière'], ['y', 'entre pignon gauche et pignon droit']];
   // monopente du corps principal : côtés qui portent les deux égouts, et côté BAS (M.bas1 ; défaut face avant / pignon gauche)
   const sides1 = M => M.faitage === 'y' ? ['pignon-g', 'pignon-d'] : ['avant', 'arriere'];
   const low1 = M => { const S = sides1(M); return S.includes(M.bas1) ? M.bas1 : S[0]; };
+  // FORMES DE TOIT « PAR PROFIL » : coupe en travers des gouttières (c = 0 côté face avant — ou côté pignon gauche si le faîtage va
+  // vers l'arrière — jusqu'à c = C) -> [[c, z]…]. 2 pans (faîtage décalé : fx), demi-croupe (2 pans + pignons écrêtés),
+  // mansarde (brisis raide jusqu'à he + mh, reculé de mr, puis terrasson), papillon (deux pans qui descendent vers une noue en fx)
+  const roofOpt = (M, k) => { k = k || (v => +v || 0); M = M || {}; return { fx: +M.fx > 0 ? Math.max(15, Math.min(85, +M.fx)) / 100 : 0.5, mh: +M.mh > 0 ? k(M.mh) : 0, mr: +M.mr > 0 ? k(M.mr) : 0, dc: +M.dc > 0 ? k(M.dc) : 0 }; };
+  function roofProf(t, C, he, hf, o) { o = o || {}; const H = hf - he, fx = o.fx > 0 ? Math.max(0.15, Math.min(0.85, o.fx)) : 0.5;
+    if (t === '2pans' || t === 'demicroupe') return [[0, he], [(t === 'demicroupe' ? 0.5 : fx) * C, hf], [C, he]];
+    if (t === 'papillon') return [[0, hf], [fx * C, he], [C, hf]];
+    if (t === 'mansarde') { const hb = he + (o.mh > 0 ? Math.min(o.mh, 0.95 * H) : 0.6 * H), r = o.mr > 0 ? Math.min(o.mr, 0.45 * C) : 0.12 * C; return [[0, he], [r, hb], [C / 2, hf], [C - r, hb], [C, he]]; }
+    return null; }
+  const roofPick = M => M.toit === '2pans' && roofOpt(M).fx !== 0.5 ? 'dissym' : M.toit || '2pans';   // image allumée dans le sélecteur
+  const roofCut = (he, hf, o) => { const H = hf - he; return hf - (o && o.dc > 0 ? Math.max(0.1 * H, Math.min(0.9 * H, o.dc)) : H / 3); };   // demi-croupe : hauteur où le pignon est écrêté
+  const profZ = (pr, c) => { for (let i = 1; i < pr.length; i++) if (c <= pr[i][0] || i === pr.length - 1) { const a = pr[i - 1], b = pr[i], t = b[0] > a[0] ? (c - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * t; } return pr[0][1]; };   // hors [0, C] : prolongé (débords)
   // passage en monopente : reprend les égouts de chaque côté lus dans le repérage (M.egouts) s'ils sont différents
   function apply1pan(M) {
     if (!M || M.toit !== '1pan') return false; const E = M.egouts || {}, [a, b] = sides1(M), ea = +E[a], eb = +E[b];
@@ -540,13 +554,16 @@
   // couverture du corps principal : z(x, y) en m depuis le niveau 0 (-Infinity hors de la maison) ; pan(face) = pente vue de cette façade (null : pas de pan)
   function roofFn(M) {
     const L = Math.max(0.5, +M.L || 0), P = Math.max(0.5, +M.P || 0), He = +M.He || 0, Hf = Math.max(He, +M.Hf || He), t = M.toit || '2pans', rx = M.faitage !== 'y', lo = t === '1pan' ? low1(M) : null, k4 = (Hf - He) / (Math.min(L, P) / 2);
+    const RO = roofOpt(M), PR = t === '2pans' ? null : roofProf(t, rx ? P : L, He, Hf, RO), hc = t === 'demicroupe' ? roofCut(He, Hf, RO) : 0, sD = (Hf - He) / ((rx ? P : L) / 2);
     const z = (x, y) => { if (x < -1e-6 || y < -1e-6 || x > L + 1e-6 || y > P + 1e-6) return -Infinity;
       if (t === 'plat') return He;
+      if (t === '2pans' && RO.fx !== 0.5) { const C = rx ? P : L, c = rx ? y : x, f = RO.fx * C; return He + (Hf - He) * (c <= f ? c / f : (C - c) / (C - f)); }
+      if (PR) { const c = rx ? y : x, a = rx ? x : y, A = rx ? L : P; let zz = profZ(PR, c); if (t === 'demicroupe') zz = Math.min(zz, hc + sD * Math.min(a, A - a)); return zz; }
       if (t === '4pans') return Math.min(Hf, He + k4 * Math.min(x, L - x, y, P - y));
       if (t === '1pan') return He + (Hf - He) * (lo === 'avant' ? y / P : lo === 'arriere' ? (P - y) / P : lo === 'pignon-g' ? x / L : (L - x) / L);
       return He + (Hf - He) * (rx ? Math.min(y, P - y) / (P / 2) : Math.min(x, L - x) / (L / 2)); };
     const pan = f => { const av = f === 'avant' || f === 'arriere'; let run = 0;
-      if (t === '2pans') run = rx === av ? (av ? P : L) / 2 : 0; else if (t === '4pans') run = Math.min(L, P) / 2; else if (t === '1pan') run = f === lo ? (av ? P : L) : 0;
+      if (t === '2pans' || t === 'demicroupe' || t === 'mansarde') run = rx === av ? (av ? P : L) * (t === '2pans' ? (f === (av ? 'avant' : 'pignon-g') ? RO.fx : 1 - RO.fx) : 0.5) : 0; else if (t === '4pans') run = Math.min(L, P) / 2; else if (t === '1pan') run = f === lo ? (av ? P : L) : 0;
       return run > 0 && Hf > He + 0.05 ? { run, rise: Hf - He, tan: (Hf - He) / run, cos: run / Math.hypot(run, Hf - He) } : null; };
     return { z, pan, L, P, He, Hf, t };
   }
@@ -805,6 +822,14 @@
       if (M.toit === '1pan') { const lo = low1(M), C = { avant: [L / 2, 0], arriere: [L / 2, Pd], 'pignon-g': [0, Pd / 2], 'pignon-d': [L, Pd / 2] }, hi = { avant: 'arriere', arriere: 'avant', 'pignon-g': 'pignon-d', 'pignon-d': 'pignon-g' }[lo];
         const a = C[hi], b = C[lo], p1 = w(a[0] + (b[0] - a[0]) * 0.15, a[1] + (b[1] - a[1]) * 0.15), p2 = w(a[0] + (b[0] - a[0]) * 0.85, a[1] + (b[1] - a[1]) * 0.85), x1 = X(p1[0]), y1 = Y(p1[1]), x2 = X(p2[0]), y2 = Y(p2[1]), an = Math.atan2(y2 - y1, x2 - x1);
         rf = '<g class="pm-roof"><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/><path d="M' + x2 + ',' + y2 + ' L' + (x2 - 11 * Math.cos(an - 0.45)) + ',' + (y2 - 11 * Math.sin(an - 0.45)) + ' L' + (x2 - 11 * Math.cos(an + 0.45)) + ',' + (y2 - 11 * Math.sin(an + 0.45)) + ' Z" fill="#ffffff"/><title>Toit 1 pan : la pente descend dans le sens de la flèche</title></g>';
+      } else if (M.toit === 'mansarde' || M.toit === 'papillon' || M.toit === 'demicroupe' || (M.toit === '2pans' && roofOpt(M).fx !== 0.5)) {   // nouvelles formes : faîtage / noue / brisis / arêtiers
+        const C = along ? Pd : L, A = along ? L : Pd, He0 = +M.He || 0, Hf0 = Math.max(He0, +M.Hf || He0), RO = roofOpt(M), pt = (a, c) => along ? [a, c] : [c, a], la = (a0, c0, a1, c1, sw) => ln(pt(a0, c0), pt(a1, c1), sw);
+        let s2 = '', tl = '';
+        if (M.toit === 'mansarde') { const r = roofProf('mansarde', C, He0, Hf0, RO)[1][0]; s2 = la(0, C / 2, A, C / 2, 2.4) + la(0, r, A, r, 1) + la(0, C - r, A, C - r, 1); tl = 'Mansarde : faîtage + lignes de brisis (changement de pente)'; }
+        else if (M.toit === 'papillon') { const c = RO.fx * C; s2 = la(0, c, A, c, 2.4); tl = 'Toit papillon : noue (point bas) entre les deux pans'; }
+        else if (M.toit === 'demicroupe') { const s = (Hf0 - He0) / (C / 2) || 1, hc = roofCut(He0, Hf0, RO), c1 = (hc - He0) / s, ins = Math.min(A / 2, (Hf0 - hc) / s); s2 = la(ins, C / 2, A - ins, C / 2, 2.4) + la(0, c1, ins, C / 2) + la(0, C - c1, ins, C / 2) + la(A, c1, A - ins, C / 2) + la(A, C - c1, A - ins, C / 2); tl = 'Demi-croupe : faîtage + arêtiers des petites croupes en haut des pignons'; }
+        else { const c = RO.fx * C; s2 = la(0, c, A, c, 2.4); tl = 'Faîtage décalé (2 pans dissymétrique) : ' + Math.round(RO.fx * 100) + ' % depuis ' + (along ? 'la face avant' : 'le pignon gauche'); }
+        rf = '<g class="pm-roof">' + s2 + '<title>' + tl + ' (trait indicatif)</title></g>';
       } else { const R = M.toit === '4pans' ? (along ? [[h, Pd / 2], [L - h, Pd / 2]] : [[L / 2, h], [L / 2, Pd - h]]) : (along ? [[0, Pd / 2], [L, Pd / 2]] : [[L / 2, 0], [L / 2, Pd]]);
         rf = '<g class="pm-roof">' + ln(R[0], R[1], 2.4) + (M.toit === '4pans' ? (along ? ln([0, 0], R[0]) + ln([0, Pd], R[0]) + ln([L, 0], R[1]) + ln([L, Pd], R[1]) : ln([0, 0], R[0]) + ln([L, 0], R[0]) + ln([0, Pd], R[1]) + ln([L, Pd], R[1])) : '') +
           '<title>Faîtage (trait indicatif) : ' + (along ? 'parallèle à la face avant' : 'vers l’arrière — pignon sur la face avant') + '</title></g>'; } }
@@ -839,6 +864,10 @@
     const W = 132, H = 86, g = 78, L = P.toit === '2pans' && P.Hf - P.He > 3 && !(P.etages || []).length ? 104 : 84, x0 = (W - L) / 2, s = 6.2, he = g - P.He * s, hf = g - P.Hf * s, D = 5, et = (P.etages || []).length;
     const roof = P.toit === 'plat' ? '<rect x="' + (x0 - 2) + '" y="' + (he - 4) + '" width="' + (L + 4) + '" height="5" class="r"/>'
       : P.toit === '1pan' ? '<path d="M' + (x0 - D) + ' ' + (he + 2) + 'L' + (x0 + L + D) + ' ' + (hf + 1) + 'L' + (x0 + L + D) + ' ' + (hf + 5) + 'L' + (x0 - D) + ' ' + (he + 6) + 'Z" class="r"/>'
+      : P.toit === 'mansarde' ? (() => { const hb = he - (he - hf) * 0.6; return '<path d="M' + (x0 - D) + ' ' + he + 'L' + (x0 + L * 0.1) + ' ' + hb + 'L' + (x0 + L / 2) + ' ' + hf + 'L' + (x0 + L * 0.9) + ' ' + hb + 'L' + (x0 + L + D) + ' ' + he + 'Z" class="r"/><path d="M' + (x0 + L * 0.1) + ' ' + hb + 'L' + (x0 + L * 0.9) + ' ' + hb + '" class="k"/>'; })()
+      : P.toit === 'demicroupe' ? (() => { const hc = he - (he - hf) * 0.62; return '<path d="M' + (x0 - D) + ' ' + he + 'L' + (x0 + L * 0.3) + ' ' + hc + 'L' + (x0 + L / 2) + ' ' + hf + 'L' + (x0 + L * 0.7) + ' ' + hc + 'L' + (x0 + L + D) + ' ' + he + 'Z" class="r"/><path d="M' + (x0 + L * 0.3) + ' ' + hc + 'L' + (x0 + L * 0.7) + ' ' + hc + '" class="k"/>'; })()
+      : P.toit === 'dissym' ? '<path d="M' + (x0 - D) + ' ' + he + 'L' + (x0 + L * 0.3) + ' ' + hf + 'L' + (x0 + L + D) + ' ' + he + 'Z" class="r"/>'
+      : P.toit === 'papillon' ? '<path d="M' + x0 + ' ' + he + 'L' + x0 + ' ' + hf + 'L' + (x0 + L / 2) + ' ' + he + 'L' + (x0 + L) + ' ' + hf + 'L' + (x0 + L) + ' ' + he + 'Z" class="m"/><path d="M' + (x0 - D) + ' ' + (hf - 2) + 'L' + (x0 + L / 2) + ' ' + he + 'L' + (x0 + L + D) + ' ' + (hf - 2) + 'L' + (x0 + L + D) + ' ' + (hf - 6) + 'L' + (x0 + L / 2) + ' ' + (he - 4) + 'L' + (x0 - D) + ' ' + (hf - 6) + 'Z" class="r"/>'
       : P.toit === '4pans' ? '<path d="M' + (x0 - D) + ' ' + he + 'L' + (x0 + L * 0.28) + ' ' + hf + 'L' + (x0 + L * 0.72) + ' ' + hf + 'L' + (x0 + L + D) + ' ' + he + 'Z" class="r"/>'
       : '<path d="M' + (x0 - D) + ' ' + he + 'L' + (x0 + L + D) + ' ' + he + 'L' + (x0 + L + D) + ' ' + hf + 'L' + (x0 - D) + ' ' + hf + 'Z" class="r"/>';
     const lv = [g - 0.9 * s]; for (let i = 0; i < et; i++) lv.push(g - (0.9 + 2.7 * (i + 1)) * s);
@@ -1163,6 +1192,14 @@
       return '<details class="pg-hsf pg-dsf"' + (on ? ' open' : '') + '><summary title="un débord différent sur chaque façade (ex. 50 cm devant et derrière, 0 sur les pignons) : plans DP4, coupe DP3 et 3D suivent">↔ Débord par façade' + (on ? ' ✓' : '') + '</summary><div class="pg-hsfg">' +
         PG_VIEWS.map(([k, nm]) => '<label>' + nm + '<input type="number" step="0.05" min="0" data-dsf="' + k + '" value="' + (S[k] === '' || S[k] == null ? '' : S[k]) + '" placeholder="' + (+M.D || 0) + '"></label>').join('') +
         '</div><small class="pg-mut">vide = le débord commun (' + (+M.D || 0) + ' m). Côté pignon : la rive ; côté gouttière : l’égout descend avec la pente.</small></details>'; };
+    // réglages de la FORME du toit (vide = automatique) : faîtage décalé, noue du papillon, croupe de la demi-croupe, brisis de la mansarde
+    const rpF = (k, lbl, hint, ph, unit) => '<label class="pg-f" title="' + esc(hint) + '"><span>' + lbl + ' <i>ⓘ</i></span><div><input type="number" step="' + (unit === '%' ? 1 : 0.05) + '" min="0" data-rp="' + k + '" value="' + (+M[k] > 0 ? M[k] : '') + '" placeholder="' + ph + '"><em>' + unit + '</em></div></label>';
+    const roofPar = () => { const H = Math.max(0, (+M.Hf || 0) - (+M.He || 0)), C = M.faitage === 'y' ? +M.L || 0 : +M.P || 0, f2 = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ','), from = M.faitage === 'y' ? 'du pignon gauche' : 'de la face avant';
+      if (M.toit === '2pans') return rpF('fx', 'Faîtage à', 'position du faîtage en travers de la maison, depuis ' + from + ' : 50 % = centré (vide) ; 30 % = pan court et raide de ce côté, long pan de l’autre (toit dissymétrique)', '50', '%');
+      if (M.toit === 'papillon') return rpF('fx', 'Noue à', 'position de la noue (point bas, entre les deux pans) depuis ' + from + ' : 50 % = au milieu (vide). Les murs côté gouttière montent jusqu’au « faîtage » (point haut), la noue est à « l’égout ».', '50', '%');
+      if (M.toit === 'demicroupe') return rpF('dc', 'Hauteur de croupe', 'hauteur de la petite croupe en haut de chaque pignon, sous le faîtage ; vide = automatique (1/3 de la hauteur du toit)', 'auto ' + f2(H / 3), 'm');
+      if (M.toit === 'mansarde') return rpF('mh', 'Hauteur du brisis', 'brisis = partie basse, très raide, du toit à la Mansart (souvent avec lucarnes) : hauteur depuis l’égout ; vide = automatique (60 % de la hauteur du toit)', 'auto ' + f2(0.6 * H), 'm') + rpF('mr', 'Recul du brisis', 'distance horizontale entre le mur et le haut du brisis, où commence le terrasson (partie haute, peu pentue) ; vide = automatique', 'auto ' + f2(0.12 * C), 'm');
+      return ''; };
     const num = (k, lbl, hint) => '<label class="pg-f"' + (hint ? ' title="' + esc(hint) + '"' : '') + '><span>' + lbl + (hint ? ' <i>ⓘ</i>' : '') + '</span><div><input type="number" step="0.05" min="0" data-mk="' + k + '" value="' + M[k] + '"><em>m</em></div></label>';
     // MONOPENTE : une hauteur d'égout PAR CÔTÉ (avant / arrière, ou pignon gauche / droit) — le côté le plus bas porte la pente
     const hts1 = () => { const S1 = sides1(M), low = low1(M);
@@ -1403,8 +1440,8 @@
       '<div class="pg-col"><h4>Dimensions</h4>' + num('L', 'Longueur (face avant)') + num('P', 'Profondeur (pignons)') + '</div>' +
       '<div class="pg-col"><h4>Hauteurs</h4>' + (M.toit === '1pan' ? hts1() : num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit')) + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (vide sanitaire, marches…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + hsfRow() + '</div>' +
       ssCol() +
-      '<div class="pg-col"><h4>Toiture</h4><div class="pg-roofp" title="Forme du toit : clic sur une image">' + ROOFS.map(([k, n]) => '<button data-toitp="' + k + '" class="' + (M.toit === k ? 'on' : '') + '" title="' + esc(n) + '">' + mtypeSvg({ toit: k, He: 3, Hf: k === 'plat' ? 3 : 6, etages: [] }) + '<small>' + esc(n.replace(/ \(.*\)$/, '')) + '</small></button>').join('') + '</div>' +
-      (M.toit === '1pan' ? '<label class="pg-f"><span>Sens de la pente</span><div><select data-mk="faitage">' + opt(RIDGE1, M.faitage) + '</select></div></label>' : '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>') + num('D', 'Débord de toit', 'le débord commun : gouttières ET rives des pignons ; « Débord par façade » pour en changer un côté') + dsRow() + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
+      '<div class="pg-col"><h4>Toiture</h4><div class="pg-roofp" title="Forme du toit : clic sur une image">' + ROOFS_P.map(([k, n]) => '<button data-toitp="' + k + '" class="' + (roofPick(M) === k ? 'on' : '') + '" title="' + esc(n) + '">' + mtypeSvg({ toit: k, He: k === 'papillon' ? 3.6 : 3, Hf: k === 'plat' ? 3 : k === 'papillon' ? 5.2 : 6, etages: [] }) + '<small>' + esc(({ dissym: 'Décalé', demicroupe: '½ croupe', plat: 'Plat' })[k] || n.replace(/ \(.*\)$/, '')) + '</small></button>').join('') + '</div>' +
+      (M.toit === '1pan' ? '<label class="pg-f"><span>Sens de la pente</span><div><select data-mk="faitage">' + opt(RIDGE1, M.faitage) + '</select></div></label>' : '<label class="pg-f"><span>Faîtage</span><div><select data-mk="faitage">' + opt(RIDGE, M.faitage) + '</select></div></label>') + roofPar() + num('D', 'Débord de toit', 'le débord commun : gouttières ET rives des pignons ; « Débord par façade » pour en changer un côté') + dsRow() + num('T', 'Gouttière', 'bande plate sous le toit') + '</div>' +
       '</div>' +
       '<div class="pg-addann"><h4>➕ Ajouter à la maison <small>garage, véranda, carport… : il apparaît sur le plan masse, sur toutes les façades, en 3D, et ses menuiseries se posent en ③</small></h4><div class="pg-addg">' +
         NADD.map(([k, nm]) => '<button data-a="addnat" data-t="' + k + '" class="pg-add">＋ ' + nm + '</button>').join('') + '</div>' +
@@ -1681,7 +1718,8 @@
     on('[data-a="open3d"]', () => bridge.open3d && bridge.open3d());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
     on('[data-a="mir"]', () => { V.mirror = !mir; if (V.mirror) G0.vues[op].mirror = false; chg(true); });
-    on('[data-toitp]', el => { M.toit = el.dataset.toitp; if (M.toit === '1pan') apply1pan(M); chg(true); });   // forme du toit en IMAGES (remplace la liste)
+    on('[data-toitp]', el => { const k = el.dataset.toitp; if (k === 'dissym') { M.toit = '2pans'; if (!(+M.fx > 0) || +M.fx === 50) M.fx = 35; } else { if (k === '2pans') delete M.fx; M.toit = k; } if (M.toit === '1pan') apply1pan(M); chg(true); });
+    q('[data-rp]').forEach(el => el.addEventListener('change', () => { const k = el.dataset.rp, v = parseFloat(String(el.value).replace(',', '.')); if (v > 0) M[k] = Math.round(v * 100) / 100; else delete M[k]; chg(true); }));   // réglages de la forme du toit (vide = automatique)   // forme du toit en IMAGES (remplace la liste)
     on('[data-a="spread"]', () => { const nv = q => q && q.niv != null && q.niv !== '' ? String(q.niv) : '0', lv = pgSel && pgSel.k === 'menu' && pgSel.vk === vk && V.menus[pgSel.i] ? nv(V.menus[pgSel.i]) : '0';
       if (bridge.spread) bridge.spread(vk, V.menus.map((q, k) => nv(q) === lv ? k : -1).filter(k => k >= 0)); });
     // TAMPONS : un bouton ＋ (menuiserie ③ / objet ④) se GLISSE sur le plan de façade et se pose là où on le lâche
@@ -1823,5 +1861,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, partsSync, partsSyncAll, partsOf, OBJ_COL, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, pmZoneGeo, pmVirt, pmEdgeFin, zoneName, ZONE_NAT, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
+  root.QCAD_PLANS_UI = { roofProf, roofOpt, roofCut, profZ, annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, partsSync, partsSyncAll, partsOf, OBJ_COL, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, pmZoneGeo, pmVirt, pmEdgeFin, zoneName, ZONE_NAT, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
 })(typeof window !== 'undefined' ? window : globalThis);

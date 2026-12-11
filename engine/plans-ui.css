@@ -469,3 +469,36 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-basept{position:absolute;width:0;height:0;pointer-events:none;z-index:6}
 .pg-basept::before{content:'';position:absolute;left:-6px;top:-6px;width:12px;height:12px;border:2px solid #EDA020;background:rgba(237,160,32,.35);box-sizing:border-box;scale:var(--iz,1)}
 .pg-bdrag .pg-opt{display:none}
+
+/* Maisons types : vignettes visuelles + accueil de l'étape ② */
+.pg-mtc{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border:1px solid #3a4560;border-radius:8px;background:#1b2233;color:#dfe6f5;cursor:pointer;font:inherit;font-size:11px;min-width:92px}
+.pg-mtc b{font-weight:600}
+.pg-mtc:hover{border-color:#EDA020;background:#232c42}
+.pg-mtc.on{border-color:#EDA020;box-shadow:0 0 0 1px #EDA020 inset}
+.pg-mtsvg{width:84px;height:55px;display:block}
+.pg-mtsvg .g{stroke:#5d8a4a;stroke-width:2}
+.pg-mtsvg .m{fill:#e8e1cf;stroke:#2b3245;stroke-width:1}
+.pg-mtsvg .r{fill:#a8533a;stroke:#5a2a1c;stroke-width:1}
+.pg-mtsvg .w{fill:#8fb7dc;stroke:#2b3245;stroke-width:.8}
+.pg-mtsvg .d{fill:#6b4a33;stroke:#2b3245;stroke-width:.8}
+.pg-mtwel{margin:6px 6px 10px;padding:10px 12px;border:1px solid #EDA020;border-radius:12px;background:linear-gradient(180deg,#22283a,#1a2030)}
+.pg-mtwh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pg-mtwh b{font-size:14px;color:#ffd27a}
+.pg-mtwh .pg-mut{flex:1;min-width:220px}
+.pg-mtlater{margin-left:auto;background:transparent;border:1px solid #5a6680;color:#c8d0e0;border-radius:6px;padding:3px 10px;cursor:pointer}
+.pg-mtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pg-mtc.big{min-width:0;padding:8px;font-size:12px}
+.pg-mtc.big .pg-mtsvg{width:132px;height:86px}
+.pg-mtc.big small{color:#9aa6c0;font-size:10.5px;line-height:1.25;text-align:center}
+.pg-mtok{margin:6px 6px 8px;padding:6px 10px;border-radius:8px;background:#173a26;border:1px solid #2f8a55;color:#c9f2d8;font-size:12px}
+.pg-ctld{margin-top:6px;border:1px solid #2f3a52;border-radius:8px;background:#161c2a}
+.pg-ctld>summary{cursor:pointer;padding:5px 9px;font-size:12px;color:#b9c4dc;list-style:none}
+.pg-ctld>summary::-webkit-details-marker{display:none}
+.pg-ctld>summary::before{content:'▸ ';color:#EDA020}
+.pg-ctld[open]>summary::before{content:'▾ '}
+.pg-ctld>summary .ko{color:#ffb04a}.pg-ctld>summary .ok{color:#6fd39a}
+.pg-ctld>.pg-note,.pg-ctld>.pg-ctl{margin:0 8px 8px}
+.pg-mtype{flex-wrap:wrap;gap:5px}
+.pg-mtype .pg-mtc{min-width:0;padding:3px 5px;font-size:10.5px}
+.pg-mtype .pg-mtc .pg-mtsvg{width:62px;height:41px}
+.pg-mtype>.pg-mut:last-child{flex-basis:100%}

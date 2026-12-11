@@ -1126,6 +1126,14 @@
       : '<button data-a="pretOk" class="pg-add pg-pret-btn"' + (nBloc ? ' disabled title="Il reste des points rouges à régler"' : ' title="Marque les plans comme VALIDÉS : export DP autorisé (et, plus tard, affichage dans l’aperçu du dossier QLYGO)"') + '>✔ Valider les plans pour la DP</button>') + '</div></section>';
     return h;
   }
+  // EMPRISE AU SOL calculée toute seule (G0.emp, voir pgEmpAuto dans app-poc.js) : avant / après travaux / créée
+  function empBox(G0) {
+    const e = G0 && G0.emp, f = v => (Math.round((+v || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' m²';
+    if (!e) return '<div class="pg-ctl pg-emp"><b>📐 Emprise au sol</b> <span class="pg-mut">calculée toute seule dès que la maison est connue (plan masse validé ou volumes de ②)</span></div>';
+    return '<div class="pg-ctl pg-emp" title="Recalculée à chaque changement : contour de la maison, épaisseurs d’ITE et d’enduit D3 trait par trait, zones découpées, volumes en projet. Reportée dans l’encadré « Emprise au sol » des pages et dans les champs Avant / Créée / Après."><b>📐 Emprise au sol <small>automatique</small></b>' +
+      '<div class="pg-empg"><span>Avant travaux<b>' + f(e.avant) + '</b></span><span>Après travaux<b>' + f(e.apres) + '</b></span><span class="c">Emprise créée<b>' + f(e.apres - e.avant) + '</b></span></div>' +
+      '<span class="pg-mut">' + (e.src === 'pm' ? 'contour du ① plan masse' : 'volumes de ② (plan masse pas encore validé)') + ' · ITE / enduit : + ' + f(e.iso) + (e.proj > 0 ? ' · volumes en projet : + ' + f(e.proj) : '') + '</span></div>';
+  }
   function render(host, bridge) {
     if (!host) return; hidePreview();
     const G0 = bridge.data(); if (!G0) { host.innerHTML = '<div class="pg-wait">Connexion à l’éditeur QlygoCAD…</div>'; return; }
@@ -1244,7 +1252,7 @@
               '<select data-zn="' + k + '" title="ce que c’est">' + opt(ZONE_NAT, z.nature || 'garage') + '</select><input type="text" data-zt="' + k + '" value="' + esc(z.note || '') + '" placeholder="' + (z.nature === 'autre' ? 'nom (ex. cellier, atelier…)' : 'note (facultatif)') + '">' +
               '<label class="pm-zfin">finition <select data-zi="' + k + '" class="pm-fin-' + (z.fin || 'non') + '">' + opt(PM_FIN, z.fin || 'non') + '</select></label><button data-a="zdel" data-k="' + k + '" title="Retirer cette zone (le trait redevient entier)">✕</button></div>'; }).join('') + '</div>' : '') +
         (hasAv && nof.length ? '<div class="pm-btns"><button data-a="pmProp" class="pg-add" title="Donne une façade aux traits qui n’en ont pas encore, d’après le sens de la face avant (les traits déjà réglés ne bougent pas)">↻ Proposer une façade pour ' + nof.map(i => TL[i]).join(', ') + ' d’après la face avant</button></div>' : '') +
-        '<div class="pg-ctl pm-sum"><b>Par façade</b> (ITE ' + cm(M.ite) + ' cm · D3 ' + cm(M.d3) + ' cm)' + sum + (nof.length ? '<div class="ko">⚠ sans façade : ' + nof.map(i => TL[i]).join(', ') + '</div>' : '') + '</div>' +
+        '<div class="pg-ctl pm-sum"><b>Par façade</b> (ITE ' + cm(M.ite) + ' cm · D3 ' + cm(M.d3) + ' cm)' + sum + (nof.length ? '<div class="ko">⚠ sans façade : ' + nof.map(i => TL[i]).join(', ') + '</div>' : '') + '</div>' + empBox(G0) +
         (() => { const SP = pmSnapPairs(pm), A = pm.adj, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
           return '<div class="pg-ctl pm-pos"><b>📍 Position de la maison</b> <span class="pg-mut">le cadastre n’est pas juste au cm près : déplace ou tourne TOUTE la maison (la parcelle ne bouge pas) · Maj + clic = ×10</span>' +
           '<div class="pm-btns pm-mv"><button data-a="pmMv" data-mv="L" title="Vers l’ouest (gauche du plan) : 1 cm (Maj = 10 cm)">⬅</button><button data-a="pmMv" data-mv="U" title="Vers le nord (haut du plan) : 1 cm (Maj = 10 cm)">⬆</button><button data-a="pmMv" data-mv="D" title="Vers le sud (bas du plan) : 1 cm (Maj = 10 cm)">⬇</button><button data-a="pmMv" data-mv="R" title="Vers l’est (droite du plan) : 1 cm (Maj = 10 cm)">➡</button>' +
@@ -1451,6 +1459,7 @@
             const ds = M.Ds && M.Ds[vk] !== '' && M.Ds[vk] != null && isFinite(+M.Ds[vk]) ? +M.Ds[vk] : (M.D == null ? 0.5 : +M.D || 0), auto = ds < (+M.ite || 0) + 0.05, hf = +M.Hf || 0;
             return '<div class="pg-fields pg-iteh"><label class="pg-f" title="Pignon sans débord de toit : l’ITE monte jusqu’au faîtage − 20 cm (point le plus haut du toit moins 20 cm). Avec un débord, elle s’arrête sous le toit. Saisir une hauteur pour la régler à la main (règlement contraire…) ; vider = automatique."><span>Haut de l’ITE — ' + vName(vk) + ' <i>ⓘ</i></span><div><input type="number" step="0.01" min="0" data-vih="1" value="' + (+VO.iteHaut > 0 ? VO.iteHaut : '') + '" placeholder="' + (auto ? 'auto ' + (hf - 0.2).toFixed(2).replace('.', ',') : 'sous le toit') + '"><em>m</em></div></label>' +
               '<span class="pg-mut">' + (+VO.iteHaut > 0 ? 'réglé à la main' : auto ? 'pas de débord : faîtage ' + hf.toFixed(2).replace('.', ',') + ' − 0,20 m' : 'débord de toit : l’ITE s’arrête sous le toit') + '</span></div>'; })(); })() +
+      empBox(G0) +
       '<div class="pg-note">Angles de la maison — à gauche : ' + vName(nl) + ' (' + finTxt(finOf(G0.vues[nl], vols[0])) + ') · à droite : ' + vName(nr) + ' (' + finTxt(finOf(G0.vues[nr], vols[0])) + ')</div></section>' +
       '<section class="pg-s pg-c-d3"><h3>🟩 Enduit simple (D3) — rangée APRÈS <small>calque X - D3 · même mécanique que l’ITE (trait du bas au rail, traits d’angle), seule l’épaisseur change · là où un trait vert et un trait bleu se superposent, le vert l’emporte</small></h3>' +
       '<div class="pg-fields"><label class="pg-f" title="enduit simple (calque D3, vert) : 1 cm par défaut"><span>Épaisseur enduit simple D3 <i>ⓘ</i></span><div><input type="number" step="0.005" min="0" data-mk="d3" value="' + M.d3 + '"><em>m</em></div></label></div>' +

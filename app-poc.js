@@ -2067,6 +2067,7 @@
       ['Poignées des objets (④ Objets, plan de façade)', 'Balcon / palier : point ORANGE = hauteur du dessus, BLEUS = bords gauche / droit (largeur), VERT = hauteur du garde-corps, VIOLET = dessous de la dalle (épaisseur). Pierre / objet de bibliothèque : bords gauche / droit + haut. Escalier : rouge (haut) / vert (bas). Barrière : bouts + hauteur. Alt = sans aimantation.'],
       ['Objet sélectionné = poignées seules (④ Objets)', 'SURVOL d’un objet = contour orange pointillé + son nom. Une fois CLIQUÉ (sélectionné) : plus de cadre ni d’étiquette, seulement ses POIGNÉES et ses POINTS D’ACCROCHE (petits carrés, zone de prise large) : glisser un point d’accroche = déplacer l’objet en le tenant par CE point, qui s’aimante sur les points du plan (angles, milieux, perpendiculaire…). Alt = sans aimantation.'],
       ['⛰ Pente du terrain (④ Objets, groupe Terrain)', 'Carte « ⛰ Pente du terrain » de la façade affichée : hauteur de soubassement VISIBLE au bout gauche et au bout droit (m), puis « la pente va de … à … » (m depuis le bord gauche vu de dehors) : plat avant et après. Le sol du plan de façade suit (poignées 4 m / 7 m glissables) et la 3D montre le talus le long de la façade. « ↺ Plat » = terrain plat sur cette façade.'],
+      ['📐 Emprise au sol automatique (Création de plans)', 'Plus rien à mesurer : l’emprise AVANT travaux = contour de la maison du ① plan masse validé (zones découpées comprises : garage…) ; APRÈS travaux = ce contour élargi, trait par trait, de l’épaisseur de SA finition (ITE, enduit D3, rien = 0, retours contre un garage compris) + les volumes « en projet » (extension, carport… ; terrasse, perron et pergola non comptés). Sans plan masse validé : les volumes de ② et la finition de chaque façade. Recalculée à chaque changement, affichée dans ① et ⑤ (Avant / Après / Emprise créée) et reportée dans l’encadré « Emprise au sol » des pages et dans les champs Avant / Créée / Après. La mesure à la main (EMP) reste possible mais est remplacée au prochain changement dans Création de plans.'],
       ['Haut de l’ITE d’un pignon (⑤ Isolation & finitions)', 'Maison 2 pans, onglet d’un PIGNON : « Haut de l’ITE ». SANS débord de toit sur ce pignon (débord plus petit que l’ITE + 5 cm), l’ITE monte jusqu’au FAÎTAGE − 20 cm (point le plus haut du toit moins 20 cm) : trait bleu horizontal sous le faîtage sur le pignon, trait d’angle qui monte jusque-là (avec son trait du haut) sur les façades voisines, ITE écrêtée en 3D, surfaces recalculées. Avec un débord, l’ITE s’arrête sous le toit. Taper une hauteur (m) = réglage à la main (règlement contraire) ; vider = automatique.'],
       ['⬆⬇ Ordre d’affichage des objets (④ Objets)', 'Dans la carte d’un objet, « Affichage » : auto (le plus en avant passe devant), premier plan (devant tous les autres objets), arrière-plan (derrière les autres objets, toujours devant son mur) — comme l’ordre des calques d’AutoCAD, ex. un escalier devant un balcon.'],
       ['📏 Cotes partielles du plan masse (①)', 'Pas besoin de taper toutes les vraies longueurs : celles que tu connais recalent le cadastre, les autres (marquées « auto ») gardent la longueur du cadastre. Le plan masse se valide quand même ; la Validation signale seulement les cotes non mesurées.'],
@@ -7394,10 +7395,49 @@
     });
     return out;
   }
+  // ---- EMPRISE AU SOL AUTOMATIQUE (Création de plans) ----
+  // AVANT = contour de la maison du ① Plan masse validé (zones découpées comprises : garage…) ; APRÈS = ce contour élargi, trait par
+  // trait, de l'épaisseur de SA finition (ITE ou enduit D3, rien = 0) + les volumes « en projet » (extension, carport…). Sans plan masse
+  // validé : les volumes de ② (rectangles) et les finitions de chaque vue. Écrit dans scene.emprise (encadré « Emprise au sol » des
+  // pages, champs empAvant / empApres / empCreee) et dans G0.emp (affiché dans Création de plans).
+  function pgPolyArea(P) { let s = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.abs(s / 2); }
+  function pgOuter(P, d) {   // contour décalé vers l'extérieur de d[i] (mm) sur chaque trait ; marche entre 2 traits alignés d'épaisseurs différentes
+    const n = P.length, N = PUI.pmNorms(P), out = [], off = (i, j) => [P[j][0] + N[i][0] * d[i], P[j][1] + N[i][1] * d[i]];
+    for (let j = 0; j < n; j++) { const i = (j - 1 + n) % n, a = P[i], b = P[j], c = P[(j + 1) % n], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], den = u[0] * v[1] - u[1] * v[0];
+      if (Math.abs(den) < 1e-6 * Math.hypot(...u) * Math.hypot(...v)) { out.push(off(i, j)); if (Math.abs(d[i] - d[j]) > 0.5) out.push(off(j, j)); continue; }
+      const p = off(i, i), q = off(j, j), t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den; out.push([p[0] + u[0] * t, p[1] + u[1] * t]); }
+    return out;
+  }
+  function pgEmpCalc(G0) {
+    const M = G0.maison || {}, k = v => Math.round((+v || 0) * 1000), eI = Math.max(0, k(M.ite)), eD = Math.max(0, k(M.d3 == null ? 0.01 : M.d3)), th = f => f === 'ite' ? eI : f === 'd3' ? eD : 0;
+    const NOEMP = { terrasse: 1, perron: 1, pergola: 1 };   // pas de toit : hors emprise
+    const projet = (G0.vol && G0.vol.annexes || []).filter(a => a && a.projet && !a.zone && !NOEMP[a.nature] && +a.w > 0 && +a.d > 0), aP = projet.reduce((t, a) => t + (+a.w) * (+a.d), 0);
+    const pm = G0.pm;
+    if (pm && pm.ok && pm.poly && pm.poly.length >= 3) {
+      const VV = PUI.pmVirt ? PUI.pmVirt(pm) : { P: pm.poly, fins: pm.edges.map(e => (e || {}).fin || 'non') }, P = VV.P, d = VV.fins.map(th), O = pgOuter(P, d);
+      const av = pgPolyArea(P) / 1e6, ap = pgPolyArea(O) / 1e6 + aP, cp = Q => Q.map(q => ({ x: Math.round(q[0]), y: Math.round(q[1]) }));
+      return { src: 'pm', avant: Math.round(av * 100) / 100, apres: Math.round(ap * 100) / 100, iso: Math.round((pgPolyArea(O) / 1e6 - av) * 100) / 100, proj: Math.round(aP * 100) / 100, polysAvant: [cp(P)], polysApres: [cp(O)] };
+    }
+    // sans plan masse validé : volumes de ② (corps principal + annexes existantes), finition de chaque vue sur le corps principal
+    const boxes = pgBoxes(M, k).filter(b => !b.projet && !NOEMP[b.nature]); if (!boxes.length) return null;
+    const av = boxes.reduce((t, b) => t + b.w * b.d, 0) / 1e6, mb = boxes[0], fin = vk => th(pgFin(pgEff(vk), mb));
+    const wA = mb.w + fin('pignon-g') + fin('pignon-d'), dA = mb.d + fin('avant') + fin('arriere'), iso = (wA * dA - mb.w * mb.d) / 1e6;
+    return { src: 'vol', avant: Math.round(av * 100) / 100, apres: Math.round((av + iso + aP) * 100) / 100, iso: Math.round(iso * 100) / 100, proj: Math.round(aP * 100) / 100 };
+  }
+  function pgEmpAuto(G0) {
+    const r = pgEmpCalc(G0); if (!r) return null; r.iso = Math.round((r.apres - r.avant - r.proj) * 100) / 100; G0.emp = { avant: r.avant, apres: r.apres, iso: r.iso, proj: r.proj, src: r.src };
+    const em0 = scene.emprise || {};
+    if (em0.auto && em0.avant === r.avant && em0.apres === r.apres) return r;   // rien de neuf
+    const em = { avant: r.avant, apres: r.apres, polysAvant: r.polysAvant || [], polysApres: r.polysApres || [], auto: true, at: Date.now() };
+    scene.emprise = em; const f2 = x => (Math.round(x * 100) / 100).toFixed(2);
+    pages.forEach(pg => { if (!pg.template) return; pg.layoutData = pg.layoutData || {}; pg.layoutData.empAvant = f2(em.avant); pg.layoutData.empApres = f2(em.apres); pg.layoutData.empCreee = f2(em.apres - em.avant); });
+    dirtySinceSave = true; return r;
+  }
   async function pgGenerate(withHistory) {
     pgSpace();
     await ensureLibData();
     const G0 = pgData(), M = G0.maison;
+    try { pgEmpAuto(G0); } catch (e) { }   // EMPRISE AU SOL recalculée à chaque changement (avant / après travaux)
     const black = (name) => { const id = ensureLayer(name, '#000000'), l = layerById(id); if (l && /^#e8ebf2$/i.test(l.color)) l.color = '#000000'; return id; };   // traits NOIRS
     const lay = { sol: black('FAÇADE - sol'), murs: black('FAÇADE - murs'), toit: black('FAÇADE - toit'), ite: ensureLayer('X - ISOLANT', '#1b5cff'), d3: ensureLayer('X - D3', '#00ff3f'), vois: ensureLayer('FAÇADE - bâtiment voisin', '#8c929c') };
     lay.aide = pgAideLayer();   // ligne des menuiseries : trait d'aide BLANC, non imprimé

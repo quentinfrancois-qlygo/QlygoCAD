@@ -426,3 +426,38 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-selhint button{pointer-events:auto;background:rgba(16,20,29,.9);color:#8892B0;border:1px solid var(--border);border-radius:6px;font:700 11.5px system-ui,sans-serif;padding:3px 8px;cursor:pointer}
 .pg-selhint button.on{color:#3ecf8e;border-color:#3ecf8e}
 .pg-bdrag .pg-ohd{display:none}
+/* CODE COULEUR des objets (v1.1.176) : la même couleur sur le bouton ＋, la carte et le cadre du plan */
+.pg-addc::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--oc);margin-right:6px;vertical-align:1px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.pg-ocard{border-left:4px solid var(--oc,var(--border)) !important}
+.pg-shb[style*="--oc"]:hover,.pg-shb[style*="--oc"].on{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 16%,transparent)}
+.pg-shb[style*="--oc"] span{background:var(--oc);color:#10141d}
+.pg-shb.sel[style*="--oc"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,transparent)}
+.pg-shb.blk[style*="--oc"]{border-color:var(--oc)}
+/* 🧩 PARTIES DE LA FAÇADE : bleu = façade, orange = pignon */
+.pg-pbar{display:flex;align-items:stretch;height:58px;border-radius:10px;overflow:hidden;border:1px solid var(--border);margin:6px 0 10px;user-select:none}
+.pg-part{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;cursor:pointer;color:#fff;font:700 13px system-ui,sans-serif;transition:filter .12s}
+.pg-part:hover{filter:brightness(1.18)}
+.pg-part.fac{background:linear-gradient(180deg,#3b6fb5,#2c5490)}
+.pg-part.pig{background:linear-gradient(180deg,#ff8a5c,#d96a3d);clip-path:polygon(0 30%,50% 0,100% 30%,100% 100%,0 100%);padding-top:12px}
+.pg-part span{font-weight:600;font-size:12px;opacity:.9}
+.pg-psep{flex:0 0 8px;background:#f0f0f0;cursor:ew-resize;position:relative}
+.pg-psep::after{content:'⇔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;color:#333}
+.pg-psep:hover,.pg-psep.drag{background:#EDA020}
+.pg-prow{display:flex;flex-wrap:wrap;gap:8px}
+.pg-pcard{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--surface2);border-left:4px solid #3b6fb5}
+.pg-pcard.pig{border-left-color:#ff8a5c}
+.pg-pcard label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.pg-pnum{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#3b6fb5;color:#fff;font-size:12px}
+.pg-pcard.pig .pg-pnum{background:#ff8a5c;color:#10141d}
+.pg-pseg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.pg-pseg button{background:transparent;border:0;color:var(--muted);font:700 12px system-ui,sans-serif;padding:4px 9px;cursor:pointer}
+.pg-pseg button.on{background:#3b6fb5;color:#fff}
+.pg-pseg button[data-pt="pig"].on{background:#ff8a5c;color:#10141d}
+.pg-pseg button:disabled{opacity:.35;cursor:not-allowed}
+.pg-pact button{background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:2px 8px;margin-left:2px}
+.pg-pcard select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font:12.5px Inter,sans-serif}
+.pg-pcard input[type=number]{background:var(--bg)}
+.pg-pbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pg-pbtns .pg-add{width:auto;flex:none}
+.pg-addc{position:relative;padding-left:20px !important}
+.pg-addc::before{position:absolute;left:8px;top:50%;margin:-4.5px 0 0 0}

@@ -732,6 +732,7 @@
       // mémorise la ZONE : pour ÉTIRER, seuls les sommets situés DEDANS se déplaceront.
       lastSelBox = { x0: Math.min(selStart.w.x, raw.x), y0: Math.min(selStart.w.y, raw.y), x1: Math.max(selStart.w.x, raw.x), y1: Math.max(selStart.w.y, raw.y) };
     }
+    if (hits.some(h => h.lnk)) { selected = selected.filter(h => !h.lnk); if (!selected.length) { echo('🔁 Copie automatique verrouillée : dessine dans la rangée AVANT / APRÈS du haut, cette case suit toute seule (ajuste son cadrage avec le rectangle « Zones liées »).'); refreshProps(); syncCurrentLayer(); syncTextControls(); return; } }
     echo(selMsg()); refreshProps(); syncCurrentLayer(); syncTextControls();
   }
   // Message de sélection : indique le calque (et s'il est verrouillé = non déplaçable).
@@ -1736,7 +1737,7 @@
     } else {
       if (lastCmd) item('↩️ Répéter : ' + lastCmd, () => acceptOrRepeat(), 'Entrée');
       if (clipboard && clipboard.ents && clipboard.ents.length) item('📌 Coller', () => paste(), 'Ctrl+V');
-      item('▦ Tout sélectionner', () => { selected = scene.entities.filter(x => layPickable(x.layer)); if (tool !== 'select') setTool('select'); echo(selected.length + ' objet(s) sélectionné(s).'); refreshProps(); syncCurrentLayer(); paint(); }, 'Ctrl+A');
+      item('▦ Tout sélectionner', () => { selected = scene.entities.filter(x => layPickable(x.layer) && !x.lnk); if (tool !== 'select') setTool('select'); echo(selected.length + ' objet(s) sélectionné(s).'); refreshProps(); syncCurrentLayer(); paint(); }, 'Ctrl+A');
       sep();
       item('🔍 Zoom étendu', () => { pushView(); fitContent(); });
       item('🔍 Zoom fenêtre', () => setTool('zoomwin'));
@@ -1923,6 +1924,7 @@
     EMPRISE: 'emprise', EMP: 'emprise', EMPRISEAUSOL: 'emprise',
     AIDE: () => openHelp(), HELP: () => openHelp(), RACCOURCIS: () => openHelp(),
     PLANMASSE: () => pmStart(), LIREPLANMASSE: () => pmStart(), VUE3D: () => pg3dOpenWin(), '3D': () => pg3dOpenWin(),
+    RECOPIE: () => lnkToggle(), RECOPIEAUTO: () => lnkToggle(), OBJETPLANS: () => goSpace('plans'), OBJET: () => goSpace('classic'), CLASSIQUE: () => goSpace('classic'),
     PLANS: openPlansPanel, CREATION: openPlansPanel, CREATIONPLANS: openPlansPanel, FACADE: openPlansPanel, FACADES: openPlansPanel, FAC: openPlansPanel,
     CADASTRE: () => cadastreCmd(false), CAD: () => cadastreCmd(false), CADASTRETOUT: () => cadastreCmd(false), CADTOUT: () => cadastreCmd(false), CADASTREPARCELLE: () => cadastreCmd(true), CADPARCELLE: () => cadastreCmd(true),
     RUE: () => askStreet(v => { if (!applyStreetName()) echo('🛣 Rue « ' + v + ' » enregistrée — tape VOIRIE pour poser le texte sur le plan masse.'); }),
@@ -1988,6 +1990,8 @@
       ['LIGNE · L', 'Ligne (Échap = finir la chaîne)'], ['POLYLIGNE · PL', 'Polyligne (Échap / Entrée = valider)'],
       ['RECTANGLE · REC', 'Rectangle'], ['CERCLE · C', 'Cercle'], ['ARC · A', 'Arc 3 points'], ['POLYGONE · POL', 'Polygone (nombre de côtés dans le ruban)'],
       ['TEXTE · T', 'Texte : clic = point, glisser = zone (alignement H/V dans le ruban)'],
+      ['📐 Objet / 🏗 Objet plans (onglets en bas) · OBJET / OBJETPLANS', 'DEUX Objets séparés dans le même fichier : 📐 Objet = le DESSIN CLASSIQUE (tes traits), 🏗 Objet plans = la CRÉATION DE PLANS (plans générés). L’Objet plans naît comme une copie de ton tableau (cadres DPC02 / DPC03 / DPC04, titres, zones liées) sans tes dessins, et les plans générés s’y posent dans les bonnes cases. Les pages DP / PDF montrent l’Objet actif : en dessin classique, rien à valider dans la Création de plans pour télécharger tes PDF. Chaque Objet a son propre Ctrl+Z.'],
+      ['🔁 Recopie auto (onglet en bas) · RECOPIE', 'Dans les DEUX Objets : ce que tu dessines dans les rangées AVANT / APRÈS en haut du tableau (DPC02, DPC03, DPC04, chaque colonne de façade) se recopie TOUT SEUL dans les cases du dessous (1:100, 1:150, 1:200…), à la même place dans la case. Les copies sont VERROUILLÉES (ni sélectionnables ni modifiables) : on ne modifie que les rangées du haut, puis on ajuste les rectangles « Zones liées » de chaque case. 1re activation : si les cases du dessous ont déjà des traits, confirmation puis ils sont REMPLACÉS par la copie. Clic sur l’onglet (ou RECOPIE) = éteindre / rallumer dans l’Objet affiché.'],
       ['🏗 Création de plans · PLANS', 'Page entière (détachable sur un 2e écran, molette pour défiler). 5 ÉTAPES en haut : ① Plan masse (commun) → ② Maison & toiture → ③ Menuiseries → ④ Objets (balcons, escaliers, toiture, eaux pluviales, véranda / carport glissés) → ⑤ Isolation & finitions, puis à droite le bouton 🚦 Validation (rouge = points bloquants, vert = prêt) ; aux étapes 2 à 5, onglets Face avant / Face arrière / Pignon gauche / Pignon droit — une seule vue à la fois. Les étapes 2 à 5 (🔒) s’ouvrent quand le plan masse est validé (un dossier déjà dessiné garde l’accès direct ; sans cadastre, on arrive sur ② et « Continuer sans plan masse » au ①). Le dossier repris du repérage = petite pastille 📥 en haut (survol = ses remarques). Tout se dessine en direct dans le tableau « DPC04 - PLANS FACADES » : rangée AVANT et rangée APRÈS (ITE en bleu). Traits noirs, tous en 0,01 mm. « ↗ Fenêtre séparée » = vraie fenêtre pour un 2e écran'],
       ['⇄ Miroir de … (bouton à droite des onglets)', 'La vue affichée reprend en MIROIR les extensions de sa vue opposée (avant ↔ arrière, pignon gauche ↔ pignon droit) ; menuiseries et ITE restent propres à chaque vue (ex. ITE sur le pignon gauche mais pas sur le droit). Re-clic = annuler'],
       ['🚦 Validation des plans (Création de plans)', 'Bouton à DROITE des 4 étapes, rouge tant qu’il reste un point bloquant (⛔ n), vert quand tout est bon (✓ prêt / ✅ validés / ✎ à revalider). Deux cases : à GAUCHE en vert les points bons, à DROITE en rouge les points bloquants (+ en orange ce qui est « à vérifier », sans bloquer). Chaque ligne porte le numéro de son étape ; clic = y aller (bonne étape, bonne façade). Teinte manquante : bouton « 🎨 Choisir la teinte » directement sur la ligne. Plus aucun point rouge → « ✔ Valider les plans pour la DP ». Tant qu’il reste du rouge, l’export DP02 / DP03 / DP04 (Publier PDF, Imprimer / PDF) est refusé ; plans pas validés ou modifiés depuis = question avant d’exporter. La validation est enregistrée dans le plan ; toute modification demande de revalider.'],
@@ -2001,7 +2005,7 @@
       ['🔁 Après travaux (④ Création de plans)', 'Par défaut chaque menuiserie GARDE son volet après travaux. Tableau « Après travaux » : « Volet après » = Aucun (retiré), Battant, Roulant ou Roulant solaire (dessiné comme un roulant) — case bleue = changé. « ＋ Pompe à chaleur (groupe extérieur) » = un groupe dessiné sur la rangée APRÈS de la façade. Bloc (bibliothèque) = le dessin pris dans ta bibliothèque d’OBJETS (★ = tes blocs perso ; un bloc nommé PAC / pompe / clim est proposé d’office), étiré aux dimensions EXACTES ; « — dessin standard » sinon. Pose : au sol (plots), sur pieds / support, ou fixée au mur (console) — la hauteur du bas est proposée selon la pose et reste modifiable. Position depuis le bord gauche (vide = centré), hauteur du bas depuis le sol, largeur, hauteur, profondeur (3D). Le bloc est OPAQUE : il cache le mur, l’ITE et les menuiseries derrière lui (bien net sur le plan) et il apparaît aussi en Vue 3D après travaux. Les rectangles VIOLETS (zone PAC) du repérage travaux sont repris automatiquement à l’import (📥, position et taille d’après la photo) ; ✕ = retirer'],
       ['📐 Surfaces à traiter (⑤ Création de plans)', 'Tableau calculé sur les plans APRÈS, pour chaque face et chaque volume en ITE ou enduit D3 : surface brute du mur au-dessus du rail de départ (pignons triangulaires, soubassement et sous-sol apparent compris, moins ce que cache un volume plus en avant), menuiseries déduites, surface NETTE, et retours de tableaux en mètres linéaires (2 jambages + linteau de chaque baie). Totaux ITE et D3 en bas. Se met à jour à chaque changement.'],
       ['📥 Repérage travaux (Création de plans)', 'Reprend le repérage travaux du dossier QLYGO : largeur de chaque façade (cote maison), hauteurs, débord, menuiseries M1, M2… (taille, nature, position et allège lues sur la photo), ITE (cases de la fiche, zones dessinées, rail de départ, épaisseur). Automatique à la 1re ouverture d’un dossier ; le résumé « à vérifier » = pastille 📥 en haut de la page (survol pour le lire). Re-clic = 2 clics (remplace largeurs, menuiseries et ITE ; garde les extensions). Avec des volumes (plan masse), la cote de largeur de la photo est recalée sur la bonne partie de la façade (ex. 15,20 m de maison sur 18,50 m avec le garage) et un volume hors de la zone ITE dessinée devient « non isolé » ; une zone D3 (verte) passe le volume qui la porte en enduit simple D3. UNITÉS : chaque valeur est lue en cm, m ou mm selon ce qui est plausible (« 2,30 », « 230 », « 2300 mm », « 2m30 » = 2,30 m ; une largeur de menuiserie 10× ou 100× différente de son contour sur la photo est corrigée) — chaque correction est listée « à vérifier »'],
-      ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
+      ['🏗 MODE CRÉATION DE PLANS (bandeau en haut)', 'Actif tant qu’on est dans l’« 🏗 Objet plans ». Bouton « ✏ Dessin classique » du bandeau = revenir à ton Objet classique (et fermer la page). Actif tant que la page Création de plans est ouverte (ici ou en fenêtre séparée). Souris près d’une menuiserie générée = cadre orange sur TOUT le bloc ; glisser = gauche / droite ; Maj + glisser = haut / bas ; clic = sélection du bloc. Elle bouge en même temps dans la rangée AVANT et APRÈS. « Quitter » = retour au dessin classique (traits retouchables un par un)'],
       ['🧱 Volumes — plan masse (Création de plans)', 'La maison telle qu’elle est sur le plan masse : la Maison (longueur le long de la face avant × profondeur, faîtage parallèle ou perpendiculaire) + ce qui y est collé (garage, véranda, aile…) : « Collé au côté gauche / droit » (+ de combien il dépasse DEVANT la face avant), « devant » / « derrière » (+ distance depuis le bord gauche de la maison) ou position libre X / Y ; largeur, profondeur, hauteurs, toit, « isolé (ITE) », « toit de la maison prolongé au-dessus » (le toit continue au-dessus du garage jusqu’à son faîtage, son pignon reste devant). Les 4 vues sont dessinées à partir d’eux (un volume devant cache ce qui est derrière). Croquis vu de dessus pour vérifier'],
       ['📐 Lire le plan masse · PLANMASSE', 'Bouton dans Volumes (ou commande PLANMASSE) : la page se range ; l’emprise AVANT travaux déjà mesurée (EMP) est pré-choisie, sinon clique la ou les zones de la maison (garage compris ; → élargir, ← resserrer, clic sur une zone prise = la retirer), Entrée. Puis la FACE AVANT : proposée en bleu d’après les cotes du repérage (Entrée = OK) ou clique son bord. Le contour est redressé (murs un peu biais, points en trop du cadastre) et découpé en volumes ; parmi les découpages possibles d’un L (maison + garage, ou grande boîte + bande) on garde celui qui colle aux cotes du repérage. Échap = revenir / annuler. Vérifie ensuite les hauteurs'],
       ['📏 Contrôle des cotes du repérage (Volumes)', 'Chaque cote de largeur du repérage doit correspondre à une partie de sa façade : ✓ = OK (ex. 15,20 m = la maison, façade totale 18,50 m avec le garage) ; ⚠ = écart non expliqué → il manque un volume (garage, véranda, aile…). À l’import, si les cotes ne collent pas à une seule boîte (ex. face avant 5 m, arrière 10 m), le volume manquant est lu sur l’emprise AVANT travaux du plan masse, ou à défaut DÉDUIT des 4 cotes (à vérifier)'],
@@ -2392,7 +2396,7 @@
     const k = e.key;
     if (e.ctrlKey || e.metaKey) {
       const kl = k.toLowerCase();
-      if (kl === 'a') { e.preventDefault(); selected = scene.entities.filter(x => layPickable(x.layer)); if (tool !== 'select') setTool('select'); echo(selected.length + ' objet(s) sélectionné(s).'); refreshProps(); syncCurrentLayer(); paint(); return; }
+      if (kl === 'a') { e.preventDefault(); selected = scene.entities.filter(x => layPickable(x.layer) && !x.lnk); if (tool !== 'select') setTool('select'); echo(selected.length + ' objet(s) sélectionné(s).'); refreshProps(); syncCurrentLayer(); paint(); return; }
       if (kl === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
       if (kl === 'y') { e.preventDefault(); redo(); return; }
       if (kl === 'c') { e.preventDefault(); copySel(false); return; }
@@ -5017,14 +5021,23 @@
     // Menu déroulant : aller DIRECTEMENT à une page sans faire défiler les onglets.
     const sel = document.createElement('select'); sel.className = 'ptab-select'; sel.title = 'Aller à une page / présentation';
     const opt = (val, label, on) => { const o = document.createElement('option'); o.value = val; o.textContent = label; if (on) o.selected = true; return o; };
-    sel.appendChild(opt('model', '📐 Objet', objetActive));
+    sel.appendChild(opt('model', '📐 Objet', objetActive && objSpace === 'classic'));
+    sel.appendChild(opt('model:plans', '🏗 Objet plans', objetActive && objSpace === 'plans'));
     pages.forEach(p => sel.appendChild(opt(p.id, '📄 ' + p.name, activePage === p.id)));
-    sel.onchange = () => setActivePage(sel.value);
+    sel.onchange = () => { if (sel.value === 'model:plans') goSpace('plans'); else if (sel.value === 'model') goSpace('classic'); else setActivePage(sel.value); };
     bar.appendChild(sel);
     const mk = (label, on, fn) => { const b = document.createElement('button'); b.className = 'ptab' + (on ? ' active' : ''); b.textContent = label; b.onclick = fn; return b; };
     // Clic droit sur une page DP = l'exporter en PDF (tout, ou choisir les pages).
     const ctx = (el, p) => { if (p.template && QCAD.layouts[p.template]) { el.title = 'Clic droit : exporter en PDF'; el.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); showPageExportMenu(p, ev.clientX, ev.clientY); }); } return el; };
-    bar.appendChild(mk('📐 Objet', objetActive, () => setActivePage('model')));
+    // 2 Objets : 📐 dessin classique · 🏗 création de plans (chacun ses traits, ses pages / PDF suivent l'Objet affiché)
+    { const b1 = mk('📐 Objet', objetActive && objSpace === 'classic', () => goSpace('classic')); b1.title = 'Objet du DESSIN CLASSIQUE (tes traits) — les pages / PDF affichent cet Objet quand il est actif';
+      const b2 = mk('🏗 Objet plans', objetActive && objSpace === 'plans', () => goSpace('plans')); b2.title = 'Objet de la CRÉATION DE PLANS (plans générés, posés dans ton tableau) — les pages / PDF affichent cet Objet quand il est actif';
+      if (!objetActive) (objSpace === 'plans' ? b2 : b1).classList.add('ptab-space');
+      bar.appendChild(b1); bar.appendChild(b2);
+      const st = (scene.lnkOn || {})[objSpace], r = mk(st === false ? '🔁 Recopie : non' : '🔁 Recopie auto', false, () => lnkToggle());
+      r.classList.add('ptab-lnk'); if (st !== false) r.classList.add('on');
+      r.title = st === false ? 'Recopie automatique ÉTEINTE dans cet Objet — clic pour l’activer (les rangées AVANT / APRÈS du tableau se recopient dans les cases 1:100, 1:150, 1:200…)' : 'Recopie automatique : ce que tu dessines dans les rangées AVANT / APRÈS du tableau se recopie tout seul dans les cases du dessous (copies verrouillées) — clic pour l’éteindre dans cet Objet';
+      bar.appendChild(r); }
     pages.forEach(p => {
       if (p.template === 'dp03' || p.template === 'dp04') bar.appendChild(ctx(mkFacadeTab(p), p));
       else bar.appendChild(ctx(mk(p.name, activePage === p.id, () => setActivePage(p.id)), p));
@@ -5319,6 +5332,7 @@
   // ⑤ CONTRÔLE « PRÊT DP » avant tout export DP2 / DP3 / DP4 des plans de la Création de plans : un point ⛔ bloque l'export
   // (comme le repérage travaux) ; plans pas encore validés (ou modifiés depuis) : on demande confirmation, avec ce qui reste à vérifier.
   function dpGate(tpls) {
+    if (objSpace !== 'plans') return true;   // DESSIN CLASSIQUE : ses PDF ne dépendent JAMAIS de la Création de plans (rien à valider)
     const G0 = scene.plansGen; if (!G0 || !G0.vues || !(G0.pm || G0.rep) || !PUI.dpCheck) return true;   // plan dessiné à la main : pas de contrôle
     if (!tpls.some(t => t === 'dp02' || t === 'dp03' || t === 'dp04')) return true;
     const L = PUI.dpCheck(G0), bloc = L.filter(x => x.k === 'bloc'), go = () => { try { PUI.goStep('pret'); openPlansPanel(); } catch (e) { } };
@@ -5951,8 +5965,11 @@
   function serializeScene() {
     const pool = [], idx = new Map();
     const pid = p => { let i = idx.get(p); if (i == null) { i = pool.length; pool.push({ x: p.x, y: p.y }); idx.set(p, i); } return i; };
-    const ents = scene.entities.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
-    return { v: 1, pts: pool, ents, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', cadastre: scene.cadastre || null, plansGen: scene.plansGen ? JSON.parse(JSON.stringify(scene.plansGen, (k, v) => k === '_lib' ? undefined : v)) : null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
+    const ser = L => L.map(e => { const o = {}; for (const k in e) { if (k === 'points' || k === 'center') continue; o[k] = e[k]; } o.pts = e.points.map(pid); if (e.center) o.c = pid(e.center); return o; });
+    // 2 espaces Objet : ents = DESSIN CLASSIQUE (toujours), entsP = OBJET PLANS (création de plans), quel que soit l'espace affiché
+    const cls = objSpace === 'plans' ? spaceStash.ents : scene.entities, pls = objSpace === 'plans' ? scene.entities : (spaceStash ? spaceStash.ents : null);
+    const ents = ser(cls), entsP = pls ? ser(pls) : null;
+    return { v: 1, pts: pool, ents, entsP, lnkOn: scene.lnkOn ? Object.assign({}, scene.lnkOn) : null, layers: scene.layers.map(l => { const o = Object.assign({}, l); if (hatchHidden && hatchHidden.layers.indexOf(l.id) >= 0) o.visible = true; return o; }), layerGroups: layerGroups().map(g => ({ id: g.id, name: g.name })), layerOrder: Array.isArray(scene.layerOrder) ? scene.layerOrder.slice() : null, emprise: scene.emprise || null, rue: scene.rue || '', cadastre: scene.cadastre || null, plansGen: scene.plansGen ? JSON.parse(JSON.stringify(scene.plansGen, (k, v) => k === '_lib' ? undefined : v)) : null, pages: pages.map(p => Object.assign({}, p)), currentLayer, clientInfo: Object.assign({}, clientInfo), scaleStyles: JSON.parse(JSON.stringify(scaleStyles || {})) };
   }
   function applyDoc(d) {
     const pool = (d.pts || []).map(p => ({ x: p.x, y: p.y }));
@@ -5963,13 +5980,19 @@
     scene.rue = typeof d.rue === 'string' ? d.rue : '';
     scene.cadastre = (d.cadastre && typeof d.cadastre === 'object') ? d.cadastre : null;
     scene.plansGen = (d.plansGen && typeof d.plansGen === 'object') ? d.plansGen : null; pgTLReset();
-    scene.entities = (d.ents || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
+    const deser = L => (L || []).map(o => { const e = {}; for (const k in o) { if (k === 'pts' || k === 'c') continue; e[k] = o[k]; } e.points = (o.pts || []).map(i => pool[i]).filter(Boolean); if (o.c != null) e.center = pool[o.c]; return e; });
+    scene.entities = deser(d.ents); objSpace = 'classic'; lnkSig = null;
+    spaceStash = Array.isArray(d.entsP) ? { ents: deser(d.entsP), history: [], redo: [] } : null;
+    scene.lnkOn = (d.lnkOn && typeof d.lnkOn === 'object') ? Object.assign({}, d.lnkOn) : {};
     pages = (d.pages || []).map(p => Object.assign({}, p));
     scaleStyles = (d.scaleStyles && typeof d.scaleStyles === 'object') ? JSON.parse(JSON.stringify(d.scaleStyles)) : {};
     currentLayer = (d.currentLayer && scene.layers.some(l => l.id === d.currentLayer)) ? d.currentLayer : scene.layers[0].id; baseLayer = currentLayer;
     if (d.clientInfo && typeof d.clientInfo === 'object') { clientInfo = { civ: d.clientInfo.civ || '', nom: d.clientInfo.nom || '', prenom: d.clientInfo.prenom || '' }; saveClientInfo(); }
     history = []; redoStack = []; selected = []; draft = []; op = null; opGhost = null; trimPreview = null; gripDrag = hotGrip = null;
-    markClean();
+    if (spaceStash) { spaceStash.history = []; spaceStash.redo = []; }
+    markClean(); try { lnkSync(); } catch (e) { }
+    // le panneau Création de plans est ouvert (onglet changé / fichier ouvert pendant la création) : on reste dans l'Objet plans
+    if (typeof pgModeOpen === 'function' && pgModeOpen()) spaceSwap('plans');
   }
   function hasContent() { return scene.entities.length > 0; }
   function autoName() { const d = new Date(), p = x => String(x).padStart(2, '0'); return 'Plan ' + p(d.getDate()) + '-' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + 'h' + p(d.getMinutes()); }
@@ -7268,13 +7291,13 @@
     const title = scene.entities.find(e => e.type === 'text' && /DPC?\s*0?4/i.test(e.text || '') && /FA[CÇ]ADE/i.test(e.text || ''));
     if (!title) return null;
     const tp = title.points[0], segs = [];
-    for (const e of scene.entities) { if (e.type !== 'polyline' || e.pg || e.mepTarget || e._lib) continue; const p = e.points; for (let i = 1; i < p.length; i++) segs.push([p[i - 1], p[i]]); if (e.closed && p.length > 2) segs.push([p[p.length - 1], p[0]]); }
+    for (const e of scene.entities) { if (e.type !== 'polyline' || e.pg || e.mepTarget || e._lib || e.lnk) continue; const p = e.points; for (let i = 1; i < p.length; i++) segs.push([p[i - 1], p[i]]); if (e.closed && p.length > 2) segs.push([p[p.length - 1], p[0]]); }
     const H = segs.filter(s2 => Math.abs(s2[0].y - s2[1].y) < 2).map(s2 => ({ y: s2[0].y, x0: Math.min(s2[0].x, s2[1].x), x1: Math.max(s2[0].x, s2[1].x) }));
     const Vt = segs.filter(s2 => Math.abs(s2[0].x - s2[1].x) < 2).map(s2 => ({ x: s2[0].x, y0: Math.min(s2[0].y, s2[1].y), y1: Math.max(s2[0].y, s2[1].y) }));
     const out = {};
     for (const [vk] of PG_VIEWS) {
       let best = null, bd = Infinity;
-      for (const e of scene.entities) { if (e.type !== 'text' || !PG_LABEL[vk].test(e.text || '')) continue; const q = e.points[0]; if (q.y > tp.y + 1 || q.y < tp.y - 80000 || q.x < tp.x - 3000) continue; const d = Math.hypot(q.x - tp.x, q.y - tp.y); if (d < bd) { bd = d; best = e; } }   // sous le titre DPC04 et à sa droite (pas le tableau voisin)
+      for (const e of scene.entities) { if (e.type !== 'text' || e.lnk || !PG_LABEL[vk].test(e.text || '')) continue; const q = e.points[0]; if (q.y > tp.y + 1 || q.y < tp.y - 80000 || q.x < tp.x - 3000) continue; const d = Math.hypot(q.x - tp.x, q.y - tp.y); if (d < bd) { bd = d; best = e; } }   // sous le titre DPC04 et à sa droite (pas le tableau voisin)
       if (!best) continue;
       const lb = R._bbox(best), ly = (lb[1] + lb[3]) / 2, lx = (lb[0] + lb[2]) / 2;
       // colonne : traits verticaux qui descendent sous le titre de colonne, le plus proche à gauche / à droite
@@ -7348,6 +7371,7 @@
     return out;
   }
   async function pgGenerate(withHistory) {
+    pgSpace();
     await ensureLibData();
     const G0 = pgData(), M = G0.maison;
     const black = (name) => { const id = ensureLayer(name, '#000000'), l = layerById(id); if (l && /^#e8ebf2$/i.test(l.color)) l.color = '#000000'; return id; };   // traits NOIRS
@@ -7923,6 +7947,7 @@
     return { W, D, DL, DR, top: pts, zmax: zm, umax: (Math.min(...um) + Math.max(...um)) / 2, zw: [z0, zW], He, Hf: k(RF.Hf), Hs: Math.max(0, k(M.Hs)), lv, flat, sides, ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: Math.max(10, k(M.d3 == null ? 0.01 : M.d3)) };
   }
   function dp3Place(G0) {
+    pgSpace();
     scene.entities = scene.entities.filter(e => !e.dp3); selected = selected.filter(e => !e.dp3);
     const dir0 = dp3Dir(G0), g0 = dp3Geom(G0, dir0); if (!g0 || !(g0.W > 500)) return 0;
     const M = G0.maison || {}, main = pgBoxes(M, v => Math.round((+v || 0) * 1000)).find(b => b.main), finOf = vk => main ? pgFin(pgEff(vk), main) : '';
@@ -7985,6 +8010,7 @@
   }
   let pm2Own = false;
   function pm2Place(G0) {
+    pgSpace();
     const pm = G0.pm; if (!pm) return 0; let F = pm2Frames();
     scene.entities = scene.entities.filter(e => !e.pm2); selected = selected.filter(e => !e.pm2);
     pm2Own = !F.length; if (!F.length) F = pm2OwnFrames(pm);
@@ -8050,13 +8076,127 @@
   var pgMDrag = null, pgHover = null, pgOrigins = {}, pgRowHot = null;   // var : lus par les gestionnaires souris déclarés plus haut
   function pgExclFit() { const tb = document.querySelector('.titlebar'); document.documentElement.style.setProperty('--pg-top', (tb ? Math.round(tb.getBoundingClientRect().bottom) : 46) + 'px'); }
   window.addEventListener('resize', () => { const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgExclFit(); });
-  function pgModeOn() { const pan = $('plansPanel'); return !!((pan && pan.classList.contains('open')) || pgWinOpen); }
+  function pgModeOn() { return objSpace === 'plans'; }
+  function pgModeOpen() { const pan = $('plansPanel'); return !!((pan && pan.classList.contains('open')) || pgWinOpen); }   // MODE CRÉATION DE PLANS = on travaille dans l'« 🏗 Objet plans »
   function pgModeSync() {
     let b = $('planBadge');
-    if (!b) { const tb = document.querySelector('.titlebar'), ref = $('baseBadge'); if (!tb) return; b = document.createElement('span'); b.id = 'planBadge'; b.className = 'plan-badge'; b.innerHTML = '🏗 MODE CRÉATION DE PLANS <button title="Revenir au dessin classique (ferme la page Création de plans)">Quitter</button>'; tb.insertBefore(b, ref ? ref.nextSibling : null); b.querySelector('button').onclick = pgModeQuit; }
+    if (!b) { const tb = document.querySelector('.titlebar'), ref = $('baseBadge'); if (!tb) return; b = document.createElement('span'); b.id = 'planBadge'; b.className = 'plan-badge'; b.innerHTML = '🏗 MODE CRÉATION DE PLANS <button data-b="page" title="Rouvrir la page Création de plans">📋 Page</button><button data-b="quit" title="Revenir au dessin classique (son propre Objet, ses propres PDF)">✏ Dessin classique</button>'; tb.insertBefore(b, ref ? ref.nextSibling : null); b.querySelector('[data-b="quit"]').onclick = pgModeQuit; b.querySelector('[data-b="page"]').onclick = () => openPlansPanel(); }
+    { const pan = $('plansPanel'), pb = b.querySelector('[data-b="page"]'); if (pb) pb.style.display = pan && pan.classList.contains('open') ? 'none' : ''; }
     const on = pgModeOn(); b.style.display = on ? '' : 'none'; if (!on && pgHover) { pgHover = null; cv.style.cursor = 'none'; paintOverlay(); }
   }
-  function pgModeQuit() { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); if (pgWinOpen) { pgSend({ t: 'close' }); pgWinOpen = false; } pgModeSync(); echo('✏ Retour au dessin classique (les menuiseries générées redeviennent des traits).'); }
+  function pgModeQuit() { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); if (pgWinOpen) { pgSend({ t: 'close' }); pgWinOpen = false; } spaceSwap('classic'); pgModeSync(); echo('✏ Retour au DESSIN CLASSIQUE : son propre Objet (📐 Objet) et ses propres PDF — rien à valider dans la Création de plans.'); }
+  // ======================= 2 ESPACES OBJET (Quentin, 11/12) =======================
+  // 📐 Objet = DESSIN CLASSIQUE (tes traits, tes PDF) · 🏗 Objet plans = CRÉATION DE PLANS (les plans générés, ses PDF).
+  // Les deux sont dans le même fichier mais ne se mélangent jamais : scene.entities = l'espace ACTIF, l'autre attend
+  // dans spaceStash (avec son propre Ctrl+Z). L'Objet plans naît comme une COPIE DE TON TABLEAU (cadres, titres, zones
+  // liées, rose des vents) sans tes dessins ; les plans générés s'y posent dans les bonnes cases (DP2, DP3, DP4).
+  var objSpace = 'classic', spaceStash = null;
+  function pgSpace() { if (objSpace !== 'plans') spaceSwap('plans'); }
+  function spaceSwap(to) {
+    if (to === objSpace) return false;
+    if (to === 'plans' && !spaceStash) spaceStash = { ents: spaceInitPlans(), history: [], redo: [] };
+    if (!spaceStash) spaceStash = { ents: [], history: [], redo: [] };
+    const cur = { ents: scene.entities, history, redo: redoStack };
+    scene.entities = spaceStash.ents; history = spaceStash.history; redoStack = spaceStash.redo; spaceStash = cur; objSpace = to;
+    selected = []; resetTransient(); markSceneDirty(); pgMenuCache = null; lnkLastV = -1; lnkSig = null;
+    if (typeof renderPageTabs === 'function') renderPageTabs(); pgModeSync();
+    try { lnkSync(); } catch (e) { }   // point de départ de la recopie de cet Objet (rien n'est recopié tant que le haut ne change pas)
+    if (activePage === 'model') paint(); else paintPage();
+    return true;
+  }
+  // 1re entrée en création de plans : copie du TABLEAU du dessin classique (sans le contenu des cases) ; ce que la création de
+  // plans avait déjà posé dans le dessin classique (plans générés, DP2, DP3) DÉMÉNAGE dans l'Objet plans.
+  function spaceInitPlans() {
+    const C = scene.entities, gen = e => e.pg || e.pm2 || e.dp3, moved = C.filter(gen), BD = boardCells(C);
+    let keep = [];
+    if (BD) { const bb = BD.bbox, inBB = b => b[0] >= bb[0] && b[2] <= bb[2] && b[1] >= bb[1] && b[3] <= bb[3];
+      keep = C.filter(e => !gen(e) && !e.lnk && !e._lib && inBB(R._bbox(e)) && !(BD.cellOf(e) && !lnkDecor(e))); }
+    if (moved.length) { scene.entities = C.filter(e => !gen(e)); history = []; redoStack = []; echo('🏗 ' + moved.length + ' trait(s) des plans générés quittent le dessin classique : ils vivent désormais dans l’« 🏗 Objet plans ».'); }
+    const out = refClone(keep).map(e => { delete e._bb; return e; }).concat(moved);
+    echo(BD ? '🏗 Objet plans créé : copie de ton tableau (' + BD.blocks.map(b => b.name).join(', ') + ') — les plans générés s’y posent dans les bonnes cases.' : '🏗 Objet plans créé (pas de tableau DPC02 / DPC04 trouvé dans le dessin classique : les plans se posent dans leurs propres cadres).');
+    return out;
+  }
+  // ---- TABLEAU DES PLANS : blocs titrés « DPC02 / DPC03 / DPC04 », colonnes (titres FAÇADE AVANT…), rangées ----
+  //   rangées = intervalles entre les traits qui traversent TOUT le bloc ; un trait de sol au milieu d'une rangée (demi-pas)
+  //   ne la coupe pas. Rangées de haut en bas : 0 = AVANT, 1 = APRÈS (les rangées où l'on dessine), puis les bandes
+  //   d'échelle (2-3, 4-5, …) : rangée 2k + s = copie de la rangée s.
+  const LNK_DECOR = /CADRE|QUADRILL|NORD|ZONES?\s*LI|AIDE|OUTILS|ENTETE|CARTOUCHE|^page$/i;
+  function lnkDecor(e) { if (e.mepTarget || e.layer === 'mep-zones') return true; const l = scene.layers.find(x => x.id === e.layer); return !!(l && LNK_DECOR.test(l.name || '')); }
+  function boardCells(ents) {
+    ents = ents || scene.entities;
+    const T = ents.filter(e => e.type === 'text' && !e.pg && !e.pm2 && !e.dp3 && !e.lnk && e.points && e.points[0] && /^\s*DPC?\s*0?([234])\b/i.test(e.text || ''));
+    if (!T.length) return null;
+    const H = [], Vt = [];
+    for (const e of ents) { if (e.type !== 'polyline' || e.pg || e.pm2 || e.dp3 || e.lnk || e.mepTarget || e._lib || !e.points) continue; const p = e.points.concat(e.closed && e.points.length > 2 ? [e.points[0]] : []);
+      for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i]; if (Math.abs(a.y - b.y) < 2 && Math.abs(a.x - b.x) > 1000) H.push({ y: (a.y + b.y) / 2, x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x) }); else if (Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) > 1000) Vt.push({ x: (a.x + b.x) / 2, y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) }); } }
+    const spans = (x0, x1, yMax) => { const by = {}; H.forEach(h => { if (h.y >= yMax) return; const k = Math.round(h.y / 3); (by[k] = by[k] || []).push(h); });   // traits (même en morceaux) qui couvrent tout [x0, x1]
+      return Object.values(by).filter(L => { L.sort((a, b) => a.x0 - b.x0); let c = x0 + 60; for (const h of L) { if (h.x0 > c) break; c = Math.max(c, h.x1); } return c >= x1 - 60; }).map(L => L[0].y).sort((a, b) => b - a); };
+    const blocks = [];
+    T.forEach(t => { const tb = R._bbox(t), cx = (tb[0] + tb[2]) / 2, ty = tb[1];
+      const vs = Vt.filter(v => v.y1 >= ty - 4000 && v.y0 < ty - 20000), lf = vs.filter(v => v.x <= cx).sort((a, b) => b.x - a.x)[0], rt = vs.filter(v => v.x >= cx).sort((a, b) => a.x - b.x)[0];
+      if (!lf || !rt || rt.x - lf.x < 10000) return;
+      const hs = spans(lf.x, rt.x, ty); if (hs.length < 3) return;
+      const gaps = hs.slice(1).map((y, i) => hs[i] - y), g = gaps.slice().sort((a, b) => b - a).find(v => gaps.filter(w => Math.abs(w - v) < v * 0.04).length >= 2) || Math.max(...gaps);
+      const rows = []; let bot = hs[hs.length - 1], acc = 0;
+      for (let i = hs.length - 2; i >= 0; i--) { acc = hs[i] - bot; if (acc >= 0.85 * g) { rows.unshift([bot, hs[i]]); bot = hs[i]; } }
+      if (rows.length < 2) return;
+      // colonnes : titres sous le titre du bloc et au-dessus de la 1re rangée (FAÇADE AVANT…), bornés par les traits qui montent jusqu'à eux
+      const top = rows[0][1], cols = [];
+      ents.forEach(e => { if (e === t || e.type !== 'text' || e.lnk || e.pg || !e.points || !e.points[0]) return; const b = R._bbox(e), lx = (b[0] + b[2]) / 2, ly = (b[1] + b[3]) / 2;
+        if (lx < lf.x || lx > rt.x || ly < top || ly > ty) return;
+        const v2 = Vt.filter(v => v.x >= lf.x - 2 && v.x <= rt.x + 2 && v.y1 >= ly - 1 && v.y0 <= rows[1][0] + 60), a = v2.filter(v => v.x <= lx).sort((p, q) => q.x - p.x)[0], c = v2.filter(v => v.x >= lx).sort((p, q) => p.x - q.x)[0];
+        if (a && c && c.x - a.x > 3000 && !cols.some(k => Math.abs(k[0] - a.x) < 50)) cols.push([a.x, c.x]); });
+      if (!cols.length) cols.push([lf.x, rt.x]); cols.sort((p, q) => p[0] - q[0]);
+      blocks.push({ name: (t.text || '').trim().split(/\s+/)[0], x0: lf.x, x1: rt.x, ty: tb[3], rows, cols }); });
+    if (!blocks.length) return null;
+    const bbox = [Math.min(...blocks.map(b => b.x0)) - 80000, Math.min(...blocks.map(b => b.rows[b.rows.length - 1][0])) - 2000, Math.max(...blocks.map(b => b.x1)) + 2000, Math.max(...blocks.map(b => b.ty)) + 20000];
+    const tol = 30, cellOf = e => { const b = R._bbox(e); for (const B of blocks) { if (b[0] < B.x0 - tol || b[2] > B.x1 + tol) continue;
+        for (let c = 0; c < B.cols.length; c++) { const C = B.cols[c]; if (b[0] < C[0] - tol || b[2] > C[1] + tol) continue;
+          for (let r = 0; r < B.rows.length; r++) { const Rw = B.rows[r]; if (b[1] >= Rw[0] - tol && b[3] <= Rw[1] + tol) return { B, c, r }; } } } return null; };
+    return { blocks, bbox, cellOf };
+  }
+  // ---- RECOPIE AUTOMATIQUE : rangées AVANT / APRÈS -> les cases du dessous (1:100, 1:150, 1:200…), dans les DEUX Objets ----
+  //   copies VERROUILLÉES (e.lnk : ni déplaçables ni modifiables) refaites à chaque changement des rangées du haut ;
+  //   les plans posés case par case par la création de plans (DP2 / DP3) ne sont ni recopiés ni retirés.
+  var lnkLastV = -1, lnkBusy = false, lnkSig = null;
+  const lnkSt = () => (scene.lnkOn || (scene.lnkOn = {}));
+  function lnkSync(force) {
+    if (lnkBusy) return; const on = lnkSt()[objSpace]; if (on === false) return;
+    const BD = boardCells(); if (!BD || !BD.blocks.some(B => B.rows.length > 2)) { lnkLastV = scene._v; return; }
+    const own = e => !e.lnk && !e.pm2 && !e.dp3 && !e._lib && !lnkDecor(e), src = [], low = [];
+    for (const e of scene.entities) { if (!own(e)) continue; const c = BD.cellOf(e); if (!c) continue; (c.r < 2 ? src : low).push([e, c]); }
+    // empreinte des rangées du haut (+ du tableau) : on ne recopie QUE si elles ont changé
+    const sig = BD.blocks.map(B => B.name + B.rows.map(r => r.map(Math.round).join(',')).join('|') + '/' + B.cols.map(c => c.map(Math.round).join(',')).join('|')).join('#') + '§' + src.map(([e, c]) => c.B.name + c.c + '.' + c.r + JSON.stringify(e, (k, v) => (k === 'points' || k === 'center' || k === '_bb' || k === 'pgHm') ? undefined : v) + e.points.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(';') + (e.center ? '@' + Math.round(e.center.x) + ',' + Math.round(e.center.y) : '')).join('~');
+    const nl = scene.entities.reduce((n, e) => n + (e.lnk ? 1 : 0), 0);
+    if (!force && lnkSig === null) { lnkSig = sig; if (on !== true || nl) { lnkLastV = scene._v; return; } }   // ouverture du fichier / changement d'Objet : point de départ, rien à demander
+    if (!force && sig === lnkSig && (on !== true || nl || !src.length)) { lnkLastV = scene._v; return; }
+    lnkSig = sig;
+    if (on === undefined) {   // 1re fois dans cet Objet : les cases du dessous seront REMPLACÉES par la copie (confirmation si elles ont déjà quelque chose)
+      if (low.length && !force && !window.confirm('🔁 Recopie automatique (' + (objSpace === 'plans' ? 'Objet plans' : 'dessin classique') + ')\n\nCe que tu dessines dans les rangées AVANT / APRÈS du tableau sera recopié tout seul dans les cases du dessous (1:100, 1:150, 1:200…).\n\nLes cases du dessous contiennent déjà ' + low.length + ' élément(s) : ils seront REMPLACÉS par la copie.\n\nOK = activer · Annuler = garder comme avant (bouton « 🔁 Recopie » en bas pour l’activer plus tard)')) { lnkSt()[objSpace] = false; renderPageTabs(); echo('🔁 Recopie automatique laissée éteinte dans cet Objet.'); return; }
+      lnkSt()[objSpace] = true; if (low.length) { const del = new Set(low.map(q => q[0])); pushHistory(); scene.entities = scene.entities.filter(e => !del.has(e)); }
+      renderPageTabs(); echo('🔁 Recopie automatique ACTIVE : dessine dans les rangées AVANT / APRÈS, les cases du dessous suivent (copies verrouillées) — ajuste ensuite les rectangles « Zones liées ».');
+    }
+    lnkBusy = true;
+    try {
+      const out = [];
+      BD.blocks.forEach(B => { for (let r = 2; r < B.rows.length; r++) { const s0 = r % 2, dy = B.rows[r][0] - B.rows[s0][0];
+        B.cols.forEach((C, c) => { const L = src.filter(q => q[1].B === B && q[1].c === c && q[1].r === s0).map(q => q[0]); if (!L.length) return;
+          const K = refClone(L); translateEnts(K, 0, dy); K.forEach(k => { ['pg', 'menu', 'pgHm', 'mepTarget', '_bb', 'pm2', 'dp3'].forEach(f => delete k[f]); k.lnk = 1; }); out.push(...K); }); } });
+      const keep = scene.entities.filter(e => !e.lnk); scene.entities = keep.concat(out); selected = selected.filter(e => !e.lnk);
+      markSceneDirty(); lnkLastV = scene._v;
+      if (activePage === 'model') paint(); else paintPage();
+    } finally { lnkBusy = false; }
+  }
+  // déclenchée après chaque changement (pas pendant un glisser / une saisie en cours)
+  setInterval(() => { try { if (lnkBusy || scene._v === lnkLastV || gripDrag || op || pasteOp || selecting || boxPending || (typeof pgMDrag !== 'undefined' && pgMDrag)) return; lnkSync(); } catch (e) { lnkLastV = scene._v; } }, 700);
+  function lnkToggle() { const st = lnkSt(); if (st[objSpace] === true) { st[objSpace] = false; scene.entities = scene.entities.filter(e => !e.lnk); markSceneDirty(); lnkLastV = scene._v; echo('🔁 Recopie automatique ÉTEINTE dans cet Objet (les copies sont retirées).'); if (activePage === 'model') paint(); else paintPage(); }
+    else { delete st[objSpace]; lnkLastV = -1; lnkSync(); }
+    renderPageTabs(); }
+  function goSpace(to) {
+    if (to === 'classic' && objSpace === 'plans' && pgModeOpen()) pgModeQuit(); else spaceSwap(to);
+    if (activePage !== 'model') setActivePage('model'); else renderPageTabs();
+  }
+  function pgPanelHide() { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); echo('🏗 Objet plans : les plans générés, posés dans TON tableau — « 📋 Page » (bandeau du haut) pour revenir à la page de création, « Quitter » pour le dessin classique.'); }
   let pgMenuCache = null, pgMenuCacheV = -1;
   function pgMenuGroups() {   // menuiseries générées, regroupées par bloc (gid)
     if (pgMenuCache && pgMenuCacheV === scene._v) return pgMenuCache;
@@ -8566,7 +8706,7 @@
   const pgSeen = {};
   function pgOnMsg(m) {
     if (!m || m.from !== 'win') return; if (m.id) { if (pgSeen[m.id]) return; pgSeen[m.id] = 1; }
-    if (m.t === 'hello') { pgWinOpen = true; pgModeSync(); ensureLibData().then(() => pgSend({ t: 'state', data: pgData(), notes: pgNotes() })); }
+    if (m.t === 'hello') { pgWinOpen = true; spaceSwap('plans'); pgModeSync(); ensureLibData().then(() => pgSend({ t: 'state', data: pgData(), notes: pgNotes() })); }
     else if (m.t === 'update' && m.data && m.data.maison) { scene.plansGen = m.data; dirtySinceSave = true; pgSchedule(); }
     else if (m.t === 'focus') pgFocus();
     else if (m.t === 'import') pgImportReperage(false);
@@ -8598,7 +8738,7 @@
   const pgLocalBridge = {
     data: () => pgData(),
     change: () => { dirtySinceSave = true; pgSchedule(); },
-    focus: () => { pgModeQuit(); requestAnimationFrame(() => pgFocus()); },   // mode exclusif : on repasse au dessin, centré sur les plans
+    focus: () => { pgPanelHide(); requestAnimationFrame(() => pgFocus()); },   // on reste dans l'Objet plans (mode création), centré sur les plans   // mode exclusif : on repasse au dessin, centré sur les plans
     notes: tab => pgNotes()[tab] || [],
     preview: m => pgPreviewUrl(m),
     objList: () => objVisibleTokens().map(t => { const o = objByToken(t); return o ? [t, (o.custom ? '★ ' : '') + o.name] : null; }).filter(Boolean),
@@ -8637,6 +8777,7 @@
     await ensureLibData();
     let pan = $('plansPanel'); if (!pan) { pan = document.createElement('div'); pan.id = 'plansPanel'; document.body.appendChild(pan); }
     // MODE EXCLUSIF : la page de création PREND LA PLACE de la zone de dessin (recouvre ruban, dessin et barre d'état) ; on démarre sur ① Plan masse
+    spaceSwap('plans');   // la création de plans travaille dans SON Objet (copie de ton tableau), jamais dans le dessin classique
     pan.classList.add('open', 'pg-x'); pgExclFit(); if (PUI.goStep) PUI.goStep('masse'); setActivePage('model'); pgRender(); pgModeSync(); pgTeinteSync();
     // 1re ouverture sur un dossier QLYGO : on reprend AUTOMATIQUEMENT le repérage travaux (cotes, menuiseries, ITE)
     const G1 = pgData(), hadPlans = scene.entities.some(e => e.pg);
@@ -9418,7 +9559,7 @@
   }
 
   // Hook de debug (tests + diagnostic) : lecture seule des états internes.
-  try { window.QCAD_DEBUG = { dpGate, openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, pmStart, pmInit, pmValidate, pmCadastrePolys, pmHouse, pgViewShot, pgMenuShift, pgKneeShift, pgObjOp, pgObjShift, pgShotSnap, pgViewShotHi, pgShotPts, pgShotPick, pgShotAt, pm2Frames, pm2Place, pmRects, pmBest, pmPick, pmDecomps, pmApply, pg3dScene, pgObjAll, pmCandidates, pmRectify, pgRepMap, get pm() { return pm; }, get pgRowHot() { return pgRowHot; }, get pgOrigins() { return pgOrigins; }, get selected() { return selected; }, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
+  try { window.QCAD_DEBUG = { zoomWin: (a, b) => { doZoomWindow(a, b); paint(); }, boardCells, lnkSync, lnkToggle, spaceSwap, goSpace, pgModeQuit, serializeScene, applyDoc, get objSpace() { return objSpace; }, get scene() { return scene; }, dpGate, openPlansPanel, pgGenerate, pgFromReperage, pgImportReperage, pmStart, pmInit, pmValidate, pmCadastrePolys, pmHouse, pgViewShot, pgMenuShift, pgKneeShift, pgObjOp, pgObjShift, pgShotSnap, pgViewShotHi, pgShotPts, pgShotPick, pgShotAt, pm2Frames, pm2Place, pmRects, pmBest, pmPick, pmDecomps, pmApply, pg3dScene, pgObjAll, pmCandidates, pmRectify, pgRepMap, get pm() { return pm; }, get pgRowHot() { return pgRowHot; }, get pgOrigins() { return pgOrigins; }, get selected() { return selected; }, set currentDossierForTest(v) { currentDossier = v; }, pgBoard, get plansGen() { return scene.plansGen; }, templatePageBytes, empCycles, get empMode() { return empMode; }, analyzePageDims, suggestPageDims, hitPageDim, get pageDimHits() { return _pageDimHits; }, scene, view, get tool() { return tool; }, get selected() { return selected; }, get draft() { return draft; }, get op() { return op; }, get opGhost() { return opGhost; }, get snapInfo() { return snapInfo; }, get currentLayer() { return currentLayer; }, get baseLayer() { return baseLayer; }, get filletFirst() { return filletFirst; }, get matchSrc() { return matchSrc; }, get stretchOp() { return stretchOp; }, get viewStack() { return viewStack; }, nearScene, cullScene, queryIndex, markSceneDirty, tolMm, layVisible, layPickable, layMovable, toggleMenuiseries, openLibPanel, closeLibPanel, libCopyItem, get libPanelOpen() { return libPanelOpen; }, get libData() { return libData; }, get libItemsCount() { return libFiltered().length; }, get clipboard() { return clipboard; }, libCompose, hitGrip, pickTextAt, get gripDrag() { return gripDrag; }, layerById, extractPdfVectors, placePdfVectors, isBackgroundFill, explodeSel, joinSel, closeSel, applyFillet, applyMatch, pickAnyAt, arrayRect, createLayout, editLayoutFields, ensureLayer, get pages() { return pages; }, get activePage() { return activePage; }, get selVp() { return selVp; }, setActivePage, paintPage, pageLayout, ensureViewports, ensureMepLayer, mepRectFor, resolvedVp, MEP_LAYER_ID, openMepLinkDialog, pickLayer, toggleProps, openHatchPanel, closeHatchPanel, get hatchPattern() { return hatchPattern; }, openObjPanel, closeObjPanel, get pasteOp() { return pasteOp; }, saveCurrent, openDoc, setTool, runCommand, drawTemplatePage, clientLabel, get clientInfo() { return clientInfo; }, pickDimAt, editDimValue, hitGrip, get dimPts() { return dimPts; }, get dimSeg() { return dimSeg; }, mapColor, serializeScene, loadQcadText, commitObjOrderFromDom, visibleScene, printableScene, renderLayerSelect, renderLayersPanel, setAsBase, resetBase, loadBasePlan, applyDossierInfo, buildMultipartForm, openDossierPlan, saveDossierPlan, get currentDossier() { return currentDossier; } }; } catch (e) { }
 
   // ---------- Démarrage ----------
   cv.tabIndex = 0;

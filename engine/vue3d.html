@@ -184,6 +184,9 @@ const MAT = {
   rainure: new THREE.MeshStandardMaterial({ color: '#9da1a7', roughness: 0.7 }),
   volet: new THREE.MeshStandardMaterial({ color: '#6c8a96', roughness: 0.75 }),
   appui: new THREE.MeshStandardMaterial({ color: '#d9d5cc', roughness: 0.8 }),
+  genoise: new THREE.MeshStandardMaterial({ color: '#c8724a', roughness: 0.8, side: THREE.DoubleSide }),
+  mortier: new THREE.MeshStandardMaterial({ color: '#e6ddcc', roughness: 0.95 }),
+  colomb: new THREE.MeshStandardMaterial({ color: '#5b3d26', roughness: 0.85 }),
   beton: new THREE.MeshStandardMaterial({ color: '#c3beb4', roughness: 0.95 }),
   gc: new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: 0.4, metalness: 0.6 }),
   grillage: new THREE.MeshStandardMaterial({ color: '#2f5a3a', roughness: 0.7, transparent: true, opacity: 0.45 }),
@@ -251,6 +254,12 @@ function wallTop(b, s, Hs) {
   }
   return [[0, he], [L, he]];
 }
+// segment [a, b] MOINS des rectangles [x0, x1, y0, y1] (bois des colombages coupés aux menuiseries) — même calcul que pgSegOut
+function segOut(a, b, R) { let iv = [[0, 1]]; const dx = b[0] - a[0], dy = b[1] - a[1];
+  R.forEach(([x0, x1, y0, y1]) => { let t0 = 0, t1 = 1; const P = [-dx, dx, -dy, dy], Q = [a[0] - x0, x1 - a[0], a[1] - y0, y1 - a[1]];
+    for (let i = 0; i < 4; i++) { if (Math.abs(P[i]) < 1e-9) { if (Q[i] < 0) { t0 = 1; t1 = 0; break; } continue; } const t = Q[i] / P[i]; if (P[i] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); }
+    if (t1 <= t0) return; iv = [].concat(...iv.map(([p, q]) => { if (t1 <= p || t0 >= q) return [[p, q]]; const o = []; if (t0 > p) o.push([p, t0]); if (t1 < q) o.push([t1, q]); return o; })); });
+  return iv.filter(([p, q]) => q - p > 1e-4).map(([p, q]) => [[a[0] + dx * p, a[1] + dy * p], [a[0] + dx * q, a[1] + dy * q]]); }
 // profil du haut d'un mur ÉCRÊTÉ à la hauteur Z (mm) : haut de l'ITE d'un pignon sans débord
 function clipProf(prof, Z) { const o = []; for (let i = 0; i < prof.length; i++) { const p = prof[i], q = prof[i - 1];
     if (q && (q[1] - Z) * (p[1] - Z) < 0) o.push([q[0] + (p[0] - q[0]) * (Z - q[1]) / (p[1] - q[1]), Z]); o.push([p[0], Math.min(Z, p[1])]); } return o; }
@@ -1373,7 +1382,7 @@ function build() {
     const bar = (a, b, r, mat) => { const A = P3(a[0], a[1], a[2]), Bv = P3(b[0], b[1], b[2]), d = Bv.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
       m.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; return m; };
     const objOne = q0 => { if (q0.role === 'lib' && q0.apres && !apres) return;
-      const dz = (+data.Hs || 0) - (+q0.hg || 0); let q = Object.assign({}, q0); if (dz) { ['z0', 'z1'].forEach(c => { if (q[c] != null) q[c] += dz; }); if (q.a) { q.a = [q.a[0], q.a[1], q.a[2] + dz]; q.b = [q.b[0], q.b[1], q.b[2] + dz]; } }   // hauteurs depuis le sol au pied de l'objet
+      const dz = (+data.Hs || 0) - (+q0.hg || 0); let q = Object.assign({}, q0); if (dz) { ['z0', 'z1'].forEach(c => { if (q[c] != null) q[c] += dz; }); if (q.a) { q.a = [q.a[0], q.a[1], q.a[2] + dz]; q.b = [q.b[0], q.b[1], q.b[2] + dz]; } if (q.mem) q.mem = q.mem.map(m => [m[0], m[1] + dz, m[2], m[3] + dz]); }   // hauteurs depuis le sol au pied de l'objet
       if (q.role === 'p3') {   // TOITURE (velux, cheminée, lucarne, pignon en façade) : faces planes, z depuis le niveau 0
         const NOv = { avant: [0, -1], arriere: [0, 1], 'pignon-g': [-1, 0], 'pignon-d': [1, 0] }[q.face] || [0, -1], ins = q.wall ? epOf(finOf(0, q.face)) : 0;   // après travaux : le pignon avance de l'épaisseur d'ITE / D3
         const sh = p => ins ? [p[0] + NOv[0] * ins, p[1] + NOv[1] * ins, p[2]] : p, wm = ins ? MAT.enduit : null;
@@ -1432,6 +1441,27 @@ function build() {
         if (st === 'grillage') { seg(0, L, q.z0, q.z1, MAT.grillage); posts(2500); seg(0, L, q.z1 - 30, q.z1, MAT.gc); return; }
         seg(0, L, q.z1 - 40, q.z1, MAT.gc); seg(0, L, q.z0 + 50, q.z0 + 80, MAT.gc);   // barreaudé
         const n = Math.max(1, Math.round(L / 110)); for (let i = 0; i <= n; i++) { const t = Math.min(L - 15, Math.max(0, L * i / n - 7)); seg(t, t + 15, q.z0, q.z1 - 40, MAT.gc); }
+        return; }
+      // ÉLÉMENTS DE FAÇADE : génoise (rangs qui avancent), corniche (3 gradins), colombages (bois coupés aux menuiseries) — devant l'ITE après travaux
+      if (q.role === 'pierre' && (q.motif === 'genoise' || q.motif === 'corniche' || q.motif === 'colomb')) {
+        const out = q.out || 'y-', ay = out[0] === 'y', sg = out[1] === '-' ? -1 : 1, D = ay ? q.d : q.w, wall = ay ? (sg < 0 ? q.y + q.d : q.y) : (sg < 0 ? q.x + q.w : q.x), e = apres ? epOf(finOf(0, q.face)) : 0;
+        const slab = (da, db, z0, z1, mat) => { const a = wall + sg * da, b = wall + sg * db, lo = Math.min(a, b), hi = Math.max(a, b), m = ay ? bx(q.x, lo, q.w, hi - lo, z0, z1, mat) : bx(lo, q.y, hi - lo, q.d, z0, z1, mat); m.castShadow = true; m.receiveShadow = true; root.add(m); };
+        if (q.motif !== 'colomb') { const mb = (data.boxes || []).find(b => b.main), rx = mb && mb.ridge !== 'y', gut = mb && (mb.toit === '4pans' || ((mb.toit === '2pans' || mb.toit === 'demicroupe' || mb.toit === 'mansarde') && (rx ? ay : !ay)));   // sous l'égout : descendue sous la sous-face du débord (pente du toit) pour rester visible
+          if (gut && mb.hf > mb.he + 1 && Math.abs(q.z1 - ((+data.Hs || 0) + mb.he)) < 200) { const dr = (mb.hf - mb.he) / ((rx ? mb.d : mb.w) / 2) * (e + D) + 15; q = Object.assign({}, q, { z0: q.z0 - dr, z1: q.z1 - dr }); } }
+        if (q.motif === 'genoise') {   // chaque rang : lit de mortier + bouts de tuiles canal (arcs) ; le rang du haut avance le plus
+          const n = q.rangs || 2, hr = (q.z1 - q.z0) / n, rr = Math.max(25, Math.min(70, hr * 0.42)), Lg = ay ? q.w : q.d, a0 = ay ? q.x : q.y, up = new THREE.Vector3(0, 1, 0), n3 = ay ? new THREE.Vector3(0, 0, -sg) : new THREE.Vector3(sg, 0, 0), rot = new THREE.Matrix4().makeBasis(n3.clone().cross(up), n3, up);
+          for (let j = 0; j < n; j++) { const zt = q.z1 - j * hr, zb = zt - hr, d1 = e + D * (n - j) / n, d0 = j === 0 ? 0 : e, dt = Math.max(d0 + 20, d1 - 130), dm = (dt + d1) / 2;
+            slab(d0, d1, zt - hr * 0.3, zt, MAT.mortier); slab(d0, dt + 10, zb, zt - hr * 0.3, MAT.mortier);
+            for (let c = rr + 15 + (j % 2) * (rr + 15); c + rr < Lg - 5; c += 2 * rr + 30) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr / 1000, rr / 1000, (d1 - dt) / 1000, 10, 1, false, -Math.PI / 2, Math.PI), MAT.genoise), P = ay ? [a0 + c, wall + sg * dm] : [wall + sg * dm, a0 + c];
+              m.position.copy(P3(P[0], P[1], zb + 5)); m.setRotationFromMatrix(rot); m.castShadow = true; root.add(m); } }
+          return; }
+        if (q.motif === 'corniche') { const h = q.z1 - q.z0; [[0.35, 0, 0.3], [0.65, 0.3, 0.6], [1, 0.6, 1]].forEach(([f, a, b]) => slab(0, e + D * f, q.z0 + h * a, q.z0 + h * b, MAT.appui)); return; }
+        const mb = (data.boxes || []).find(b => b.main) || (data.boxes || [])[0]; if (!mb) return; const sd = sideOf(mb, q.face), dir = sd.e;
+        const st = ay ? [dir[0] > 0 ? q.x : q.x + q.w, wall] : [wall, dir[1] > 0 ? q.y : q.y + q.d], t0 = (st[0] - sd.O[0]) * dir[0] + (st[1] - sd.O[1]) * dir[1];
+        const HR = (data.menus || []).filter(m => m.v === q.face && m.box === -1).map(m => [m.u - m.w / 2 - 20, m.u + m.w / 2 + 20, m.z0 - 20, m.z0 + m.h + 20]), off = e + 20;
+        const P = (t, z) => P3(sd.O[0] + dir[0] * t + sd.n[0] * off, sd.O[1] + dir[1] * t + sd.n[1] * off, z), n3 = new THREE.Vector3(sd.n[0], 0, -sd.n[1]);
+        (q.mem || []).forEach(m => segOut([t0 + m[0], m[1]], [t0 + m[2], m[3]], HR).forEach(([a, b]) => { const A = P(a[0], a[1]), Bv = P(b[0], b[1]), ax = Bv.clone().sub(A), L = ax.length(); if (L < 0.02) return; ax.normalize();
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(L, 0.15, 0.04), MAT.colomb); mesh.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); mesh.setRotationFromMatrix(new THREE.Matrix4().makeBasis(ax, n3.clone().cross(ax).normalize(), n3)); mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh); }));
         return; }
       if (q.role === 'pierre' && apres) { const e = (+data.ite || 140) + 10; if (q.out === 'y-') { q = Object.assign({}, q, { y: q.y - e, d: q.d + e }); } else if (q.out === 'y+') q = Object.assign({}, q, { d: q.d + e }); else if (q.out === 'x-') q = Object.assign({}, q, { x: q.x - e, w: q.w + e }); else q = Object.assign({}, q, { w: q.w + e }); }   // la pierre reste apparente devant l'isolant
       const m = bx(q.x, q.y, q.w, q.d, q.z0, q.z1, q.role === 'pierre' ? (q.motif === 'bandeau' ? MAT.appui : MAT.pierre) : q.role === 'lib' ? MAT.objLib : MAT.beton); m.castShadow = true; m.receiveShadow = true; root.add(m);

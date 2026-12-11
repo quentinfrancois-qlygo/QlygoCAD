@@ -2069,6 +2069,7 @@
       ['Objet sélectionné = poignées seules (④ Objets)', 'SURVOL d’un objet = contour orange pointillé + son nom. Une fois CLIQUÉ (sélectionné) : plus de cadre ni d’étiquette, seulement ses POIGNÉES et ses POINTS D’ACCROCHE (petits carrés, zone de prise large) : glisser un point d’accroche = déplacer l’objet en le tenant par CE point, qui s’aimante sur les points du plan (angles, milieux, perpendiculaire…). Alt = sans aimantation.'],
       ['⛰ Pente du terrain (④ Objets, groupe Terrain)', 'Carte « ⛰ Pente du terrain » de la façade affichée : hauteur de soubassement VISIBLE au bout gauche et au bout droit (m), puis « la pente va de … à … » (m depuis le bord gauche vu de dehors) : plat avant et après. Le sol du plan de façade suit (poignées 4 m / 7 m glissables) et la 3D montre le talus le long de la façade. « ↺ Plat » = terrain plat sur cette façade.'],
       ['📐 Emprise au sol automatique (Création de plans)', 'Plus rien à mesurer : l’emprise AVANT travaux = contour de la maison du ① plan masse validé (zones découpées comprises : garage…) ; APRÈS travaux = ce contour élargi, trait par trait, de l’épaisseur de SA finition (ITE, enduit D3, rien = 0, retours contre un garage compris) + les volumes « en projet » (extension, carport… ; terrasse, perron et pergola non comptés). Sans plan masse validé : les volumes de ② et la finition de chaque façade. Recalculée à chaque changement, affichée dans ① et ⑤ (Avant / Après / Emprise créée) et reportée dans l’encadré « Emprise au sol » des pages et dans les champs Avant / Créée / Après. La mesure à la main (EMP) reste possible mais est remplacée au prochain changement dans Création de plans.'],
+      ['🧱 Éléments de façade (④ Objets, groupe Façade)', 'Un clic pose l’élément sur TOUTE la façade affichée : « 〰 Génoise » (rangs de tuiles canal sous l’égout ; carte : Rangs 1 à 4, le haut reste sous l’égout), « ▬ Corniche » (moulure sous l’égout), « ▥ Chaînes d’angle » (pierres en harpe aux deux coins, du sol à l’égout), « ▦ Colombages » (pans de bois à l’étage s’il y en a un, sinon sur tout le mur ; carte : Bois = écharpes / croix de Saint-André / poteaux seuls, Entraxe poteaux ; les bois s’arrêtent autour des menuiseries). Ce sont des cartes « Pierre » : Position, Largeur, Bas à, Hauteur et poignées comme une pierre ; le Motif se change dans la carte. Plans de façade et 3D (devant l’ITE après travaux).'],
       ['🏠 Formes de toit (② Maison, colonne Toiture)', 'Clic sur une IMAGE : 2 pans, « Décalé » (2 pans dissymétrique : faîtage décalé, case « Faîtage à » en % depuis la face avant — ou le pignon gauche si le faîtage va vers l’arrière ; vide = 50 % centré), 4 pans, « ½ croupe » (demi-croupe : pignons écrêtés par une petite croupe, case « Hauteur de croupe »), Mansarde (brisis raide + terrasson : cases « Hauteur du brisis » et « Recul du brisis », débord en coyau), Papillon (deux pans qui descendent vers une noue : case « Noue à » en % ; les murs côté gouttière montent jusqu’au « faîtage » = point haut, la noue est à « l’égout »), 1 pan, toit plat. Cases vides = automatique. Façades DP4, coupe DP3, plan masse (traits indicatifs), surfaces d’ITE et 3D suivent.'],
       ['Haut de l’ITE d’un pignon (⑤ Isolation & finitions)', 'Maison 2 pans, onglet d’un PIGNON : « Haut de l’ITE ». SANS débord de toit sur ce pignon (débord plus petit que l’ITE + 5 cm), l’ITE monte jusqu’au FAÎTAGE − 20 cm (point le plus haut du toit moins 20 cm) : trait bleu horizontal sous le faîtage sur le pignon, trait d’angle qui monte jusque-là (avec son trait du haut) sur les façades voisines, ITE écrêtée en 3D, surfaces recalculées. Avec un débord, l’ITE s’arrête sous le toit. Taper une hauteur (m) = réglage à la main (règlement contraire) ; vider = automatique.'],
       ['⬆⬇ Ordre d’affichage des objets (④ Objets)', 'Dans la carte d’un objet, « Affichage » : auto (le plus en avant passe devant), premier plan (devant tous les autres objets), arrière-plan (derrière les autres objets, toujours devant son mur) — comme l’ordre des calques d’AutoCAD, ex. un escalier devant un balcon.'],
@@ -7069,7 +7070,7 @@
     const G0 = pgData(), OB = G0.objets || []; if (!OB.length || !PUI.objParts) return [];
     const k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M || G0.maison, k).map(b => ({ x: b.x / 1000, y: b.y / 1000, w: b.w / 1000, d: b.d / 1000, main: b.main, indep: b.indep }));
     const out = []; OB.forEach((o, oi) => { let P = []; try { P = PUI.objParts(o, B, OB, M || G0.maison); } catch (e) { P = []; }
-      P.forEach(q => { const r = Object.assign({}, q, { oi, otype: o.type, of: o.face || 'avant', pid: o.pid ? 1 : 0 }); ['x', 'y', 'w', 'd', 'z0', 'z1', 'z', 'gh', 'lep'].forEach(c => { if (q[c] != null) r[c] = k(q[c]); }); if (q.a) { r.a = q.a.map(k); r.b = q.b.map(k); } if (q.role === 'gt3') { r.hg = 0; out.push(r); return; }   // gouttière d'un objet de toiture : z depuis le niveau 0
+      P.forEach(q => { const r = Object.assign({}, q, { oi, otype: o.type, of: o.face || 'avant', pid: o.pid ? 1 : 0 }); ['x', 'y', 'w', 'd', 'z0', 'z1', 'z', 'gh', 'lep'].forEach(c => { if (q[c] != null) r[c] = k(q[c]); }); if (q.a) { r.a = q.a.map(k); r.b = q.b.map(k); } if (q.mem) r.mem = q.mem.map(m => m.map(k)); if (q.role === 'gt3') { r.hg = 0; out.push(r); return; }   // gouttière d'un objet de toiture : z depuis le niveau 0
         if (q.pts) { r.pts = q.pts.map(p => p.map(k)); if (q.fo) { r.fo = q.fo.map(k); r.ua = k(q.ua); r.ub = k(q.ub); } r.hg = 0; out.push(r); return; }   // toiture : z depuis le NIVEAU 0
         const MM = M || G0.maison, f = o.face || 'avant', BM = B.filter(b => !b.indep), Wf = k(f === 'avant' || f === 'arriere' ? Math.max(...BM.map(b => b.x + b.w)) - Math.min(...BM.map(b => b.x)) : Math.max(...BM.map(b => b.y + b.d)) - Math.min(...BM.map(b => b.y)));
         r.hg = o ? pgHsProf(pgHsFace(MM, f), pgHsKnee(MM, f, Wf), k((+o.u || 0) + (o.type === 'escalier' && o.dir && o.dir !== 'mur' ? (+o.run || 0) : o.type === 'descente' ? 0.08 : Math.max(0.3, +o.L || 1)) / 2)) : 0; if (q.zn1 != null) { r.z1 = k(q.zn1) + r.hg; r.deb = k(q.deb); r.drop = k(q.drop); } out.push(r); }); });   // soubassement sous l'objet : profil de SA façade (pente réglable)
@@ -7123,6 +7124,12 @@
     else if (st === 'grillage') { posts(2500); const sp = 150; for (let x = u0 - Hh; x < u1; x += sp) { const a = [Math.max(u0, x), z0 + Math.max(0, u0 - x)], b = [Math.min(u1, x + Hh), z0 + Math.min(Hh, u1 - x)]; if (b[0] > a[0]) Lp([a, b], 'menu');
         const c = [Math.max(u0, x), z1 - Math.max(0, u0 - x)], d = [Math.min(u1, x + Hh), z1 - Math.min(Hh, u1 - x)]; if (d[0] > c[0]) Lp([c, d], 'menu'); } }
   }
+  // segment [a, b] MOINS des rectangles [x0, x1, y0, y1] -> morceaux restants (bois des colombages coupés aux menuiseries)
+  function pgSegOut(a, b, R) { let iv = [[0, 1]]; const dx = b[0] - a[0], dy = b[1] - a[1];
+    R.forEach(([x0, x1, y0, y1]) => { let t0 = 0, t1 = 1; const P = [-dx, dx, -dy, dy], Q = [a[0] - x0, x1 - a[0], a[1] - y0, y1 - a[1]];
+      for (let i = 0; i < 4; i++) { if (Math.abs(P[i]) < 1e-9) { if (Q[i] < 0) { t0 = 1; t1 = 0; break; } continue; } const t = Q[i] / P[i]; if (P[i] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); }
+      if (t1 <= t0) return; iv = [].concat(...iv.map(([p, q]) => { if (t1 <= p || t0 >= q) return [[p, q]]; const o = []; if (t0 > p) o.push([p, t0]); if (t1 < q) o.push([t1, q]); return o; })); });
+    return iv.filter(([p, q]) => q - p > 1e-4).map(([p, q]) => [[a[0] + dx * p, a[1] + dy * p], [a[0] + dx * q, a[1] + dy * q]]); }
   function pgObjDraw(vk, M, items, apres, HsV, holesR, insul) {
     const n0 = items.length; try { pgObjDraw0(vk, M, items, apres, HsV, holesR, insul); } finally {
       // ORDRE D'AFFICHAGE choisi sur l'objet (comme les calques d'AutoCAD) : « premier plan » passe devant tous les autres objets,
@@ -7132,7 +7139,7 @@
   }
   function pgObjDraw0(vk, M, items, apres, HsV, holesR, insul) {
     const parts0 = pgObjAll(M); if (!parts0.length) return;
-    const parts = parts0.map(q => { const dz = (HsV || 0) - (q.hg || 0); if (!dz) return q; const r = Object.assign({}, q); ['z0', 'z1'].forEach(c => { if (r[c] != null) r[c] += dz; }); if (r.a) { r.a = [r.a[0], r.a[1], r.a[2] + dz]; r.b = [r.b[0], r.b[1], r.b[2] + dz]; } r.dz = dz; return r; });   // hauteurs depuis le sol AU PIED de l'objet
+    const parts = parts0.map(q => { const dz = (HsV || 0) - (q.hg || 0); if (!dz) return q; const r = Object.assign({}, q); ['z0', 'z1'].forEach(c => { if (r[c] != null) r[c] += dz; }); if (r.a) { r.a = [r.a[0], r.a[1], r.a[2] + dz]; r.b = [r.b[0], r.b[1], r.b[2] + dz]; } if (r.mem) r.mem = r.mem.map(m => [m[0], m[1] + dz, m[2], m[3] + dz]); r.dz = dz; return r; });   // hauteurs depuis le sol AU PIED de l'objet
     const k = v => Math.round((+v || 0) * 1000), bx = pgBoxes(M, k), X0 = Math.min(...bx.map(b => b.x)), X1 = Math.max(...bx.map(b => b.x + b.w)), Y0 = Math.min(...bx.map(b => b.y)), Y1 = Math.max(...bx.map(b => b.y + b.d));
     const pr = b => vk === 'avant' ? { u0: b.x, w: b.w, dep: b.y - Y0 } : vk === 'arriere' ? { u0: X1 - b.x - b.w, w: b.w, dep: Y1 - b.y - b.d } : vk === 'pignon-g' ? { u0: Y1 - b.y - b.d, w: b.d, dep: b.x - X0 } : { u0: b.y - Y0, w: b.d, dep: X1 - b.x - b.w };
     const sh = Math.min(...bx.filter(b => !b.indep).map(b => pr(b).u0)), mdep = pr(bx[0]).dep, zOf = dep => 1 + (mdep - dep) / 1e6 + 3e-7;
@@ -7206,6 +7213,19 @@
         items.push(it); return; }
       const p = pr(q), u0 = p.u0 - sh, u1 = u0 + p.w; it.z = zOf(p.dep) + (q.role === 'gc' ? 1e-7 : 0);
       if (u1 - u0 < 1) return;
+      // ÉLÉMENTS DE FAÇADE vus de face : génoise (rangs de tuiles), corniche (moulures), colombages (bois coupés aux menuiseries)
+      if (q.role === 'pierre' && (q.motif === 'colomb' || q.motif === 'genoise' || q.motif === 'corniche') && (q.face === vk || q.face === opp[vk])) {
+        const mir = q.face !== vk, X = s => mir ? u1 - s : u0 + s;
+        if (q.motif === 'colomb') { const HR = (holesR || []).map(h => [Math.min(h.x0, h.x1) - 20, Math.max(h.x0, h.x1) + 20, Math.min(h.y0, h.y1) - 20, Math.max(h.y0, h.y1) + 20]), w2 = 75;
+          (q.mem || []).forEach(m => { const a = [X(m[0]), m[1]], b = [X(m[2]), m[3]], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1) return; const nx = -dy / L * w2, ny = dx / L * w2;
+            [-1, 1].forEach(sg => pgSegOut([a[0] + sg * nx, a[1] + sg * ny], [b[0] + sg * nx, b[1] + sg * ny], HR).forEach(sm => Lp(sm, 'murs'))); });
+          items.push(it); return; }
+        const pl = rect(u0, u1, q.z0, q.z1); Lp(pl, 'murs', true); it.polys.push(pl);
+        if (q.motif === 'corniche') [0.25, 0.5, 0.72].forEach(t => Lp([[u0, q.z0 + (q.z1 - q.z0) * t], [u1, q.z0 + (q.z1 - q.z0) * t]], 'murs'));
+        else { const n = q.rangs || 2, hr = (q.z1 - q.z0) / n, rr = Math.max(25, Math.min(70, hr * 0.38));
+          for (let j = 0; j < n; j++) { const zb = q.z1 - (j + 1) * hr; if (j) Lp([[u0, zb + hr], [u1, zb + hr]], 'murs');
+            for (let c = u0 + rr + 15 + (j % 2) * (rr + 15); c + rr < u1 - 5; c += 2 * rr + 30) { const arc = []; for (let i = 0; i <= 8; i++) { const an = Math.PI * i / 8; arc.push([c + rr * Math.cos(an), zb + 15 + rr * Math.sin(an)]); } Lp(arc, 'murs'); } } }
+        items.push(it); return; }
       if (q.role === 'dp') { pgDpDraw(it, Lp, rect, q, u0, u1, vk, opp, pu); items.push(it); return; }
       if (q.role === 'gc' || q.role === 'bar') { pgRailDraw(it, Lp, rect, u0, u1, q.z0, q.z1, q.role === 'bar' ? q.st || 'barreaux' : q.st || 'barreaux', q.face === vk || q.face === opp[vk]); items.push(it); return; }   // garde-corps / barrière (types)
       if (q.role === 'esc') {   // escalier MASSIF : profil en marches vu de côté, contremarches vues de face

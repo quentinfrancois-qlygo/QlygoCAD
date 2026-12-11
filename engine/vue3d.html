@@ -27,6 +27,7 @@
   #wait b { color: var(--primary); }
   .tst { color: var(--muted); padding: 6px 8px 6px 2px; white-space: nowrap; }
   .tst:empty { display: none; }
+  #qMsg { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; display: none; z-index: 40; background: rgba(13,17,23,.92); border: 1px solid #EDA020; color: #F0F0F0; border-radius: 8px; padding: 6px 12px; font-size: 13px; }
   button:disabled { opacity: .45; cursor: default; }
   #gAttr { position: fixed; right: 10px; bottom: 10px; max-width: 60%; background: rgba(255,255,255,.85); color: #333; border-radius: 6px; padding: 2px 8px; font-size: 11px; display: none; pointer-events: none; }
   #gAttr b { color: #4285F4; }
@@ -68,8 +69,14 @@
   <datalist id="toitL"><option value="#c45a3c"><option value="#9a5a3e"><option value="#7d4a33"><option value="#5d5f63"><option value="#4a5058"><option value="#2e3034"><option value="#b08a63"></datalist>
   <datalist id="menuL"><option value="#f5f5f3"><option value="#efe9dc"><option value="#383e42"><option value="#7b7f83"><option value="#1c1c1e"><option value="#9c6a2f"><option value="#5a3a22"></datalist>
   <div class="grp"><button id="bTer" class="on" title="Maquette 3D de la PARCELLE : maison posée à son emplacement exact sur le vrai relief du terrain (IGN LiDAR HD, 50 cm), courbes de niveau, clôtures sur les limites, distances aux limites séparatives et voirie du ① Plan masse — clic = revenir au sol plat">⛰ Terrain réel</button><button id="bNb" title="Alentours : terrain sur 200 m avec la photo aérienne IGN, bâtiments voisins à leur vraie hauteur (BD TOPO) et arbres (LiDAR) — les bâtiments qui cachent la maison deviennent transparents">🏘 Alentours</button><button id="bG3d" style="display:none">🛰 Google 3D</button><button id="bSv" style="display:none">🚶 Street View</button><button id="bClo" title="Clôtures sur les limites séparatives : grillage, mur / palissade plein, bande de couleur au sol ou rien — couleur et hauteur au choix (enregistré dans le plan)">🧱 Clôtures ▾</button><span id="tSt" class="tst"></span></div>
+  <div class="grp"><button id="bQual" title="Qualité du rendu 3D (clic = changer) :
+• Éco : léger, pour les ordinateurs modestes (pas de reflets ni de relief des matières)
+• Normale : lumière « photo », ciel, reflets dans les vitres, relief de l’enduit, des tuiles, des briques…
+• Haute : ombres plus fines et textures plus nettes (carte graphique correcte)
+Retenue d’une fois sur l’autre. Si la vue rame, elle baisse d’un cran toute seule.">✨ Normale</button></div>
   <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE, distances aux limites, altitudes NGF — ▾ = choisir lesquelles">Cotes</button><button id="bDimM" class="mini" title="Choisir les cotes affichées, type par type">▾</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
+<div id="qMsg"></div>
 <div id="dimMenu" class="pop"><b>Cotes affichées</b>
   <label><input type="checkbox" data-dt="dim"> Dimensions de la maison <small>(largeur, profondeur)</small></label>
   <label><input type="checkbox" data-dt="egout"> Hauteurs à l’égout</label>
@@ -129,11 +136,19 @@ const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserve
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;   // rendu « photo » : hautes lumières adoucies, teintes du nuancier respectées
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#bcd4e6'); scene.fog = new THREE.Fog('#bcd4e6', 80, 260);
+// CIEL en dégradé (zénith bleu -> horizon clair -> sol) : fond de la scène + source des REFLETS (vitres, métal, enduit)
+const SKY_HZ = '#dbe5ec';
+const skyTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  [[0, '#5f8fc6'], [0.3, '#8fb3da'], [0.45, '#c2d6e8'], [0.5, SKY_HZ], [0.52, '#c8cfc4'], [0.7, '#8f9a80'], [1, '#6e7660']].forEach(([o, k]) => gr.addColorStop(o, k));
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+scene.background = skyTex; scene.fog = new THREE.Fog(SKY_HZ, 80, 260);
+const envTex = (() => { try { const pm = new THREE.PMREMGenerator(renderer), t = pm.fromEquirectangular(skyTex).texture; pm.dispose(); return t; } catch (e) { return null; } })();
+scene.environmentIntensity = 0.55;
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
-scene.add(new THREE.HemisphereLight('#eef5ff', '#6b7a5a', 1.1));
-const sun = new THREE.DirectionalLight('#fff6e6', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+const hemi = new THREE.HemisphereLight('#e6eef8', '#77775f', 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0da', 2.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun); scene.add(sun.target);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshLambertMaterial({ color: '#8ea06f' }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -144,11 +159,37 @@ window.addEventListener('resize', resize);
 
 // textures dessinées (pas de fichier externe)
 function canvasTex(w, h, draw, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { rx, ry }; return t; }
-const texTuiles = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);   // motif NEUTRE (gris) : la couleur de la toiture vient de MAT.toit.color
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const x = c * 32 + (r % 2) * 16, y = r * 32; const l = 40 + ((r * 7 + c * 13) % 9); g.fillStyle = 'hsl(0,0%,' + (l * 2 + 2) + '%)'; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 27, 32, 5); }
-}, 0.32, 0.32);   // 1 motif = 8 tuiles ; rx, ry = m par carreau dessiné
-const texEnduit = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { const v = 225 + Math.random() * 30 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }, 0.6, 0.6);
+// dessin « qui boucle » : ce qui dépasse d'un bord est redessiné du côté opposé (texture sans couture)
+function wrapRect(g, w, h, x, y, ww, hh, fn) { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const X = x + dx, Y = y + dy; if (X < w && X + ww > 0 && Y < h && Y + hh > 0) fn(X, Y); } }
+const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+// TUILES : motif NEUTRE (gris) teinté par MAT.toit.color ; 8 x 8 tuiles par carreau (0,32 m chacune). Chaque tuile : galbe (ombre / lumière), nuance propre, ombre du rang du dessus
+const TUI = (g, w, h, relief) => {
+  const n = 8, tw = w / n, th = h / n; g.fillStyle = relief ? '#202020' : '#a8a8a8'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const x = c * tw + (r % 2) * tw / 2, y = r * th, l = relief ? 60 : 80 + (hash(r, c) - 0.5) * 22 + (hash(c, r * 3) > 0.93 ? -12 : 0);
+    wrapRect(g, w, h, x, y, tw, th, (X, Y) => {
+      const gr = g.createLinearGradient(X, 0, X + tw, 0);   // galbe : bords sombres, milieu clair
+      gr.addColorStop(0, 'hsl(0,0%,' + (l - (relief ? 50 : 22)) + '%)'); gr.addColorStop(0.45, 'hsl(0,0%,' + Math.min(100, l + (relief ? 35 : 8)) + '%)'); gr.addColorStop(1, 'hsl(0,0%,' + (l - (relief ? 50 : 26)) + '%)');
+      g.fillStyle = gr; g.fillRect(X + 1, Y, tw - 2, th - 1);
+      const sh = g.createLinearGradient(0, Y + th * 0.72, 0, Y + th); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, relief ? 'rgba(0,0,0,.75)' : 'rgba(0,0,0,.35)');
+      g.fillStyle = sh; g.fillRect(X, Y + th * 0.72, tw, th * 0.28);
+      if (!relief) for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.04 + hash(i, r * 9 + c) * 0.06) + ')'; g.fillRect(X + hash(i, c) * tw, Y + hash(r, i) * th, 2, 2); }   // grain / lichen léger
+    });
+  }
+};
+const texTuiles = canvasTex(512, 512, (g, w, h) => TUI(g, w, h, false), 0.32, 0.32);   // 1 motif = 8 tuiles ; rx, ry = m par carreau dessiné
+const bumpTuiles = canvasTex(512, 512, (g, w, h) => TUI(g, w, h, true));
+// ENDUIT : 1 carreau = 0,6 m — nuances douces (taches larges très légères) + grain fin ; relief = grain taloché
+const END = (g, w, h, relief) => {
+  g.fillStyle = relief ? '#808080' : '#ffffff'; g.fillRect(0, 0, w, h);
+  if (!relief) for (let i = 0; i < 26; i++) { const x = hash(i, 1) * w, y = hash(i, 2) * h, r = 20 + hash(i, 3) * 50, a = 0.025 + hash(i, 4) * 0.035;
+    wrapRect(g, w, h, x - r, y - r, 2 * r, 2 * r, (X, Y) => { const gr = g.createRadialGradient(X + r, Y + r, 0, X + r, Y + r, r); gr.addColorStop(0, 'rgba(120,110,95,' + a + ')'); gr.addColorStop(1, 'rgba(120,110,95,0)'); g.fillStyle = gr; g.fillRect(X, Y, 2 * r, 2 * r); }); }
+  for (let i = 0; i < (relief ? 5200 : 3200); i++) { const v = relief ? 80 + (Math.random() - 0.5) * 160 | 0 : 222 + Math.random() * 33 | 0, s = relief ? 1 + Math.random() * 2 : 1.4;
+    g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * w, Math.random() * h, s, s); }
+};
+const texEnduit = canvasTex(256, 256, (g, w, h) => END(g, w, h, false), 0.6, 0.6);
+const bumpEnduit = canvasTex(256, 256, (g, w, h) => END(g, w, h, true));
+bumpTuiles.colorSpace = bumpEnduit.colorSpace = THREE.NoColorSpace;
 
 const TOIT_DEF = '#c45a3c', MENU_DEF = '#f5f5f3';
 // MATÉRIAU DE FAÇADE existant (avant travaux) : motif neutre (gris) teinté par la couleur choisie ; 1 carreau = 0,6 m (comme l'enduit)
@@ -160,7 +201,7 @@ const texFac = {
   ardoise: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#555'; g.fillRect(0, 0, w, h); for (let r = 0; r < 10; r++) for (let c = -1; c < 7; c++) { g.fillStyle = 'hsl(210,5%,' + (55 + ((r * 3 + c * 5) % 7) * 3) + '%)'; g.fillRect(c * 42 + (r % 2) * 21 + 1, r * 26 + 1, 40, 24); } })
 };
 const FAC_DEF = { enduit: '#cfc6b4', pierre: '#c9b48e', brique: '#b2593d', bardage: '#9a7550', beton: '#b9b6ae', ardoise: '#7b8088' }, facMats = {};
-function facMat(s) { const m = (data && data.matFac || {})[s]; if (!m) return MAT.mur; const k = m.t + '|' + (m.col || ''); if (!facMats[k]) facMats[k] = new THREE.MeshStandardMaterial({ color: m.col || FAC_DEF[m.t] || '#cfc6b4', map: texFac[m.t] || texEnduit, roughness: 0.95 }); return facMats[k]; }
+function facMat(s) { const m = (data && data.matFac || {})[s]; if (!m) return MAT.mur; const k = m.t + '|' + (m.col || ''); if (!facMats[k]) facMats[k] = qBump(new THREE.MeshStandardMaterial({ color: m.col || FAC_DEF[m.t] || '#cfc6b4', map: texFac[m.t] || texEnduit, roughness: 0.95 }), texFac[m.t] ? texFac[m.t] : bumpEnduit, texFac[m.t] ? 2.2 : 1); return facMats[k]; }
 const MAT = {
   mur: new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: texEnduit, roughness: 0.95 }),
   murInt: new THREE.MeshStandardMaterial({ color: '#b9b2a4', roughness: 1 }),
@@ -169,7 +210,7 @@ const MAT = {
   d3Tech: new THREE.MeshStandardMaterial({ color: '#7fd98d', roughness: 0.9 }),
   soub: new THREE.MeshStandardMaterial({ color: '#8f8a80', roughness: 1 }),
   couv: new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: 0.35, metalness: 0.6 }),
-  toit: new THREE.MeshStandardMaterial({ color: '#ffffff', map: texTuiles, roughness: 0.85, side: THREE.DoubleSide }),
+  toit: new THREE.MeshStandardMaterial({ color: '#ffffff', map: texTuiles, roughness: 0.8, side: THREE.DoubleSide }),
   toitDessous: new THREE.MeshStandardMaterial({ color: '#7a6f62', roughness: 1 }),
   plat: new THREE.MeshStandardMaterial({ color: '#6c6f73', roughness: 0.95 }),
   voisin: new THREE.MeshStandardMaterial({ color: '#9da3ab', roughness: 0.95 }),
@@ -177,7 +218,7 @@ const MAT = {
   pacFan: new THREE.MeshStandardMaterial({ color: '#2b2f35', roughness: 0.6, side: THREE.DoubleSide }),
   rive: new THREE.MeshStandardMaterial({ color: '#f2f2f0', roughness: 0.7 }),
   cadre: new THREE.MeshStandardMaterial({ color: '#f5f5f3', roughness: 0.45 }),
-  vitre: new THREE.MeshStandardMaterial({ color: '#7fa7c0', roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.72 }),
+  vitre: new THREE.MeshStandardMaterial({ color: '#6d8ea6', roughness: 0.04, metalness: 0.55, envMapIntensity: 1.6, transparent: true, opacity: 0.8 }),
   porte: new THREE.MeshStandardMaterial({ color: '#3f4651', roughness: 0.5 }),
   poignee: new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.25, metalness: 0.8 }),
   garage: new THREE.MeshStandardMaterial({ color: '#d4d6d9', roughness: 0.55 }),
@@ -198,6 +239,32 @@ const MAT = {
   bois: new THREE.MeshStandardMaterial({ color: '#8a6a4a', roughness: 0.8 }),
   pv: new THREE.MeshStandardMaterial({ color: '#1c2c55', roughness: 0.25, metalness: 0.5 }),
 };
+// QUALITÉ DU RENDU (bouton ✨) : Éco = léger (pas de reflets ni de relief, ombres 1024, 1 pixel / pixel) ; Normale ; Haute = ombres 4096, textures nettes de biais.
+// Retenue d'une ouverture à l'autre ; si l'image rame (≥ 40 images de suite trop lentes), on descend d'un cran tout seul (sans changer le choix retenu).
+const QL = ['eco', 'normale', 'haute'], QN = { eco: 'Éco', normale: 'Normale', haute: 'Haute' }, BUMPS = [[MAT.mur, bumpEnduit, 1], [MAT.enduit, bumpEnduit, 1], [MAT.toit, bumpTuiles, 3]];
+function qBump(m, t, k) { BUMPS.push([m, t, k]); if (QUAL !== 'eco') { m.bumpMap = t; m.bumpScale = k; } return m; }
+let QUAL = (() => { try { const v = localStorage.getItem('qlygocad.3dQual'); return QL.includes(v) ? v : 'normale'; } catch (e) { return 'normale'; } })(), qAuto = null;
+function applyQual(q, how) {
+  QUAL = q; const eco = q === 'eco', hi = q === 'haute', sm = eco ? 1024 : hi ? 4096 : 2048, an = Math.min(renderer.capabilities.getMaxAnisotropy(), hi ? 16 : eco ? 4 : 8);
+  renderer.setPixelRatio(eco ? 1 : Math.min(2, window.devicePixelRatio || 1));
+  if (sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  scene.environment = eco ? null : envTex; hemi.intensity = eco ? 1.1 : 0.8;
+  BUMPS.forEach(([m, t, k]) => { m.bumpMap = eco ? null : t; m.bumpScale = k; m.needsUpdate = true; });
+  [texTuiles, texEnduit, bumpTuiles, bumpEnduit, ...Object.values(texFac)].forEach(t => { if (t.anisotropy !== an) { t.anisotropy = an; t.needsUpdate = true; } });
+  const b = $('bQual'); if (b) { b.textContent = '✨ ' + QN[q]; b.classList.toggle('on', hi); }
+  if (how === 'user') { qAuto = null; try { localStorage.setItem('qlygocad.3dQual', q); } catch (e) {} }
+  if (how) { resize(); if (how === 'user' && data) build(); dirty = true; }   // en automatique : pas de reconstruction (un glisser en cours n'est pas interrompu)
+}
+applyQual(QUAL);
+function qMsg(t) { const el = $('qMsg'); if (!el) return; el.textContent = t; el.style.display = 'block'; clearTimeout(qMsg.t); qMsg.t = setTimeout(() => { el.style.display = 'none'; }, 6000); }
+const QF = { last: 0, n: [], at: 0 };   // mesure des images : intervalles entre images rendues À LA SUITE (rotation, zoom, animation)
+function qFrame(t, rendered, prevRendered) {
+  if (window.QCAD_NOAUTO || QUAL === 'eco') return;
+  if (rendered && prevRendered && t - QF.last < 500) { QF.n.push(t - QF.last); if (QF.n.length >= 40) { const v = QF.n.slice().sort((a, b) => a - b)[20]; QF.n = [];
+    if (v > 60 && t - QF.at > 15000) { QF.at = t; const q = QL[QL.indexOf(QUAL) - 1]; qAuto = q; applyQual(q, 'auto'); qMsg('✨ La vue 3D ramait : qualité passée en « ' + QN[q] + ' » (bouton ✨ pour la remettre).'); } } }
+  else if (!rendered) QF.n = [];
+  if (rendered) QF.last = t;
+}
 // VÉRANDA : soubassement maçonné bas + vitrage toute hauteur + montants / traverses alu (repère du côté : x = u, y = haut, z = vers dehors)
 function verandaWall(prof, L, Hs) {
   const g = new THREE.Group(), z0 = Hs + 100, prof2 = prof.map(q => [q[0], q[1] - 60]);
@@ -483,7 +550,7 @@ function label(txt, size, col, bg) {
 }
 function groundText(txt, size) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1024; c.height = 160; g.font = '800 96px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 84);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 6.4, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; return m;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 6.4, size), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; return m;
 }
 
 // ---------------------------------------------------------------- COTES (comme sur les plans 2D) : lignes rouges, flèches obliques, texte en m
@@ -916,7 +983,7 @@ function terrainSync(B) {
   // rose des vents : flèche vers le NORD géographique, posée au sol devant la maison
   { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); q.fillStyle = 'rgba(22,27,39,.55)'; q.beginPath(); q.arc(128, 128, 120, 0, 7); q.fill();
     q.fillStyle = '#EDA020'; q.beginPath(); q.moveTo(128, 30); q.lineTo(160, 150); q.lineTo(128, 128); q.lineTo(96, 150); q.closePath(); q.fill(); q.fillStyle = '#fff'; q.font = '800 64px system-ui, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('N', 128, 200);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true, depthWrite: false }));
     const X0 = Math.min(...B.map(o => o.x)) / 1000, Y0 = Math.min(...B.map(o => o.y)) / 1000, px = TER.parcR ? TER.parcR.x0 + 2 : X0 - 3, py = TER.parcR ? TER.parcR.y0 + 2 : Y0 - 3, nl = [g.ex[1], g.ey[1]];   // nord dans le repère maison
     pl.rotation.order = 'YXZ'; pl.rotation.y = Math.atan2(-nl[0], nl[1]); pl.rotation.x = -Math.PI / 2; let hc2 = -1e9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) hc2 = Math.max(hc2, TER.hAt(px + i * 1.3, py + j * 1.3)); pl.position.set(px, hc2 + 0.08, -py); pl.renderOrder = 5; grp.add(pl); }
   TER.grp = grp; scene.add(grp); setTerSt(); dirty = true;
@@ -1080,7 +1147,7 @@ async function g3dStart(key, opt) {
   T.lruCache.minSize = 3000; T.lruCache.maxSize = 6000;
   T.setCamera(camera); g3dRes(T);
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  T.addEventListener('load-model', ({ scene: s }) => { s.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { g3dPatch(mt); if (mt.map) { mt.map.anisotropy = aniso; mt.map.needsUpdate = true; } }); }); dirty = true; clearTimeout(G3D.calTimer); if (performance.now() - G3D.calT < 25000) G3D.calTimer = setTimeout(() => { g3dCalib(); dirty = true; }, 700); });
+  T.addEventListener('load-model', ({ scene: s }) => { s.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { g3dPatch(mt); mt.toneMapped = false; if (mt.map) { mt.map.anisotropy = aniso; mt.map.needsUpdate = true; } }); }); dirty = true; clearTimeout(G3D.calTimer); if (performance.now() - G3D.calT < 25000) G3D.calTimer = setTimeout(() => { g3dCalib(); dirty = true; }, 700); });
   T.addEventListener('tile-visibility-change', () => { dirty = true; clearTimeout(G3D.attrT); G3D.attrT = setTimeout(g3dAttr, 300); });
   T.addEventListener('load-error', ev => { const u = String(ev && ev.url || ''); if (/root\.json|tileset/.test(u) || !G3D.calN) { G3D.err = 'Google a refusé la connexion (clé, API Map Tiles non activée ou limite Google) — vue IGN'; G3D.on = false; g3dSt(); g3dVis(); } });
   G3D.tiles = T; G3D.on = true; G3D.err = ''; G3D.calT = performance.now(); scene.add(T.group);
@@ -1166,8 +1233,8 @@ function svPickEnd(keep) {
 function svPickShow() {
   const k = SV.pick; if (SV.mk) scene.remove(SV.mk); SV.mk = null; const el = $('svPick');
   if (k.i >= k.L.length) { svPickEnd(k.clicks.length >= 2); return; }
-  const P = k.L[k.i].X, g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff7a00', depthTest: false })); m.renderOrder = 20; m.position.copy(P); g.add(m);
-  const r = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 32), new THREE.MeshBasicMaterial({ color: '#ff7a00', depthTest: false, side: THREE.DoubleSide })); r.renderOrder = 20; r.position.copy(P); r.lookAt(SV.pos); g.add(r);
+  const P = k.L[k.i].X, g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ff7a00', depthTest: false })); m.renderOrder = 20; m.position.copy(P); g.add(m);
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 32), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ff7a00', depthTest: false, side: THREE.DoubleSide })); r.renderOrder = 20; r.position.copy(P); r.lookAt(SV.pos); g.add(r);
   {   // contour (fil orange) de la maison EXISTANTE : la maison des plans est masquée pendant les clics pour laisser voir la vraie
     const B = data.boxes || [], Hs = +data.Hs || 0, pts = [];
     B.forEach(b => { const z1 = (Hs + b.he) / 1000, C = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]].map(([x, y]) => [x / 1000, -y / 1000]);
@@ -1269,7 +1336,7 @@ async function svLoad(next) {
   const jobs = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) jobs.push((async () => { const r = await fetch(SVU + 'streetview/tiles/' + SV.z + '/' + x + '/' + y + '?' + q + '&panoId=' + encodeURIComponent(pid)); if (!r.ok) throw new Error('tuile HTTP ' + r.status); const bm = await createImageBitmap(await r.blob()); cx.drawImage(bm, x * tw, y * th); })());
   await Promise.all(jobs);
   const tex = new THREE.CanvasTexture(cv2); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  if (!SV.mesh) { const gm = new THREE.SphereGeometry(500, 96, 48); gm.scale(-1, 1, 1); SV.mesh = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ map: tex, fog: false, depthWrite: false })); SV.mesh.renderOrder = -10; scene.add(SV.mesh); }
+  if (!SV.mesh) { const gm = new THREE.SphereGeometry(500, 96, 48); gm.scale(-1, 1, 1); SV.mesh = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ toneMapped: false, map: tex, fog: false, depthWrite: false })); SV.mesh.renderOrder = -10; scene.add(SV.mesh); }
   else { SV.mesh.material.map.dispose(); SV.mesh.material.map = tex; SV.mesh.material.needsUpdate = true; }
   // position (repère de la vue 3D) et cap : le centre de l'image regarde le cap « heading » du panorama
   const A = svAxes(), P = new THREE.Vector3(...wgsToEcef(meta.lat * Math.PI / 180, meta.lng * Math.PI / 180, 0)).applyMatrix4(A.M), hy = TER.hAt ? TER.hAt(P.x, -P.z) : 0;
@@ -1389,13 +1456,13 @@ function build() {
         if (q.bas) {   // partie basse du pignon (matériau jusqu'au niveau 0) : percée des menuiseries de cette façade
           if (ins) return; const z1 = q.pts[2][2], shp = new THREE.Shape([new THREE.Vector2(q.ua, 0), new THREE.Vector2(q.ub, 0), new THREE.Vector2(q.ub, z1), new THREE.Vector2(q.ua, z1)]);
           (data.menus || []).filter(m => m.v === q.face && m.box === -1 && !m.ss).forEach(m => { const a = Math.max(q.ua + 1, m.u - m.w / 2), c = Math.min(q.ub - 1, m.u + m.w / 2), b0 = Math.max(1, m.z0 - dz), t = Math.min(z1 - 1, m.z0 - dz + m.h); if (c - a > 20 && t - b0 > 20) shp.holes.push(new THREE.Path([new THREE.Vector2(a, b0), new THREE.Vector2(a, t), new THREE.Vector2(c, t), new THREE.Vector2(c, b0)])); });
-          const sg = new THREE.ShapeGeometry(shp), ps = sg.attributes.position, tx = texFac[q.mat], mt = tx ? (facMats[q.mat + '|'] = facMats[q.mat + '|'] || new THREE.MeshStandardMaterial({ color: FAC_DEF[q.mat], map: tx, roughness: 0.95 })) : facMat(q.face), uvs = [];
+          const sg = new THREE.ShapeGeometry(shp), ps = sg.attributes.position, tx = texFac[q.mat], mt = tx ? (facMats[q.mat + '|'] = facMats[q.mat + '|'] || qBump(new THREE.MeshStandardMaterial({ color: FAC_DEF[q.mat], map: tx, roughness: 0.95 }), tx, 2.2)) : facMat(q.face), uvs = [];
           for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), v = P3(q.fo[0] + q.fa[0] * x, q.fo[1] + q.fa[1] * x, y + dz); ps.setXYZ(i, v.x, v.y, v.z); uvs.push(x / 600, y / 600); }
           sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); sg.computeVertexNormals(); const m = new THREE.Mesh(sg, mt.clone()); m.material.side = THREE.DoubleSide; m.receiveShadow = true; root.add(m); return; }
         const lift = q.type === 'velux' || q.type === 'solaire' ? 160 : 0, V = q.pts.map(p => sh(p)).map(p => P3(p[0], p[1], p[2] + dz + lift)),   // posés SUR la couverture (épaisseur 16 cm en 3D)
         g = new THREE.BufferGeometry(), pos = []; for (let i = 1; i < V.length - 1; i++) [V[0], V[i], V[i + 1]].forEach(v => pos.push(v.x, v.y, v.z));
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-        const tx = wm ? null : texFac[q.mat], mt = wm ? wm : q.mat === 'tuile' ? MAT.toit : q.mat === 'verre' ? MAT.vitre : q.mat === 'cadre' ? MAT.couv : q.mat === 'pv' ? MAT.pv : tx ? (facMats[q.mat + '|'] = facMats[q.mat + '|'] || new THREE.MeshStandardMaterial({ color: FAC_DEF[q.mat], map: tx, roughness: 0.95 })) : (apres ? MAT.enduit : facMat(q.face));
+        const tx = wm ? null : texFac[q.mat], mt = wm ? wm : q.mat === 'tuile' ? MAT.toit : q.mat === 'verre' ? MAT.vitre : q.mat === 'cadre' ? MAT.couv : q.mat === 'pv' ? MAT.pv : tx ? (facMats[q.mat + '|'] = facMats[q.mat + '|'] || qBump(new THREE.MeshStandardMaterial({ color: FAC_DEF[q.mat], map: tx, roughness: 0.95 }), tx, 2.2)) : (apres ? MAT.enduit : facMat(q.face));
         { const nv = new THREE.Vector3().subVectors(V[1], V[0]).cross(new THREE.Vector3().subVectors(V[2], V[0])).normalize(), sc = q.mat === 'tuile' ? 1 / 2.56 : 1 / 0.6, uv = [];   // UV planes (motif à l'échelle)
           for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; uv.push(...(Math.abs(nv.y) > 0.75 ? [x, z] : Math.abs(nv.x) > Math.abs(nv.z) ? [z, y] : [x, y]).map(c => c * sc)); }
           g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
@@ -1600,6 +1667,7 @@ function click(e) { const h = hitAt(e), ud = h && h.object.userData; if (ud && u
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); build(); });
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camTo(b.dataset.cam));
 $('bLbl').onclick = () => { showLbl = !showLbl; $('bLbl').classList.toggle('on', showLbl); build(); };
+$('bQual').onclick = () => applyQual(QL[(QL.indexOf(qAuto || QUAL) + 1) % 3], 'user');
 // TEINTE : nuancier QLYGO (même que la page Renseignements). Le dossier reste la référence : un choix ici est un ESSAI (↺ = revenir, 📌 = le garder dans les plans) ;
 // si le dossier n'a pas de teinte, le choix est enregistré directement dans les plans.
 const apiPend = {};
@@ -1663,7 +1731,8 @@ $('svPickOk').onclick = () => svPickEnd(true);
 $('svPickNo').onclick = () => svPickEnd(false);
 
 resize(); applyCam();
-(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); const svOn = SV.on && !!SV.mesh; if (G3D.tiles && G3D.on && !svOn) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = !svOn && camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); if (svOn) svHideAll(); renderer.render(scene, camera); dirty = false; } })(performance.now());
+let qPrev = false;
+(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); const qR = dirty; const svOn = SV.on && !!SV.mesh; if (G3D.tiles && G3D.on && !svOn) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = !svOn && camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); if (svOn) svHideAll(); renderer.render(scene, camera); dirty = false; } qFrame(t, qR, qPrev); qPrev = qR; })(performance.now());
 window.QCAD_3D = { get data() { return data; }, TER, PARC_U, PARC_MAT, renderer, G3D, SV, svStart, svOnKey, svStop, svNudge, svPlace, svPose, svPickStart, svPickPts, svSolve, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, get root() { return root; }, objMeshes, get selObj() { return selObj; }, get selKey() { return selKey; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
 </script>
 </body>

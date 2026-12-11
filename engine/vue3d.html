@@ -236,6 +236,9 @@ function wallTop(b, s, Hs) {
   }
   return [[0, he], [L, he]];
 }
+// profil du haut d'un mur ÉCRÊTÉ à la hauteur Z (mm) : haut de l'ITE d'un pignon sans débord
+function clipProf(prof, Z) { const o = []; for (let i = 0; i < prof.length; i++) { const p = prof[i], q = prof[i - 1];
+    if (q && (q[1] - Z) * (p[1] - Z) < 0) o.push([q[0] + (p[0] - q[0]) * (Z - q[1]) / (p[1] - q[1]), Z]); o.push([p[0], Math.min(Z, p[1])]); } return o; }
 // hauteur du haut du mur en u ; au-delà des angles (ITE qui retourne), la pente du toit est PROLONGÉE (pas de bout qui dépasse du toit)
 const topAt = (prof, u) => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], c = prof[i]; if (u <= c[0] + 1e-6 || i === prof.length - 1) return a[1] + (c[1] - a[1]) * (u - a[0]) / Math.max(1e-6, c[0] - a[0]); } return prof[prof.length - 1][1]; };
 
@@ -1269,9 +1272,10 @@ function build() {
       if (ep > 0 && !ver) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
         const z0 = IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs);   // départ au niveau du RAIL (ITE jusqu'au sol) ou du RDC (haut du soubassement), mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
-        const skin = wallMesh(prof, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
+        const cap = b.main && f === 'ite' ? (data.iteCap || {})[s] : null, profI = cap != null ? clipProf(prof, Math.max(...prof.map(q => q[1])) - cap) : prof;   // pignon sans débord : ITE arrêtée au faîtage − 20 cm (réglable)
+        const skin = wallMesh(profI, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
         skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
-        if (dSide(b, Db)[s] - ep < COUV) { const cv = couvMesh(prof, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
+        if (dSide(b, Db)[s] - ep < COUV) { const cv = couvMesh(profI, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
       }
       const zI = ep > 0 && !ver ? (IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs)) : 1e9;   // l'ITE / le D3 ne commence qu'ici : une baie du soubassement NON isolé n'a ni retours d'isolant, ni appui repris devant l'isolant
       holes.forEach(h => {
@@ -1394,9 +1398,14 @@ function build() {
   // TERRAIN EN PENTE (soubassement par façade) : talus autour de la maison, sol à (Hs max − soubassement du coin), qui rejoint le terrain à 4 m
   let talus = null;   // ajouté APRÈS le calcul de l'encombrement (ne change pas le cadrage)
   if (data.hsC && B.length) { const C = data.hsC, H3 = +data.Hs || 0, X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
-    if (Math.max(C.FL, C.FR, C.BL, C.BR) - Math.min(C.FL, C.FR, C.BL, C.BR) > 20) {
-      const R = 4000, nx = 48, ny = 48, g = new THREE.BufferGeometry(), pos = [], idx = [];
-      const hAt = (x, y) => { const tx = Math.max(0, Math.min(1, (x - X0) / Math.max(1, X1 - X0))), ty = Math.max(0, Math.min(1, (y - Y0) / Math.max(1, Y1 - Y0))); return (C.FL * (1 - tx) + C.FR * tx) * (1 - ty) + (C.BL * (1 - tx) + C.BR * tx) * ty; };
+    if (Math.max(C.FL, C.FR, C.BL, C.BR) - Math.min(C.FL, C.FR, C.BL, C.BR) > 20 || (data.hsP && Object.values(data.hsP).some(p => Math.abs(p.lr[0] - p.lr[1]) > 20))) {
+      const R = 4000, nx = 96, ny = 96, g = new THREE.BufferGeometry(), pos = [], idx = [];
+      const hBil = (x, y) => { const tx = Math.max(0, Math.min(1, (x - X0) / Math.max(1, X1 - X0))), ty = Math.max(0, Math.min(1, (y - Y0) / Math.max(1, Y1 - Y0))); return (C.FL * (1 - tx) + C.FR * tx) * (1 - ty) + (C.BL * (1 - tx) + C.BR * tx) * ty; };
+      // le long de chaque façade : le MÊME profil que le plan 2D (plat jusqu'à a, pente de a à b, plat après b) ; coins = moyenne des façades qui s'y croisent
+      const HP = data.hsP, prof = (vk, u) => { const p = HP && HP[vk]; if (!p) return null; const W = p.W || 1, uu = Math.max(0, Math.min(W, u)), a = p.kn[0], b = p.kn[1]; return p.lr[0] + (p.lr[1] - p.lr[0]) * (b - a < 1 ? (uu < a ? 0 : 1) : Math.max(0, Math.min(1, (uu - a) / (b - a)))); };
+      const hAt = (x, y) => { if (!HP) return hBil(x, y); const L = [];
+        if (y <= Y0) L.push(prof('avant', x - X0)); if (y >= Y1) L.push(prof('arriere', X1 - x)); if (x <= X0) L.push(prof('pignon-g', Y1 - y)); if (x >= X1) L.push(prof('pignon-d', y - Y0));
+        const v = L.filter(h => h != null); return v.length ? v.reduce((t, h) => t + h, 0) / v.length : hBil(x, y); };
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = X0 - R + (X1 - X0 + 2 * R) * i / nx, y = Y0 - R + (Y1 - Y0 + 2 * R) * j / ny, dx = Math.max(0, X0 - x, x - X1), dy = Math.max(0, Y0 - y, y - Y1), f = Math.max(0, 1 - Math.hypot(dx, dy) / R);
         const v = P3(x, y, Math.max(0, H3 - hAt(x, y)) * f + 5); pos.push(v.x, v.y, v.z); }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }

@@ -157,6 +157,34 @@
   // de la parcelle du projet (ctx.mine) — la plus courte le long du mur. Par défaut une seule par façade (la plus courte) ;
   // pm.lim[i] = 1 / 0 = affichée / masquée à la main (clic sur le plan ①). off(i) = épaisseur ajoutée devant le mur (mm, après travaux).
   const pmInP = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1e-9) + a[0])) c = !c; } return c; };
+  // ZONES DÉCOUPÉES du plan masse (garage, véranda… DANS le contour du cadastre) : pm.zones = [{ e, d, from: 'a' | 'b', nature, note, fin }]
+  //   coupe PERPENDICULAIRE au trait e, à d m de son début (a) ou de sa fin (b) ; la zone = la partie du contour de ce côté-là.
+  //   Elle garde le même toit que la maison mais a SA finition : l'ITE de la maison s'arrête à la coupe (« un peu avant le garage »).
+  const ZONE_NAT = [['garage', 'Garage'], ['veranda', 'Véranda'], ['extension', 'Extension'], ['abri', 'Cellier / abri'], ['appentis', 'Appentis'], ['carport', 'Carport'], ['autre', 'Autre (note)']];
+  const ZONE_NOISO = ['garage', 'veranda', 'abri', 'appentis', 'carport'];
+  const zoneName = z => z.nature === 'autre' ? (String(z.note || '').trim() || 'Zone') : ((ZONE_NAT.find(n => n[0] === z.nature) || [, 'Zone'])[1] + (String(z.note || '').trim() ? ' (' + String(z.note).trim() + ')' : ''));
+  function pmZoneGeo(pm, z) {
+    const P = pm && pm.poly, n = P ? P.length : 0, i = +z.e; if (!(n >= 3 && i >= 0 && i < n)) return null;
+    const A = P[i], B = P[(i + 1) % n], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 400) return null;
+    const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, dd = Math.max(100, Math.min(L - 100, (+z.d || 0) * 1000)), t = z.from === 'b' ? L - dd : dd;
+    const c = [A[0] + ux * t, A[1] + uy * t], sg = z.from === 'b' ? -1 : 1, s = q => sg * ((q[0] - c[0]) * ux + (q[1] - c[1]) * uy);   // s ≤ 0 = côté de la zone
+    const out = []; for (let k = 0; k < n; k++) { const p = P[k], q = P[(k + 1) % n], sp = s(p), sq = s(q); if (sp <= 0) out.push(p.slice()); if ((sp < 0 && sq > 0) || (sp > 0 && sq < 0)) { const r = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r]); } }
+    if (out.length < 3) return null;
+    const on = out.filter(q => Math.abs(s(q)) < 2), pr = q => (q[0] - c[0]) * -uy + (q[1] - c[1]) * ux; on.sort((a, b) => pr(a) - pr(b));
+    return { poly: out, cut: on.length >= 2 ? [on[0], on[on.length - 1]] : null, c, u: [ux, uy], s, L, d: dd / 1000 };
+  }
+  // contour + traits VIRTUELS (coupés aux zones) avec leur finition : ITE / D3 du plan masse (① et DP2)
+  function pmVirt(pm) {
+    const P = pm.poly, n = P.length, Z = (pm.zones || []).map((z, k) => ({ z, k, g: pmZoneGeo(pm, z) })).filter(o => o.g), pts = [], fins = [], src = [], zk = [];
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], ts = [0];
+      Z.forEach(o => { const sa = o.g.s(a), sb = o.g.s(b); if ((sa < -1 && sb > 1) || (sa > 1 && sb < -1)) ts.push(sa / (sa - sb)); });
+      ts.sort((x, y) => x - y); ts.forEach((t, k) => { const t1 = k + 1 < ts.length ? ts[k + 1] : 1, m = [a[0] + dx * (t + t1) / 2, a[1] + dy * (t + t1) / 2], zo = Z.find(o => o.g.s(m) < 0);
+        pts.push([a[0] + dx * t, a[1] + dy * t]); fins.push(zo ? (zo.z.fin || 'non') : ((pm.edges[i] || {}).fin || 'non')); src.push(i); zk.push(zo ? zo.k : -1); }); }
+    return { P: pts, fins, src, zk, Z };
+  }
+  // finition RÉELLE d'un trait entièrement dans une zone (ex. pignon du garage) — sinon la sienne
+  function pmEdgeFin(pm, i) { const P = pm.poly, a = P[i], b = P[(i + 1) % P.length], e = pm.edges[i] || {};
+    for (const z of (pm.zones || [])) { const g = pmZoneGeo(pm, z); if (g && g.s(a) <= 1 && g.s(b) <= 1) return z.fin || 'non'; } return e.fin || 'non'; }
   function pmLimits(pm, off) {
     const P = pm.poly, M = ((pm.ctx || {}).mine || []).filter(pl => pl.length > 2); if (!M.length || !P || P.length < 3) return [];
     const N = pmNorms(P), out = [];
@@ -731,6 +759,8 @@
     const moved = pm.base && pm.base.some((q, i) => P[i] && Math.hypot(q[0] - P[i][0], q[1] - P[i][1]) > 20);
     if (moved) s += '<polygon points="' + pts(pm.base) + '" fill="none" stroke="#ffcc33" stroke-width="1" stroke-dasharray="4 3" opacity=".55"><title>contour d’origine du cadastre</title></polygon>';
     s += '<polygon points="' + pts(P) + '" fill="rgba(255,204,51,.42)" stroke="none"/>';
+    const ZG = (pm.zones || []).map((z, k) => ({ z, k, g: pmZoneGeo(pm, z) })).filter(o => o.g);
+    ZG.forEach(o => { s += '<polygon points="' + pts(o.g.poly) + '" fill="rgba(120,128,148,.55)" stroke="none"><title>' + esc(zoneName(o.z)) + '</title></polygon>'; });   // zone découpée : grisée
     const N = pmNorms(P), TL = pmLabels(pm); let lab = '';
     P.forEach((a, i) => {
       const b = P[(i + 1) % P.length], e = pm.edges[i] || {}, x1 = X(a[0]), y1 = Y(a[1]), x2 = X(b[0]), y2 = Y(b[1]), col = PM_COL[e.fin] || PM_COL.non, on = i === sel;
@@ -739,8 +769,16 @@
       const L = pmLen(P, i) / 1000; if (Math.hypot(x2 - x1, y2 - y1) < 16) return;
       const mx = (x1 + x2) / 2 + N[i][0] * 20, my = (y1 + y2) / 2 - N[i][1] * 20, bad = pmBad(pm, i);
       lab += '<g class="pm-lab"' + (ro ? '' : ' data-pe="' + i + '"') + '><text x="' + mx + '" y="' + (my - 1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (on ? '#EDA020' : bad ? '#ff8a8a' : e.cote > 0 ? '#ffffff' : '#ffd866') + '">' + TL[i] + ' · ' + f(L) + (e.cote > 0 && !bad ? ' ✓' : '') + (pm.ref === i ? ' 📏' : '') + '</text>' +
-        (e.fac ? '<text x="' + mx + '" y="' + (my + 11) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + col + '">' + PM_ABR[e.fac] + (e.fin !== 'non' ? ' · ' + (e.fin === 'ite' ? 'ITE' : 'D3') : '') + '</text>' : '<text x="' + mx + '" y="' + (my + 11) + '" text-anchor="middle" font-size="9.5" fill="#ff8a8a">façade ?</text>') + '</g>';
+        (e.fac ? '<text x="' + mx + '" y="' + (my + 11) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + col + '">' + PM_ABR[e.fac] + (() => { const fe = pmEdgeFin(pm, i); return fe !== 'non' ? ' · ' + (fe === 'ite' ? 'ITE' : 'D3') : (fe !== e.fin ? ' · rien' : ''); })() + '</text>' : '<text x="' + mx + '" y="' + (my + 11) + '" text-anchor="middle" font-size="9.5" fill="#ff8a8a">façade ?</text>') + '</g>';
     });
+    // ZONES : les morceaux de traits dans la zone prennent SA finition (l'ITE de la maison s'arrête à la coupe) + coupe en pointillés + nom + cote
+    if (ZG.length) { const V = pmVirt(pm); V.P.forEach((a, k) => { const b = V.P[(k + 1) % V.P.length], i = V.src[k]; if (V.fins[k] === ((pm.edges[i] || {}).fin || 'non')) return;
+        s += '<line x1="' + X(a[0]) + '" y1="' + Y(a[1]) + '" x2="' + X(b[0]) + '" y2="' + Y(b[1]) + '" stroke="' + (PM_COL[V.fins[k]] || PM_COL.non) + '" stroke-width="3.6" pointer-events="none"/>'; });
+      ZG.forEach(o => { const g = o.g, cx = g.poly.reduce((t, q) => t + q[0], 0) / g.poly.length, cy = g.poly.reduce((t, q) => t + q[1], 0) / g.poly.length;
+        if (g.cut) s += '<line x1="' + X(g.cut[0][0]) + '" y1="' + Y(g.cut[0][1]) + '" x2="' + X(g.cut[1][0]) + '" y2="' + Y(g.cut[1][1]) + '" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="6 4" pointer-events="none"/>';
+        lab += '<g class="pm-zl"' + (ro ? '' : ' data-zk="' + o.k + '"') + '><text x="' + X(cx) + '" y="' + (Y(cy) + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" stroke="#10141d" stroke-width="3" paint-order="stroke">✂ ' + esc(zoneName(o.z)) + '</text></g>';
+        const e0 = P[+o.z.e], end = o.z.from === 'b' ? P[(+o.z.e + 1) % P.length] : e0, nn = N[+o.z.e] || [0, 0], mx = (end[0] + g.c[0]) / 2, my = (end[1] + g.c[1]) / 2;
+        lab += '<text x="' + (X(mx) - nn[0] * 30) + '" y="' + (Y(my) + nn[1] * 30 + 4) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffd866" stroke="#10141d" stroke-width="3" paint-order="stroke">' + f(g.d) + ' m</text>'; }); }
     // VOIRIE : 3 traits décalés de 1 m (le 2e en pointillés) + nom de la rue ; en mode « choisir la voirie », chaque trait de limite est cliquable
     pmRoads(pm).forEach(rd => { rd.lines.forEach((L, k) => { s += '<polyline points="' + pts(L) + '" fill="none" stroke="#cfd6e4" stroke-width="' + (k === 1 ? 1 : 1.3) + '"' + (k === 1 ? ' stroke-dasharray="8 5"' : '') + '/>'; });
       if (rd.nom) s += '<text transform="rotate(' + (-rd.lab.ang).toFixed(1) + ' ' + X(rd.lab.x) + ' ' + Y(rd.lab.y) + ')" x="' + X(rd.lab.x) + '" y="' + (Y(rd.lab.y) + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#e8ebf2" stroke="#10141d" stroke-width="3" paint-order="stroke">' + esc(rd.nom) + '</text>'; });
@@ -847,7 +885,10 @@
       objPP.map((q, k) => '<div class="pg-ohd pg-opp" style="left:' + (q[0] * 100).toFixed(3) + '%;top:' + (q[1] * 100).toFixed(3) + '%;--c:' + (objMode === 'escalier' ? (k ? '#3ecf8e' : '#ff5a5a') : '#4aa3ff') + '"><i></i></div>').join('') + (objMode === 'barriere' ? '<div class="pg-hzl" style="display:none"><span></span></div>' : '') + '</div>' +
       '<button class="pg-zbt" style="display:none" title="Revenir au plan entier">⟲</button>' + selHint;
     const wrap = el.firstChild, row = i => host.querySelector('.pg-mc[data-i="' + i + '"]');
-    if (selOi >= 0 && bridge.shotPts) { const P = bridge.shotPts(vk, +(el.dataset.shot.split('|')[1] || 0), 'o' + selOi); if (Array.isArray(P)) P.filter(q => q.t === 'end').slice(0, 160).forEach(q => { const d = el.ownerDocument.createElement('div'); d.className = 'pg-opt'; d.style.left = (q.fx * 100).toFixed(3) + '%'; d.style.top = (q.fy * 100).toFixed(3) + '%'; wrap.appendChild(d); }); }   // ses points d'accroche (où l'attraper)
+    if (selOi >= 0 && bridge.shotPts) { const P = bridge.shotPts(vk, +(el.dataset.shot.split('|')[1] || 0), 'o' + selOi); if (Array.isArray(P)) P.filter(q => q.t === 'end').slice(0, 160).forEach(q => { const d = el.ownerDocument.createElement('div'); d.className = 'pg-opt'; d.style.left = (q.fx * 100).toFixed(3) + '%'; d.style.top = (q.fy * 100).toFixed(3) + '%'; d.title = 'Point d’accroche : attrape l’objet par CE point (il s’accroche sur les traits du plan)';
+      d.addEventListener('mousedown', ev => { if (ev.button !== 0) return; const bx = el.querySelector('.pg-shb[data-mi="o' + selOi + '"]'); if (!bx) return; ev.preventDefault(); ev.stopPropagation();   // = glisser l'objet depuis ce point exact (point de base)
+        bx.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: ev.clientX, clientY: ev.clientY, button: 0, shiftKey: ev.shiftKey, altKey: ev.altKey, ctrlKey: ev.ctrlKey })); });
+      wrap.appendChild(d); }); }   // ses points d'accroche (où l'attraper)
     el.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); bridge.osnapToggle && bridge.osnapToggle(b.dataset.os); paintShot(host, bridge, el, r); }));
     const selObj = n => { pgSel = n < 0 ? null : { k: 'obj', i: n }; host.querySelectorAll('.pg-sel').forEach(e => e.classList.remove('pg-sel'));
       const c = n < 0 ? null : host.querySelector('.pg-ocard[data-oi="' + n + '"]'); if (c) { c.classList.add('pg-sel'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } paintShot(host, bridge, el, r); };
@@ -1180,9 +1221,12 @@
       const rows = ORD.map(i => { const e = E[i]; return '<tr class="pm-r' + (i === pmSel ? ' on' : '') + '" data-r="' + i + '"><td class="pg-ref" data-pe="' + i + '">' + TL[i] + (pm.ref === i ? ' <span title="trait qui a mis tout le plan à l’échelle">📏</span>' : '') + '</td><td class="pg-mut">' + fm((pm.raw ? pm.raw[i] : pmLen(pm.base, i)) / 1000) + '</td>' +
         '<td><input type="text" inputmode="decimal" data-pc="' + i + '" value="' + (e.cote > 0 ? fm(e.cote) : '') + '" placeholder="' + fm(pmLen(P, i) / 1000) + '" title="vraie longueur mesurée (m) — Entrée pour appliquer"></td>' +
         '<td>' + (INC[i] != null ? '<span class="pm-bad" title="Attention : façades opposées de longueurs presque égales mais pas tout à fait — erreur de mesure ?">⚠ ≠ ' + TL[INC[i]] + '</span>' : pmBad(pm, i) ? '<span class="pm-bad" title="les cotes tapées sont impossibles ensemble (la forme ne peut pas toutes les tenir) : vérifie-les">⚠ ' + fm(pmLen(P, i) / 1000) + '</span>' : e.cote > 0 ? '<span class="pm-okc"' + (e.coteAuto ? ' title="reprise automatiquement de la façade opposée (même longueur)">✓ =' + TL[pmTwin(pm, i)] : '>✓') + '</span>' : pmLen(P, i) >= 500 ? '<span class="pg-mut" title="pas mesurée : la longueur est reprise du cadastre (recalé sur les cotes que tu as tapées). Tu peux valider quand même.">auto</span>' : '') + '</td>' +
-        '<td><select data-pf="' + i + '" class="' + (e.fac ? '' : 'pg-todo') + '">' + opt(PM_FAC, e.fac) + '</select></td><td><select data-pn="' + i + '" class="pm-fin-' + e.fin + '">' + opt(PM_FIN, e.fin) + '</select></td></tr>'; }).join('');
+        '<td><select data-pf="' + i + '" class="' + (e.fac ? '' : 'pg-todo') + '">' + opt(PM_FAC, e.fac) + '</select></td><td><select data-pn="' + i + '" class="pm-fin-' + e.fin + '">' + opt(PM_FIN, e.fin) + '</select></td><td><button data-a="pmCut" data-i="' + i + '" class="pm-cut" title="✂ Découper ce trait : une ZONE à X m d’un bout (garage, véranda, extension…) avec sa propre finition — l’ITE de la maison s’arrête à la coupe">✂</button></td></tr>'; }).join('');
       const sum = PG_VIEWS.map(([k, n]) => { const L = (by[k] || []).sort((x, y) => ORD.indexOf(x) - ORD.indexOf(y)); if (!L.length) return '<div class="ko">⚠ ' + n + ' : aucun trait</div>';
-        const fins = [...new Set(L.map(i => finT(E[i])))]; return '<div><b>' + n + '</b> : ' + L.map(i => TL[i]).join(' + ') + ' · ' + fm(L.reduce((t, i) => t + pmLen(P, i), 0) / 1000) + ' m de murs · ' + fins.join(' / ') + '</div>'; }).join('');
+        const VZ = (pm.zones || []).length ? pmVirt(pm) : null, zl = {};   // morceaux de ces traits dans une zone découpée (garage…)
+        if (VZ) VZ.P.forEach((a, k) => { if (VZ.zk[k] < 0 || !L.includes(VZ.src[k])) return; const b = VZ.P[(k + 1) % VZ.P.length]; zl[VZ.zk[k]] = (zl[VZ.zk[k]] || 0) + Math.hypot(b[0] - a[0], b[1] - a[1]); });
+        const zs = Object.keys(zl).filter(k => zl[k] > 50).map(k => fm(zl[k] / 1000) + ' m ' + zoneName(pm.zones[k]) + ' (' + finT({ fin: pm.zones[k].fin || 'non' }) + ')');
+        const fins = [...new Set(L.map(i => finT({ fin: pmEdgeFin(pm, i) })))]; return '<div><b>' + n + '</b> : ' + L.map(i => TL[i]).join(' + ') + ' · ' + fm(L.reduce((t, i) => t + pmLen(P, i), 0) / 1000) + ' m de murs · ' + fins.join(' / ') + (zs.length ? ' · dont ' + zs.join(', ') : '') + '</div>'; }).join('');
       const rawMax = Math.max(...P.map((q, i) => pm.raw ? pm.raw[i] : pmLen(pm.base, i))) / 1000, weird = rawMax > 45 || P.length < 3;
       const nof = ORD.filter(i => !E[i].fac), nCot = E.filter(e => e.cote > 0).length, hasAv = E.some(e => e.fac === 'avant');
       return '<section class="pg-s pg-c-masse pm-sec"><h3>① Plan masse <small>le cadastre récupéré à l’ouverture du dossier · nord en haut · c’est CE plan (corrigé) qui part en DP2</small></h3>' +
@@ -1192,7 +1236,13 @@
         INCP.map(g => { const nm = f => (PM_FAC.find(x => x[0] === f) || ['', ''])[1].toLowerCase(), ls = K => K.map(k => TL[k]).join(' + ');
           return '<div class="pg-note pm-warn pm-inc">⚠ <b>Attention</b> : ' + nm(g.fa) + ' = <b>' + fm(g.sa) + ' m</b> (' + ls(g.A) + ') mais ' + nm(g.fb) + ' = <b>' + fm(g.sb) + ' m</b> (' + ls(g.B) + '), soit ' + String(Math.round(Math.abs(g.sa - g.sb) * 1000) / 10).replace('.', ',') + ' cm d’écart : ça ne semble pas logique pour deux façades opposées — vérifie tes cotes.</div>'; }).join('') +
         (E.some((e, k) => pmBad(pm, k)) ? '<div class="pg-note pm-warn">⚠ <b>Cotes impossibles ensemble</b> : la forme ne peut pas tenir toutes les vraies longueurs tapées (traits en rouge, longueur atteinte affichée). Vérifie-les.</div>' : '') +
-        '<table class="pg-tab pm-tab"><thead><tr><th>Trait</th><th title="longueur lue sur le cadastre">Cadastre</th><th>Vraie longueur (m)</th><th></th><th>Façade</th><th>Finition</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<table class="pg-tab pm-tab"><thead><tr><th>Trait</th><th title="longueur lue sur le cadastre">Cadastre</th><th>Vraie longueur (m)</th><th></th><th>Façade</th><th>Finition</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        ((pm.zones || []).length ? '<div class="pg-ctl pm-zones"><b>✂ Zones découpées</b> <span class="pg-mut">une partie de la maison (garage accolé, véranda…) : coupe perpendiculaire au trait, même toit, SA finition — l’ITE de la maison s’arrête à la coupe</span>' +
+          pm.zones.map((z, k) => { const n = P.length, e = +z.e, g = pmZoneGeo(pm, z);
+            return '<div class="pm-zrow" data-zk="' + k + '"><span class="pm-zt">Sur <b>' + (TL[e] || '?') + '</b></span><input type="text" inputmode="decimal" data-zd="' + k + '" value="' + fm(g ? g.d : +z.d || 0) + '" title="largeur de la zone le long du trait (m)"><em>m depuis</em>' +
+              '<select data-zf="' + k + '"><option value="a"' + (z.from !== 'b' ? ' selected' : '') + '>le bout côté ' + (TL[(e - 1 + n) % n] || '') + '</option><option value="b"' + (z.from === 'b' ? ' selected' : '') + '>le bout côté ' + (TL[(e + 1) % n] || '') + '</option></select>' +
+              '<select data-zn="' + k + '" title="ce que c’est">' + opt(ZONE_NAT, z.nature || 'garage') + '</select><input type="text" data-zt="' + k + '" value="' + esc(z.note || '') + '" placeholder="' + (z.nature === 'autre' ? 'nom (ex. cellier, atelier…)' : 'note (facultatif)') + '">' +
+              '<label class="pm-zfin">finition <select data-zi="' + k + '" class="pm-fin-' + (z.fin || 'non') + '">' + opt(PM_FIN, z.fin || 'non') + '</select></label><button data-a="zdel" data-k="' + k + '" title="Retirer cette zone (le trait redevient entier)">✕</button></div>'; }).join('') + '</div>' : '') +
         (hasAv && nof.length ? '<div class="pm-btns"><button data-a="pmProp" class="pg-add" title="Donne une façade aux traits qui n’en ont pas encore, d’après le sens de la face avant (les traits déjà réglés ne bougent pas)">↻ Proposer une façade pour ' + nof.map(i => TL[i]).join(', ') + ' d’après la face avant</button></div>' : '') +
         '<div class="pg-ctl pm-sum"><b>Par façade</b> (ITE ' + cm(M.ite) + ' cm · D3 ' + cm(M.d3) + ' cm)' + sum + (nof.length ? '<div class="ko">⚠ sans façade : ' + nof.map(i => TL[i]).join(', ') + '</div>' : '') + '</div>' +
         (() => { const SP = pmSnapPairs(pm), A = pm.adj, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -1295,6 +1345,11 @@
             // barrières / clôtures / portails : retirés des plans 2D (détail réservé à la 3D) — les anciens restent listés pour pouvoir les retirer
             grp('Toiture', [B1('velux', 'fenêtre de toit posée dans la pente'), B1('solaire', 'panneaux photovoltaïques sur la pente (1,13 × 1,72 m chacun)'), B1('cheminee', 'souche de cheminée'), B1('lucarne', 'lucarne à deux pans (chien assis) avec sa fenêtre'), B1('fronton', 'partie de la façade qui monte en PIGNON avec son petit toit')]) +
             grp('Eaux pluviales', [B1('descente', 'descente EP : clique sur le plan de façade là où elle descend'), '<button data-a="dp2" class="pg-add" title="une descente à chaque bout de ' + esc(vName(vk)) + '">＋ Descentes aux 2 bouts</button>', '<label class="pg-add pg-gtck" title="gouttières sous les bords de toit"><input type="checkbox" data-gt="gout"' + (M.gout !== false ? ' checked' : '') + '> Gouttières</label>', '<select class="pg-add" data-gt="gtMat" title="matériau des gouttières et descentes">' + opt([['zinc', 'Zinc'], ['pvc', 'PVC blanc'], ['alu', 'Alu anthracite'], ['cuivre', 'Cuivre']], M.gtMat || 'zinc') + '</select>']) +
+            (() => { const E = (M.hsE || {})[vk] || {}, K = (M.hsK || {})[vk] || {}, v = x => x === '' || x == null ? '' : x, on = ['l', 'r'].some(c => v(E[c]) !== '') || ['a', 'b'].some(c => v(K[c]) !== '');
+              return '<div class="pg-ogh">Terrain</div><div class="pg-terr' + (on ? ' on' : '') + '" title="La maison reste DROITE : c’est le terrain qui descend. Le plan de façade (◆ orange à glisser), le plan masse et la 3D suivent.">⛰ <b>Pente du terrain</b> devant ' + esc(vName(vk)) +
+                '<span>soubassement visible au bout gauche <input type="number" step="0.05" min="0" data-hse="' + vk + '|l" value="' + v(E.l) + '" placeholder="' + (+M.Hs || 0) + '"> m · au bout droit <input type="number" step="0.05" min="0" data-hse="' + vk + '|r" value="' + v(E.r) + '" placeholder="' + (+M.Hs || 0) + '"> m</span>' +
+                '<span>la pente va de <input type="number" step="0.05" min="0" data-hsk="' + vk + '|a" value="' + v(K.a) + '" placeholder="0"> à <input type="number" step="0.05" min="0" data-hsk="' + vk + '|b" value="' + v(K.b) + '" placeholder="fin"> m <small class="pg-mut">depuis le bord gauche vu de dehors ; plat avant et après</small></span>' +
+                (on ? '<button data-a="hseClr" class="pg-add" title="Terrain plat sur cette façade (soubassement général)">↺ Plat</button>' : '') + '</div>'; })() +
             (objMode ? '<div class="pg-ogrid"><button data-a="objEsc" class="pg-add">✕ Annuler la pose</button></div>' : '') + '</div>'; })() +
         '<div class="pg-note' + (objMode ? ' pg-ohint' : '') + '">' + hint + '</div>' + (() => { const g = gcPending(OB, B), si = g ? OB.indexOf(g.s) : -1, li = g ? OB.indexOf(g.l) : -1; if (si < 0 || li < 0) return '';
           return '<div class="pg-gcask">🔗 L’escalier ' + (si + 1) + ' arrive sur le ' + (g.l.type === 'balcon' ? 'balcon' : 'palier') + ' ' + (li + 1) + ' : relier leurs garde-corps ? <small>(rampe de l’escalier + garde-corps du ' + g.l.type + ', ouvert seulement au droit de l’escalier)</small><span style="flex:1"></span><button data-a="gcYes" class="pg-add on">Oui, relier</button><button data-a="gcNo" class="pg-add">Non</button></div>'; })() + (() => { const fb = floatBar(OB); if (!fb) return ''; const o = fb.o, z = +o.z0 || 0, low = z <= 1.2;
@@ -1391,7 +1446,11 @@
       (() => { const VO = G0.vues[vk] || {}, sol = VO.iteBas === 'sol', hs = +M.Hs > 0;
         return '<div class="pg-fields pg-iteb"><label class="pg-f" title="Par défaut l’ITE démarre au niveau du RDC (haut du soubassement) : le soubassement n’est pas isolé. « Jusqu’au sol » : l’ITE descend sur le soubassement jusqu’au rail de départ."><span>Bas de l’ITE — ' + vName(vk) + ' <i>ⓘ</i></span><div><select data-vb="iteBas">' + opt([['rdc', 'au niveau du RDC (soubassement non isolé)'], ['sol', 'jusqu’au sol (soubassement isolé)']], sol ? 'sol' : 'rdc') + '</select></div></label>' +
           (sol ? '' : '<label class="pg-f" title="finition du soubassement sous l’ITE : rien (laissé tel quel) ou enduit simple D3 (trait vert, compté dans les surfaces)"><span>Soubassement — ' + vName(vk) + '</span><div><select data-vb="sbFin">' + opt([['', 'laissé tel quel'], ['d3', 'enduit simple D3']], VO.sbFin === 'd3' ? 'd3' : '') + '</select></div></label>') +
-          (hs ? '' : '<span class="pg-mut">pas de soubassement (② Maison) : l’ITE part du rail de départ</span>') + '</div>'; })() +
+          (hs ? '' : '<span class="pg-mut">pas de soubassement (② Maison) : l’ITE part du rail de départ</span>') + '</div>' +
+          (() => { const gab = (M.toit || '2pans') === '2pans' && (M.faitage === 'y' ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']).indexOf(vk) >= 0; if (!gab) return '';   // HAUT DE L'ITE du pignon
+            const ds = M.Ds && M.Ds[vk] !== '' && M.Ds[vk] != null && isFinite(+M.Ds[vk]) ? +M.Ds[vk] : (M.D == null ? 0.5 : +M.D || 0), auto = ds < (+M.ite || 0) + 0.05, hf = +M.Hf || 0;
+            return '<div class="pg-fields pg-iteh"><label class="pg-f" title="Pignon sans débord de toit : l’ITE monte jusqu’au faîtage − 20 cm (point le plus haut du toit moins 20 cm). Avec un débord, elle s’arrête sous le toit. Saisir une hauteur pour la régler à la main (règlement contraire…) ; vider = automatique."><span>Haut de l’ITE — ' + vName(vk) + ' <i>ⓘ</i></span><div><input type="number" step="0.01" min="0" data-vih="1" value="' + (+VO.iteHaut > 0 ? VO.iteHaut : '') + '" placeholder="' + (auto ? 'auto ' + (hf - 0.2).toFixed(2).replace('.', ',') : 'sous le toit') + '"><em>m</em></div></label>' +
+              '<span class="pg-mut">' + (+VO.iteHaut > 0 ? 'réglé à la main' : auto ? 'pas de débord : faîtage ' + hf.toFixed(2).replace('.', ',') + ' − 0,20 m' : 'débord de toit : l’ITE s’arrête sous le toit') + '</span></div>'; })(); })() +
       '<div class="pg-note">Angles de la maison — à gauche : ' + vName(nl) + ' (' + finTxt(finOf(G0.vues[nl], vols[0])) + ') · à droite : ' + vName(nr) + ' (' + finTxt(finOf(G0.vues[nr], vols[0])) + ')</div></section>' +
       '<section class="pg-s pg-c-d3"><h3>🟩 Enduit simple (D3) — rangée APRÈS <small>calque X - D3 · même mécanique que l’ITE (trait du bas au rail, traits d’angle), seule l’épaisseur change · là où un trait vert et un trait bleu se superposent, le vert l’emporte</small></h3>' +
       '<div class="pg-fields"><label class="pg-f" title="enduit simple (calque D3, vert) : 1 cm par défaut"><span>Épaisseur enduit simple D3 <i>ⓘ</i></span><div><input type="number" step="0.005" min="0" data-mk="d3" value="' + M.d3 + '"><em>m</em></div></label></div>' +
@@ -1504,6 +1563,17 @@
       q('[data-pf]').forEach(el => el.addEventListener('change', () => { const i = +el.dataset.pf, e = pm.edges[i]; e.fac = el.value; e.facAuto = false; pmAutoFin(G0, pm); pmSel = i; pmChg(); }));
       q('[data-pn]').forEach(el => el.addEventListener('change', () => { const e = pm.edges[+el.dataset.pn]; e.fin = el.value; e.finAuto = false; pmChg(); }));
       q('[data-pme]').forEach(el => el.addEventListener('change', () => { M[el.dataset.pme] = Math.max(0, (val(el) || 0) / 100); pmChg(); }));
+      // ✂ ZONES DÉCOUPÉES : une zone par clic (3 m par défaut, au plus la moitié du trait), garage sans ITE
+      on('[data-a="pmCut"]', el => { const i = +el.dataset.i, L = pmLen(pm.poly, i) / 1000; if (!(L > 0.8)) return; pm.zones = pm.zones || [];
+        pm.zones.push({ e: i, d: Math.round(Math.min(3, L / 2) * 100) / 100, from: 'a', nature: 'garage', note: '', fin: 'non' }); pmSel = i; pmChg(); });
+      const zk = el => (pm.zones || [])[+(el.dataset.zd || el.dataset.zf || el.dataset.zn || el.dataset.zt || el.dataset.zi || el.dataset.k)];
+      q('[data-zd]').forEach(el => { const go = () => { const z = zk(el), v = val(el); if (!z || !(v > 0)) return; const L = pmLen(pm.poly, +z.e) / 1000; z.d = Math.round(Math.max(0.2, Math.min(L - 0.2, v)) * 100) / 100; pmChg(); };
+        el.addEventListener('change', go); el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }); });
+      q('[data-zf]').forEach(el => el.addEventListener('change', () => { const z = zk(el); if (z) { z.from = el.value; pmChg(); } }));
+      q('[data-zn]').forEach(el => el.addEventListener('change', () => { const z = zk(el); if (!z) return; z.nature = el.value; z.fin = ZONE_NOISO.includes(z.nature) ? 'non' : ((pm.edges[+z.e] || {}).fin || 'non'); pmChg(); }));
+      q('[data-zt]').forEach(el => el.addEventListener('change', () => { const z = zk(el); if (z) { z.note = el.value.trim(); pmChg(); } }));
+      q('[data-zi]').forEach(el => el.addEventListener('change', () => { const z = zk(el); if (z) { z.fin = el.value; pmChg(); } }));
+      on('[data-a="zdel"]', el => { const k = +el.dataset.k; if (pm.zones && pm.zones[k]) { pm.zones.splice(k, 1); pmChg(); } });
       on('[data-a="pmProp"]', () => { const av = pmOrder(pm).find(i => pm.edges[i].fac === 'avant'); if (av == null) return; pm.edges.forEach(e => { if (!e.fac) e.facAuto = true; else e.facAuto = false; }); pmAutoFac(pm, av); pmAutoFin(G0, pm); pmChg(); });
       on('[data-a="pmReset"]', el => { if (!el.dataset.armed) { el.dataset.armed = '1'; el.textContent = '⚠ Re-cliquer : cotes, façades et finitions repartent du cadastre'; setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = '↺ Repartir du cadastre'; } }, 4000); return; } pmSel = -1; bridge.pmReset && bridge.pmReset(); });
       const arm = (el, txt, t0, go) => { if (!el.dataset.armed) { el.dataset.armed = '1'; el.textContent = txt; setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = t0; } }, 4000); return; } go(); };
@@ -1625,6 +1695,9 @@
     q('[data-hsk]').forEach(el => el.addEventListener('change', () => { const [f, c] = el.dataset.hsk.split('|'); M.hsK = M.hsK || {}; const K = M.hsK[f] = Object.assign({}, M.hsK[f]);
       if (el.value === '') delete K[c]; else K[c] = Math.max(0, +el.value || 0); if (!Object.keys(K).length) delete M.hsK[f]; chg(true); }));
     q('[data-dsf]').forEach(el => el.addEventListener('change', () => { M.Ds = M.Ds || {}; M.Ds[el.dataset.dsf] = el.value === '' ? '' : Math.max(0, +el.value || 0); chg(true); }));
+    q('[data-hse]').forEach(el => el.addEventListener('change', () => { const [f, c] = el.dataset.hse.split('|'); M.hsE = M.hsE || {}; const E = M.hsE[f] = Object.assign({}, M.hsE[f]);
+      if (el.value === '') delete E[c]; else E[c] = Math.max(0, Math.round((+el.value || 0) * 100) / 100); if (!Object.keys(E).length) delete M.hsE[f]; chg(true); }));
+    on('[data-a="hseClr"]', () => { const f = curView; if (M.hsE) delete M.hsE[f]; if (M.hsK) delete M.hsK[f]; chg(true); });
     q('[data-hsf]').forEach(el => el.addEventListener('change', () => { M.hsF = M.hsF || {}; M.hsF[el.dataset.hsf] = el.value === '' ? '' : Math.max(0, +el.value || 0); chg(true); }));
     // ---- ③ objets ----
     const OBJS = () => (G0.objets = G0.objets || []);
@@ -1725,6 +1798,7 @@
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
     q('[data-vm]').forEach(el => el.addEventListener('change', () => { const VO = G0.vues[vk]; if (!VO) return; VO.mat = Object.assign({}, VO.mat || {}, { [el.dataset.vm]: el.value }); if (el.dataset.vm === 't') delete VO.mat.col; chg(true); }));
     on('[data-a="matPre"]', el => { const VO = G0.vues[vk]; if (!VO) return; VO.mat = { t: el.dataset.mt, col: el.dataset.mc }; chg(true); });
+    q('[data-vih]').forEach(el => el.addEventListener('change', () => { const VO = G0.vues[vk]; if (!VO) return; const v = parseFloat(String(el.value).replace(',', '.')); if (v > 0) VO.iteHaut = Math.round(v * 100) / 100; else delete VO.iteHaut; chg(true); }));
     q('[data-vb]').forEach(el => el.addEventListener('change', () => { const VO = G0.vues[vk]; if (!VO) return; if (el.value) VO[el.dataset.vb] = el.value; else delete VO[el.dataset.vb]; chg(true); }));
     q('[data-fin]').forEach(el => el.addEventListener('change', () => { const key = el.dataset.fin; V.fin = V.fin || {}; V.fin[key] = el.value; V.finRep = (V.finRep || []).filter(k2 => k2 !== key); chg(true); }));
     q('[data-m]').forEach(el => { const i = +el.closest('[data-i]').dataset.i, k = el.dataset.m; const upd = () => { const m = V.menus[i]; if (k === 'type') { m.type = el.value; Object.assign(m, FAC_MDEF[m.type]); chg(true); return; } else if (k === 'niv') { m.niv = el.value === 'sb' ? 'sb' : (+el.value || 0); if (m.niv === 'sb') { m.allLibre = false; if (m.type !== 'fenetre') m.all = 0; } else if (m.niv < 0) { m.allLibre = false; if (m.type === 'fenetre') m.all = Math.max(0, Math.round(((+SSM.h || 2.5) - 0.3 - (+m.h || 0)) * 100) / 100); } chg(true); return; } else if (k === 'vol' || k === 'volA' || k === 'appui' || k === 'apAp') { m[k] = el.value; if (k === 'appui') { chg(true); return; } } else if (/^ap(Ep|Dl|Sa)$/.test(k)) m[k] = el.value === '' ? '' : Math.max(0, val(el) || 0); else if (k === 'vt') m.vt = el.value === '' ? '' : +el.value; else if (k === 'x') m.x = el.value === '' ? '' : val(el); else { m[k] = val(el) || 0; if (((k === 'all' && m.type === 'fenetre') || (k === 'h' && (m.type === 'pf' || m.type === 'porte'))) && !m.allLibre && el.matches(':focus')) { m.allLibre = true; chg(false); return; } } chg(false); }; el.addEventListener('input', upd); el.addEventListener('change', upd); });
@@ -1740,5 +1814,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, partsSync, partsSyncAll, partsOf, OBJ_COL, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
+  root.QCAD_PLANS_UI = { annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, partsSync, partsSyncAll, partsOf, OBJ_COL, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { curStep = k; stepPicked = true; }, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, pmZoneGeo, pmVirt, pmEdgeFin, zoneName, ZONE_NAT, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
 })(typeof window !== 'undefined' ? window : globalThis);

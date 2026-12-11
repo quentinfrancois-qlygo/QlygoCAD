@@ -538,3 +538,29 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-roofp button{min-width:0}
 .pg-roofp .pg-mtsvg{width:100%;max-width:56px;height:auto}
 .pg-roofp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* v1.1.181 : zones découpées du plan masse (✂) */
+.pm-cut{background:transparent;border:1px solid var(--border,#2A3348);color:var(--muted,#8892B0);border-radius:6px;padding:1px 6px;cursor:pointer;font-size:13px}
+.pm-cut:hover{color:#EDA020;border-color:#EDA020}
+.pm-zones{display:flex;flex-direction:column;gap:6px}
+.pm-zrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pm-zrow input[data-zd]{width:64px}.pm-zrow input[data-zt]{flex:1 1 120px;min-width:100px}
+.pm-zrow em{font-style:normal;color:var(--muted,#8892B0);font-size:12px}
+.pm-zrow .pm-zfin{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted,#8892B0)}
+.pm-zrow button[data-a="zdel"]{background:transparent;border:1px solid var(--border,#2A3348);color:var(--muted,#8892B0);border-radius:6px;cursor:pointer}
+.pm-zl{cursor:default}
+/* v1.1.181 : objet SÉLECTIONNÉ = seulement ses poignées (plus de cadre orange ni d'étiquette « Escalier 1 ») ;
+   le cadre + le nom apparaissent seulement au SURVOL d'un objet pas encore sélectionné ; poignées plus faciles à attraper */
+.pg-shb.sel,.pg-shb.sel[style*="--oc"],.pg-shb.blk,.pg-shb.blk[style*="--oc"]{border-color:transparent;background:transparent}
+.pg-shb.sel span,.pg-shb.sel:hover span,.pg-shb.blk span{display:none}
+.pg-shb.sel:hover,.pg-shb.sel[style*="--oc"]:hover{border:1px dashed color-mix(in srgb,var(--oc,#EDA020) 70%,transparent);background:transparent}
+.pg-shb.drag.sel{border-color:transparent;background:transparent}
+.pg-ohd::before{content:'';position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%}
+.pg-ohd:hover i{transform:scale(1.25);box-shadow:0 0 0 3px rgba(255,255,255,.35),0 1px 4px rgba(0,0,0,.6)}
+.pg-opt{pointer-events:auto;cursor:move;z-index:5}
+.pg-opt::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px}
+.pg-opt::before{left:-5px;top:-5px;width:10px;height:10px;border:1.5px solid #fff;background:rgba(237,160,32,.75)}
+.pg-opt:hover::before{background:#EDA020;box-shadow:0 0 0 3px rgba(237,160,32,.35)}
+.pg-terr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border:1px dashed var(--border,#2A3348);border-radius:8px;font-size:12.5px}
+.pg-terr.on{border-color:#8ea06f;background:rgba(142,160,111,.08)}
+.pg-terr span{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pg-terr input{width:62px}

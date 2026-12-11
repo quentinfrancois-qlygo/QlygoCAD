@@ -873,10 +873,73 @@
     ['🏡 R+1 4 pans', { toit: '4pans', He: 5.6, Hf: 8, D: 0.4, Hs: 0.2, etages: [2.7] }, 'rez-de-chaussée + 1 étage, toit 4 pans'],
     ['🏚 Longère', { toit: '2pans', faitage: 'x', He: 2.6, Hf: 6.5, D: 0.3, Hs: 0.1, etages: [] }, 'maison longue et basse, toit 2 pans à forte pente (combles)'],
     ['🏢 Toit plat', { toit: 'plat', He: 3, Hf: 3, D: 0, Hs: 0.1, etages: [] }, 'maison contemporaine à toit plat (acrotère)'],
-    ['📐 Monopente', { toit: '1pan', He: 3, Hf: 4.5, D: 0.4, Hs: 0.1, etages: [] }, 'toit 1 pan']];
+    ['📐 Monopente', { toit: '1pan', He: 3, Hf: 4.5, D: 0.4, Hs: 0.1, etages: [] }, 'toit 1 pan'],
+    // ---- MAISONS TYPES COMPLÈTES (4e case = fiche : famille, départements où on les trouve, matériau des murs [type, couleur], couleur de toiture par défaut, éléments posés)
+    // éléments : ['chem', 'g'|'d'|'m', matériau] cheminée près du pignon gauche / droit / au milieu · ['luc', n] chiens assis · ['chaines'] · ['genoise', rangs] · ['corniche'] · ['colomb', 'diag'|'croix'|'droit'] · ['bandeau'] · ['rez'] rez-de-chaussée en pierre · ['perron'] · ['balcon']
+    // (ne jamais réordonner : M.mtype garde l'indice)
+    ['🌊 Longère bretonne', { toit: '2pans', He: 2.6, Hf: 7, D: 0.1, Hs: 0.1, etages: [] }, 'Bretagne, Normandie, Pays de la Loire : maison basse et longue en granit, ardoise à forte pente, cheminées sur les pignons', { fam: 'reg', dep: ['22', '29', '35', '56', '44', '53', '50', '14', '61', '49', '85'], mat: ['pierre', '#a19d93'], roof: '#4a5058', o: [['chem', 'g', 'pierre'], ['chem', 'd', 'pierre']] }],
+    ['⚓ Néo-bretonne', { toit: '2pans', He: 3.2, Hf: 8.4, D: 0.15, Hs: 0.3, etages: [] }, 'années 1970-90 : enduit blanc, ardoise à 45°, chiens assis, pierres d’angle, cheminées sur les pignons', { fam: 'reg', dep: ['22', '29', '35', '56', '44'], mat: ['enduit', '#f3f1eb'], roof: '#4a5058', o: [['chaines'], ['chem', 'g', 'pierre'], ['chem', 'd', 'pierre'], ['luc', 2]] }],
+    ['🍎 Normande à colombages', { toit: 'demicroupe', He: 5.4, Hf: 9.6, D: 0.4, Hs: 0.3, etages: [2.6] }, 'Normandie : pans de bois apparents, toit très pentu en demi-croupe, tuile plate brune', { fam: 'reg', dep: ['14', '27', '50', '61', '76'], mat: ['enduit', '#efe6d2'], roof: '#7d4a33', o: [['colomb', 'droit'], ['chem', 'm', 'brique']] }],
+    ['🥨 Alsacienne', { toit: 'demicroupe', He: 5.4, Hf: 11, D: 0.5, Hs: 0.4, etages: [2.6] }, 'Alsace, Moselle : colombages, toit très pentu (50 à 60°) en demi-croupe, enduit coloré', { fam: 'reg', dep: ['67', '68', '57'], mat: ['enduit', '#e9c98c'], roof: '#9a3b2a', o: [['colomb', 'croix'], ['chem', 'm', 'enduit']] }],
+    ['☀ Mas provençal', { toit: '2pans', He: 5.4, Hf: 7.2, D: 0.25, Hs: 0, etages: [2.7] }, 'Provence, Languedoc : pierre, tuile canal à faible pente, génoise sous l’égout', { fam: 'reg', dep: ['13', '83', '84', '04', '05', '06', '30', '34', '26', '07', '11', '66'], mat: ['pierre', '#d6c6a2'], roof: '#c8754a', o: [['genoise', 2], ['chem', 'm', 'pierre']] }],
+    ['🏛 Bastide', { toit: '4pans', He: 6, Hf: 8.2, D: 0.3, Hs: 0.2, etages: [3] }, 'Provence : volume cubique et symétrique, toit 4 pans à faible pente, génoise à 3 rangs', { fam: 'reg', dep: ['13', '83', '84', '04', '06', '30', '34', '26'], mat: ['enduit', '#e8c99b'], roof: '#c8754a', o: [['genoise', 3], ['chaines']] }],
+    ['🌶 Basque', { toit: '2pans', fx: 35, He: 6, Hf: 9.5, D: 0.9, Hs: 0.2, etages: [2.7] }, 'Pays basque, Landes : façade blanche à colombages, toit 2 pans dissymétrique, grand avant-toit', { fam: 'reg', dep: ['64', '40'], mat: ['enduit', '#f6f4ef'], roof: '#b9553a', o: [['colomb', 'droit']] }],
+    ['🏔 Chalet savoyard', { toit: '2pans', He: 5.6, Hf: 8.4, D: 1.2, Hs: 0.3, etages: [2.7] }, 'Alpes : rez en pierre, étage en bois, toit peu pentu à très grand débord, balcon', { fam: 'reg', dep: ['73', '74', '38', '05', '01', '04', '06'], mat: ['bardage', '#8a6440'], roof: '#5d5f63', o: [['rez'], ['balcon']] }],
+    ['🍷 Échoppe bordelaise', { toit: '2pans', He: 4.2, Hf: 5.4, D: 0, Hs: 0.3, etages: [] }, 'Bordeaux : plain-pied en pierre calcaire, façade haute avec corniche qui cache le toit', { fam: 'ville', dep: ['33'], mat: ['pierre', '#e2d6b8'], roof: '#c8754a', o: [['corniche']] }],
+    ['🎩 Maison de maître', { toit: '4pans', He: 6.4, Hf: 10, D: 0.4, Hs: 0.6, etages: [3.2] }, 'R+1 symétrique, ardoise, chiens assis, corniche, pierres d’angle, perron', { fam: 'ville', dep: [], mat: ['enduit', '#efe9dc'], roof: '#4a5058', o: [['chaines'], ['corniche'], ['luc', 2], ['chem', 'g', 'brique'], ['chem', 'd', 'brique'], ['perron']] }],
+    ['🪨 Meulière', { toit: '2pans', He: 5.8, Hf: 9.4, D: 0.6, Hs: 0.5, etages: [2.8] }, 'Île-de-France 1880-1930 : pierre meulière apparente, chaînes d’angle, bandeau, tuile mécanique', { fam: 'ville', dep: ['75', '77', '78', '91', '92', '93', '94', '95', '60'], mat: ['pierre', '#b88d58'], roof: '#a8533a', o: [['chaines'], ['bandeau'], ['chem', 'm', 'brique']] }],
+    ['🧱 Maison de ville du Nord', { toit: '2pans', He: 5.8, Hf: 9.2, D: 0.2, Hs: 0.2, etages: [2.8] }, 'Nord, Picardie : brique, R+1, façade étroite souvent mitoyenne, bandeau', { fam: 'ville', dep: ['59', '62', '80', '02', '60', '08'], mat: ['brique', '#9e4a33'], roof: '#5d5f63', o: [['bandeau'], ['chem', 'g', 'brique']] }],
+    ['👒 Toit à la Mansart', { toit: 'mansarde', He: 6, Hf: 10.2, D: 0.3, Hs: 0.4, etages: [3] }, 'toit brisé : partie basse presque verticale avec chiens assis, partie haute peu pentue', { fam: 'ville', dep: [], mat: ['enduit', '#ece4d3'], roof: '#4a5058', o: [['corniche'], ['luc', 2]] }],
+    ['🏘 Pavillon années 30', { toit: '2pans', He: 5.6, Hf: 8.8, D: 0.4, Hs: 0.9, etages: [2.7] }, 'petit pavillon haut sur soubassement, perron, bandeau, tuile mécanique', { fam: 'pav', dep: [], mat: ['enduit', '#e4d9c3'], roof: '#a8533a', o: [['bandeau'], ['perron'], ['chem', 'm', 'brique']] }],
+    ['🚗 Pavillon sur sous-sol', { toit: '2pans', He: 3.9, Hf: 6.8, D: 0.4, Hs: 1.2, etages: [] }, 'années 1960-70 : rez-de-chaussée surélevé (garage dessous), perron, tuile mécanique', { fam: 'pav', dep: [], mat: ['enduit', '#efe6d6'], roof: '#a8533a', o: [['perron']] }],
+    ['🔩 Maison Phénix', { toit: '2pans', He: 2.8, Hf: 4.6, D: 0.3, Hs: 0.2, etages: [] }, 'années 1970-80 : panneaux préfabriqués à joints réguliers, toit 2 pans à faible pente', { fam: 'pav', dep: [], mat: ['beton', '#d3cec4'], roof: '#8a4a35' }],
+    ['🏡 Pavillon de constructeur', { toit: '2pans', He: 2.7, Hf: 5.6, D: 0.3, Hs: 0.2, etages: [] }, 'années 1990-2020 : plain-pied enduit gratté, tuiles, souvent un garage accolé ou un décroché', { fam: 'pav', dep: [], mat: ['enduit', '#efe5cf'], roof: '#a8533a' }],
+    ['⬛ Cubique toit plat', { toit: 'plat', He: 6.2, Hf: 6.2, D: 0, Hs: 0.1, etages: [3] }, 'contemporaine : volume cubique R+1, acrotère, enduit blanc', { fam: 'cont', dep: [], mat: ['enduit', '#f4f4f2'], roof: '#6c6f73' }],
+    ['🦋 Toit papillon', { toit: 'papillon', He: 3.4, Hf: 4.8, D: 0.3, Hs: 0.1, etages: [] }, 'contemporaine : deux pans inversés qui se rejoignent au milieu', { fam: 'cont', dep: [], mat: ['enduit', '#f1f1ee'], roof: '#5d6068' }],
+    ['🌲 Ossature bois', { toit: '2pans', He: 3, Hf: 7, D: 0.1, Hs: 0.2, etages: [] }, 'style scandinave : bardage bois, toit 2 pans sans débord, grand pignon', { fam: 'cont', dep: [], mat: ['bardage', '#6f675d'], roof: '#2e3034' }]];
+  const MT_FAM = [['sug', '⭐ Suggérées'], ['base', '📐 Formes simples'], ['reg', '🗺 Régionales'], ['ville', '🏛 Ville et bourgeoises'], ['pav', '🏘 Pavillons'], ['cont', '🏢 Contemporaines'], ['all', 'Toutes']];
+  const mtFamOf = t => (t[3] || {}).fam || 'base';
+  let MT_FAM_CUR = null;   // famille affichée sur l'accueil de ② (null = suggérées si le département en a, sinon toutes)
   // VIGNETTE d'une maison type : la face avant dessinée (corps, toit 2 pans / 4 pans / plat / monopente, étages, porte et fenêtres)
   let CTL_OPEN = false; // menu « Détails du plan / contrôle des cotes » de ② : fermé par défaut, reste ouvert si on l'ouvre
-  function mtypeSvg(P) {
+  // POSE D'UNE MAISON TYPE : hauteurs + toiture, puis (fiche complète) matériau des murs des 4 vues, couleur de toiture par défaut et éléments (cheminées, génoise…).
+  // On ne touche ni aux cotes du plan masse, ni aux menuiseries, ni aux objets ajoutés à la main ; les éléments posés par un style précédent sont retirés
+  // seulement s'ils n'ont pas été retouchés (signature o.tpl), idem pour le matériau d'une vue (VO.matTpl).
+  const tplSig = o => JSON.stringify(['type', 'face', 'motif', 'u', 'L', 'h', 'z0', 's', 'mat', 'col', 'rangs', 'A', 'z'].map(k => o[k] == null ? null : typeof o[k] === 'number' ? Math.round(o[k] * 100) : o[k]));
+  function mtApply(G0, i) {
+    const t = MTYPES[i], X = t[3] || {}, M = G0.maison, r = v => Math.round(v * 100) / 100; if (!t) return;
+    ['fx', 'dc', 'mh', 'mr'].forEach(k => { delete M[k]; });
+    Object.keys(t[1]).forEach(k => { M[k] = Array.isArray(t[1][k]) ? t[1][k].slice() : t[1][k]; }); if (M.toit === '1pan') apply1pan(M);
+    M.mtype = i; G0.mtypeSeen = 1; if (X.roof) M.toitTpl = X.roof; else delete M.toitTpl;
+    PG_VIEWS.forEach(([vk]) => { const VO = (G0.vues || {})[vk]; if (!VO) return; if (VO.mat && JSON.stringify(VO.mat) !== VO.matTpl) return;   // matériau choisi à la main : gardé
+      if (X.mat) { VO.mat = { t: X.mat[0], col: X.mat[1] || '' }; VO.matTpl = JSON.stringify(VO.mat); } else { delete VO.mat; delete VO.matTpl; } });
+    const L = (G0.objets = G0.objets || []); for (let k = L.length - 1; k >= 0; k--) if (L[k].tpl && L[k].tpl === tplSig(L[k])) L.splice(k, 1);
+    const B = boxesOf(M, (G0.vol || {}).annexes), Wf = vk => Math.max(...facesOf(B, vk).map(x => x.u1)), gut = M.toit === 'plat' ? [] : M.toit === '4pans' ? PG_VIEWS.map(v => v[0]) : M.faitage === 'y' ? ['pignon-g', 'pignon-d'] : ['avant', 'arriere'];
+    const Hs = Math.max(0, +M.Hs || 0), He = +M.He || 2.7, et = (M.etages || []).reduce((a, b) => a + (+b || 0), 0), rez = et > 0 ? He - et : He, pan = gut[0] || 'avant', add = [];
+    (X.o || []).forEach(e => { const k = e[0];
+      if (k === 'chem') { const W = Wf(pan), u = e[1] === 'g' ? 0.5 : e[1] === 'd' ? W - 1.1 : W / 2 - 0.3; add.push(Object.assign(objNew('cheminee', M, pan, u), { mat: e[2] || 'brique' })); }
+      else if (k === 'luc') { const W = Wf(pan); for (let j = 0; j < e[1]; j++) add.push(objNew('lucarne', M, pan, r(W * (j + 1) / (e[1] + 1) - 0.65))); }
+      else if (k === 'chaines') { const W = Wf('avant'), Ht = r(Hs + He); [['chg', 0], ['chd', r(W - 0.4)]].forEach(([mo, u]) => add.push(Object.assign(objNew('pierre', M, 'avant', 0), { motif: mo, u, L: 0.4, z0: 0, h: Ht }))); }
+      else if (k === 'genoise' || k === 'corniche') gut.filter(v => v === 'avant' || v === 'arriere' || M.toit === '4pans').forEach(v => { const o = Object.assign(objNew('pierre', M, v, 0), facadeElt(M, k, Wf(v))); if (k === 'genoise' && e[1]) { o.rangs = e[1]; o.h = r(0.12 * e[1]); o.z0 = r(Hs + He - o.h); } add.push(o); });
+      else if (k === 'colomb') ['avant', 'arriere'].forEach(v => add.push(Object.assign(objNew('pierre', M, v, 0), facadeElt(M, 'colomb', Wf(v)), { col: e[1] || 'diag' })));
+      else if (k === 'bandeau') add.push(Object.assign(objNew('pierre', M, 'avant', 0), { motif: 'bandeau' }, bandeauAt(M, Wf('avant'))));
+      else if (k === 'rez') PG_VIEWS.forEach(([v]) => add.push(Object.assign(objNew('pierre', M, v, 0), { motif: 'soub', u: 0, L: r(Wf(v)), z0: 0, h: r(Hs + rez) })));
+      else if (k === 'perron') { const W = Wf('avant'), u = r(Math.max(0, W / 2 - 0.7)); add.push(Object.assign(objNew('palier', M, 'avant', u), { L: 1.4, A: 1.2, z: r(Math.max(0.3, Hs)) })); add.push(Object.assign(objNew('escalier', M, 'avant', r(u + 0.2)), { L: 1, z: r(Math.max(0.3, Hs)) })); }
+      else if (k === 'balcon' && et > 0) { const W = Wf('avant'); add.push(Object.assign(objNew('balcon', M, 'avant', r(Math.max(0, W / 2 - 2))), { L: r(Math.min(4, W - 0.4)) })); }
+    });
+    add.forEach(o => { o.tpl = tplSig(o); L.push(o); });
+  }
+  // ACCUEIL de ② : familles (puces) + cartes ; « Suggérées » = maisons types du département du dossier (G0.dep, posé par l'application)
+  function mtPicker(G0) { const M = G0.maison;
+    const dep = String(G0.dep || ''), sug = MTYPES.map((t, i) => i).filter(i => ((MTYPES[i][3] || {}).dep || []).includes(dep));
+    let fam = MT_FAM_CUR || (sug.length ? 'sug' : 'all'); if (fam === 'sug' && !sug.length) fam = 'all';
+    const ids = fam === 'sug' ? sug : MTYPES.map((t, i) => i).filter(i => fam === 'all' || mtFamOf(MTYPES[i]) === fam);
+    const n = f => f === 'sug' ? sug.length : f === 'all' ? MTYPES.length : MTYPES.filter(t => mtFamOf(t) === f).length;
+    return '<div class="pg-mtfam">' + MT_FAM.filter(([f]) => f !== 'sug' || sug.length).map(([f, lb]) => '<button data-mtfam="' + f + '" class="' + (f === fam ? 'on' : '') + '"' + (f === 'sug' ? ' title="Maisons types courantes dans le département du dossier (' + esc(dep) + ')"' : '') + '>' + lb + (f === 'sug' ? ' · ' + esc(dep) : '') + '<small>' + n(f) + '</small></button>').join('') + '</div>' +
+      '<div class="pg-mtgrid">' + ids.map(i => { const t = MTYPES[i]; return '<button data-mtype="' + i + '" class="pg-mtc big' + (M.mtype === i ? ' on' : '') + '" title="' + esc(t[2]) + '">' + mtypeSvg(t[1], t[3]) + '<b>' + t[0] + '</b><small>' + esc(t[2]) + '</small>' + (sug.includes(i) && fam !== 'sug' ? '<span class="pg-mtdep">⭐ courante dans le ' + esc(dep) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  function mtypeSvg(P, X) {
+    X = X || {};
     const W = 132, H = 86, g = 78, L = P.toit === '2pans' && P.Hf - P.He > 3 && !(P.etages || []).length ? 104 : 84, x0 = (W - L) / 2, s = 6.2, he = g - P.He * s, hf = g - P.Hf * s, D = 5, et = (P.etages || []).length;
     const roof = P.toit === 'plat' ? '<rect x="' + (x0 - 2) + '" y="' + (he - 4) + '" width="' + (L + 4) + '" height="5" class="r"/>'
       : P.toit === '1pan' ? '<path d="M' + (x0 - D) + ' ' + (he + 2) + 'L' + (x0 + L + D) + ' ' + (hf + 1) + 'L' + (x0 + L + D) + ' ' + (hf + 5) + 'L' + (x0 - D) + ' ' + (he + 6) + 'Z" class="r"/>'
@@ -889,7 +952,22 @@
     const lv = [g - 0.9 * s]; for (let i = 0; i < et; i++) lv.push(g - (0.9 + 2.7 * (i + 1)) * s);
     let win = ''; lv.forEach((y, n) => { [0.18, 0.62, 0.82].forEach((f, j) => { if (n === 0 && j === 1) return; win += '<rect x="' + (x0 + L * f - 4) + '" y="' + (y - 9) + '" width="9" height="8" class="w"/>'; }); });
     const door = '<rect x="' + (x0 + L * 0.44) + '" y="' + (g - 14) + '" width="8" height="14" class="d"/>';
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="pg-mtsvg"><line x1="4" y1="' + g + '" x2="' + (W - 4) + '" y2="' + g + '" class="g"/>' + roof + '<rect x="' + x0 + '" y="' + he + '" width="' + L + '" height="' + (g - he) + '" class="m"/>' + win + door + '</svg>';
+    // fiche complète : couleurs des murs / du toit, matière, cheminées, chiens assis, modénatures
+    const O = X.o || [], has = k => O.find(e => e[0] === k), wc = X.mat ? X.mat[1] : '', rc = X.roof || '', mt = X.mat ? X.mat[0] : '';
+    const roofC = rc ? roof.replace(/class="r"/g, 'class="r" style="fill:' + rc + '"') : roof;
+    let chem = ''; O.filter(e => e[0] === 'chem').forEach(e => { const x = e[1] === 'g' ? x0 + 3 : e[1] === 'd' ? x0 + L - 9 : x0 + L / 2 - 3; chem += '<rect x="' + x + '" y="' + (hf - 8) + '" width="6" height="' + (P.toit === 'plat' ? 8 : 12) + '" class="c"/>'; });
+    let luc = ''; const lc = has('luc'); if (lc && P.toit !== 'plat') for (let k = 0; k < lc[1]; k++) { const cx = x0 + L * (k + 1) / (lc[1] + 1), y = he - (he - hf) * 0.45; luc += '<path d="M' + (cx - 5) + ' ' + (y + 6) + 'L' + (cx - 5) + ' ' + y + 'L' + cx + ' ' + (y - 5) + 'L' + (cx + 5) + ' ' + y + 'L' + (cx + 5) + ' ' + (y + 6) + 'Z" class="m"' + (wc ? ' style="fill:' + wc + '"' : '') + '/><rect x="' + (cx - 2.5) + '" y="' + (y + 1) + '" width="5" height="4" class="w"/>'; }
+    let dec = '';
+    if (mt === 'bardage') for (let x = x0 + 4; x < x0 + L; x += 4) dec += '<line x1="' + x + '" y1="' + (he + 1) + '" x2="' + x + '" y2="' + g + '" class="k2"/>';
+    if (mt === 'pierre' || mt === 'brique' || mt === 'beton') for (let y = g - (mt === 'beton' ? 9 : 4); y > he + 1; y -= (mt === 'beton' ? 9 : 4)) dec += '<line x1="' + x0 + '" y1="' + y + '" x2="' + (x0 + L) + '" y2="' + y + '" class="k2"/>';
+    if (has('rez')) { const yr = g - 3.1 * s; dec += '<rect x="' + x0 + '" y="' + yr + '" width="' + L + '" height="' + (g - yr) + '" class="p"/>'; }
+    const cb = has('colomb'); if (cb) { const yt = et ? g - (0.9 + 2.7 * et) * s - 6 : he, y0 = et ? g - 2.9 * s : g - 2; dec += '<path d="M' + x0 + ' ' + (yt + 1) + 'H' + (x0 + L) + 'M' + x0 + ' ' + y0 + 'H' + (x0 + L); for (let i = 0; i <= 6; i++) { const x = x0 + 1 + (L - 2) * i / 6; dec += 'M' + x + ' ' + (yt + 1) + 'V' + y0; if (i < 6 && cb[1] !== 'droit') { const x2 = x0 + 1 + (L - 2) * (i + 1) / 6; dec += 'M' + x + ' ' + y0 + 'L' + x2 + ' ' + (yt + 1); if (cb[1] === 'croix') dec += 'M' + x + ' ' + (yt + 1) + 'L' + x2 + ' ' + y0; } } dec += '" class="cb"/>'; }
+    if (has('chaines')) [x0, x0 + L - 4].forEach(x => { for (let y = g - 4; y > he + 2; y -= 8) dec += '<rect x="' + x + '" y="' + (y - 3) + '" width="4" height="3.5" class="p"/>'; });
+    if (has('bandeau')) dec += '<rect x="' + x0 + '" y="' + (et ? g - 2.9 * s - 1 : he + 6) + '" width="' + L + '" height="2" class="p"/>';
+    if (has('genoise') || has('corniche')) dec += '<rect x="' + (x0 - 1) + '" y="' + he + '" width="' + (L + 2) + '" height="3" class="' + (has('genoise') ? 'gn' : 'p') + '"/>';
+    if (has('perron')) dec += '<rect x="' + (x0 + L * 0.44 - 4) + '" y="' + (g - 5) + '" width="16" height="5" class="p"/>';
+    if (has('balcon') && et) dec += '<rect x="' + (x0 + L * 0.3) + '" y="' + (g - 3.1 * s - 3) + '" width="' + (L * 0.4) + '" height="4" class="c2"/>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="pg-mtsvg"><line x1="4" y1="' + g + '" x2="' + (W - 4) + '" y2="' + g + '" class="g"/>' + chem + roofC + luc + '<rect x="' + x0 + '" y="' + he + '" width="' + L + '" height="' + (g - he) + '" class="m"' + (wc ? ' style="fill:' + wc + '"' : '') + '/>' + dec + win + door + '</svg>';
   }
   function defaults() {
     const v = () => ({ ite: true, menus: [], ext: [] });
@@ -1451,10 +1529,9 @@
       '<span style="flex:1"></span><button data-a="mir" class="pg-mirb' + (mir ? ' on' : '') + '" title="Cette vue reprend en MIROIR les extensions de ' + esc(vName(op)) + ' (menuiseries et ITE restent propres à chaque vue). Re-clic = annuler.">⇄ Miroir de ' + vName(op) + (mir ? ' ✓' : '') + '</button></div>') +
       '<div class="pg-scroll' + (st === 'menu' || st === 'obj' || st === 'fin' ? ' pg-noscr' : '') + '">' +
       (st === 'masse' ? pmSec() : st === 'pret' ? pretSec(G0, CK, nBloc) : st === 'maison' ? (G0.mtypeSeen ? (M.mtype != null && MTYPES[M.mtype] ? '<div class="pg-mtok">✅ Style « ' + MTYPES[M.mtype][0] + ' » prêt — ajuste-le ci-dessous avec les cotes du dossier (hauteurs, toiture, extensions)</div>' : '') :
-        '<div class="pg-mtwel"><div class="pg-mtwh"><b>🏡 Choisis le style de la maison</b><span class="pg-mut">Un clic pose une maison type complète (hauteurs + toiture). Les cotes du plan masse sont gardées, et tu ajustes ensuite avec les infos du dossier.</span><button data-a="mtLater" class="pg-mtlater">Plus tard</button></div>' +
-        '<div class="pg-mtgrid">' + MTYPES.map((t, i) => '<button data-mtype="' + i + '" class="pg-mtc big" title="' + esc(t[2]) + '">' + mtypeSvg(t[1]) + '<b>' + t[0] + '</b><small>' + esc(t[2]) + '</small></button>').join('') + '</div></div>') + '<div class="pg-top">' +
+        '<div class="pg-mtwel"><div class="pg-mtwh"><b>🏡 Choisis le style de la maison</b><span class="pg-mut">Un clic pose une maison type complète : hauteurs, toiture, matériau des murs, cheminées, chiens assis, génoise, colombages… Les cotes du plan masse et les menuiseries du repérage sont gardées ; tu ajustes ensuite avec les infos du dossier.</span><button data-a="mtLater" class="pg-mtlater">Plus tard</button></div>' + mtPicker(G0) + '</div>') + '<div class="pg-top">' +
       '<section class="pg-s pg-c-maison"><h3>🏠 Maison <small>corps principal · commun aux 4 vues</small></h3>' +
-      '<div class="pg-addrow pg-mtype"><span class="pg-mut">Maison type :</span>' + MTYPES.map((t, i) => '<button data-mtype="' + i + '" class="pg-mtc' + (M.mtype === i ? ' on' : '') + '" title="' + esc(t[2]) + '">' + mtypeSvg(t[1]) + '<b>' + t[0] + '</b></button>').join('') + '<span class="pg-mut">— remplit hauteurs et toiture (garde les cotes du plan masse) ; Ctrl+Z pour revenir</span></div><div class="pg-cols">' +
+      '<div class="pg-addrow pg-mtype"><span class="pg-mut">Maison type :</span>' + (M.mtype != null && MTYPES[M.mtype] ? '<button data-mtype="' + M.mtype + '" class="pg-mtc on" title="' + esc(MTYPES[M.mtype][2]) + ' — clic = la reposer telle quelle">' + mtypeSvg(MTYPES[M.mtype][1], MTYPES[M.mtype][3]) + '<b>' + MTYPES[M.mtype][0] + '</b></button>' : '<span class="pg-mut">aucune</span>') + '<button data-a="mtChange" class="pg-add" title="Rouvre le choix des 27 maisons types (par famille, avec celles de la région du dossier en premier)">🔄 Changer de style…</button><span class="pg-mut">— garde les cotes du plan masse, les menuiseries et tes propres objets ; Ctrl+Z pour revenir</span></div><div class="pg-cols">' +
       '<div class="pg-col"><h4>Dimensions</h4>' + num('L', 'Longueur (face avant)') + num('P', 'Profondeur (pignons)') + '</div>' +
       '<div class="pg-col"><h4>Hauteurs</h4>' + (M.toit === '1pan' ? hts1() : num('He', 'À l’égout', 'du sol au dessous de la gouttière') + num('Hf', 'Au faîtage', 'du sol au sommet du toit')) + num('Hs', 'Soubassement', 'hauteur AJOUTÉE SOUS la maison (vide sanitaire, marches…) ; égout et faîtage restent mesurés depuis le niveau 0 ; 0 = aucun') + hsfRow() + '</div>' +
       ssCol() +
@@ -1861,9 +1938,11 @@
     q('[data-ss]').forEach(el => { const upd = () => { const S = M.ss || (M.ss = { on: false, h: 2.5, f: { avant: true } }); if (el.dataset.ss === 'on') { S.on = el.checked; if (S.on && !(+S.h > 0)) S.h = 2.5; if (!S.f) S.f = { avant: true }; chg(true); return; } S.h = val(el) || 0; chg(false); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => chg(true)); });
     q('[data-ssf]').forEach(el => el.addEventListener('change', () => { const S = M.ss; if (!S) return; S.f = S.f || {}; S.f[el.dataset.ssf] = el.checked; chg(true); }));
     q('[data-ssp]').forEach(el => el.addEventListener('change', () => { const S = M.ss; if (!S) return; const [k, f] = el.dataset.ssp.split('|'), P = S.p = S.p || {}, o = P[k] = P[k] || {}, t = String(el.value).trim(); if (f === 'ref') o.ref = t; else o[f] = t === '' ? null : o.ref === 'c' && f === 'x' ? (val(el) || 0) : Math.max(0, val(el) || 0); chg(true); }));
-    on('[data-mtype]', el => { const t = MTYPES[+el.dataset.mtype]; if (!t) return; Object.keys(t[1]).forEach(k => { M[k] = Array.isArray(t[1][k]) ? t[1][k].slice() : t[1][k]; }); if (M.toit === '1pan') apply1pan(M); M.mtype = +el.dataset.mtype; G0.mtypeSeen = 1; chg(true); const d = host.ownerDocument.createElement('div'); d.className = 'pg-toast'; d.textContent = '✅ Style « ' + t[0] + ' » prêt — les plans sont à jour'; host.appendChild(d); setTimeout(() => d.remove(), 2600); });
+    on('[data-mtype]', el => { const t = MTYPES[+el.dataset.mtype]; if (!t) return; mtApply(G0, +el.dataset.mtype); chg(true); const d = host.ownerDocument.createElement('div'); d.className = 'pg-toast'; d.textContent = '✅ Style « ' + t[0] + ' » prêt — les plans sont à jour'; host.appendChild(d); setTimeout(() => d.remove(), 2600); });
     q('.pg-ctld').forEach(el => el.addEventListener('toggle', () => { CTL_OPEN = el.open; }));
     on('[data-a="mtLater"]', () => { G0.mtypeSeen = 1; chg(true); });
+    on('[data-a="mtChange"]', () => { G0.mtypeSeen = 0; MT_FAM_CUR = null; chg(true); });
+    on('[data-mtfam]', el => { MT_FAM_CUR = el.dataset.mtfam; render(host, bridge); });
     q('[data-mk]').forEach(el => { const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' ? el.value : (val(el) || 0); if (k === 'T') M.Tm = true; if ((k === 'toit' || k === 'faitage') && M.toit === '1pan') apply1pan(M); if (k === 'L' || k === 'P') { A.forEach(a => { if (a.attach === 'd') a.x = Math.round((+M.L || 0) * 100) / 100; else if (a.attach === 'ar') a.y = Math.round((+M.P || 0) * 100) / 100; }); skUpd(); } chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
     q('[data-vm]').forEach(el => el.addEventListener('change', () => { const VO = G0.vues[vk]; if (!VO) return; VO.mat = Object.assign({}, VO.mat || {}, { [el.dataset.vm]: el.value }); if (el.dataset.vm === 't') delete VO.mat.col; chg(true); }));

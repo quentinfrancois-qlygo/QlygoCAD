@@ -572,3 +572,14 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-empg span { flex: 1 1 120px; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid var(--border, #2a3348); border-radius: 8px; font-size: 12px; color: var(--muted, #8892b0); }
 .pg-empg span b { font-size: 15px; color: var(--text, #f0f0f0); }
 .pg-empg span.c b { color: #3b82f6; }
+.pg-mtsvg .c{fill:#8a5a44;stroke:#3a2418;stroke-width:.8}
+.pg-mtsvg .k2{stroke:rgba(40,30,20,.28);stroke-width:.6}
+.pg-mtsvg .p{fill:#d9ccb0;stroke:#6d6250;stroke-width:.5}
+.pg-mtsvg .gn{fill:#c8724a;stroke:#6d3a22;stroke-width:.5}
+.pg-mtsvg .cb{fill:none;stroke:#5b3d26;stroke-width:1.3}
+.pg-mtsvg .c2{fill:#8a6440;stroke:#4a3420;stroke-width:.6}
+.pg-mtfam{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.pg-mtfam button{border:1px solid #3a4560;border-radius:14px;background:#1b2233;color:#dfe6f5;cursor:pointer;font:inherit;font-size:12px;padding:3px 10px}
+.pg-mtfam button.on{border-color:#EDA020;background:#EDA020;color:#1a1205;font-weight:600}
+.pg-mtfam button small{opacity:.75;margin-left:3px}
+.pg-mtc .pg-mtdep{color:#EDA020;font-size:10px}

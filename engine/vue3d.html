@@ -1353,8 +1353,8 @@ function build() {
   const apres = mode === 'apres', B = (data.boxes || []).filter(b => apres || !b.projet), Hs = +data.Hs || 0, D = +data.D || 0, TH = 250, SB = 10, RAIL = Math.max(0, +data.rail || 0);
   $('nom').textContent = data.nom ? ' · ' + data.nom : '';
   {   // toiture (avant = après) et menuiseries (après travaux : coloris du dossier / choisi ; avant : blanc)
-    const ph = data.toitCol ? null : roofFromPhoto(), rc = data.toitCol || ph || TOIT_DEF; MAT.toit.color.set(rc); $('toitC').value = rc;
-    $('toitN').textContent = data.toitCol ? (data.toitColNom || 'toiture choisie') : ph ? 'toiture (photo aérienne)' : 'toiture';
+    const ph = data.toitCol ? null : roofFromPhoto(), rc = data.toitCol || ph || data.toitTpl || TOIT_DEF; MAT.toit.color.set(rc); $('toitC').value = rc;
+    $('toitN').textContent = data.toitCol ? (data.toitColNom || 'toiture choisie') : ph ? 'toiture (photo aérienne)' : data.toitTpl ? 'toiture (style)' : 'toiture';
     const mc = mode === 'apres' && data.menuCol ? data.menuCol : MENU_DEF; MAT.cadre.color.set(mc); $('menuC').value = data.menuCol || MENU_DEF;
     $('menuN').textContent = data.menuCol ? 'menuiseries' + (data.menuColNom ? ' ' + data.menuColNom : '') + (mode === 'apres' ? '' : ' (après)') : 'menuiseries';
   }

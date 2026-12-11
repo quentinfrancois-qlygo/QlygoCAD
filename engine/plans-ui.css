@@ -502,3 +502,39 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-mtype .pg-mtc{min-width:0;padding:3px 5px;font-size:10.5px}
 .pg-mtype .pg-mtc .pg-mtsvg{width:62px;height:41px}
 .pg-mtype>.pg-mut:last-child{flex-basis:100%}
+
+/* v1.1.179 — simplicité & couleurs */
+/* une couleur par ÉTAPE (--sc) : bouton d'étape, onglet actif, titres des cartes */
+.pg-steps button[data-step]{border-bottom:3px solid color-mix(in srgb,var(--sc) 45%,transparent) !important}
+.pg-steps button[data-step].on{border-bottom-color:var(--sc) !important;background:color-mix(in srgb,var(--sc) 22%,transparent) !important;color:#fff}
+[data-pgst] .pg-tabs button.on{box-shadow:inset 0 -3px 0 var(--sc)}
+[data-pgst] .pg-s>h3{border-left:3px solid var(--sc);padding-left:8px}
+/* pastille d'état sur les onglets de façade */
+.pg-tdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:#5b6478}
+.pg-tdot.ok{background:#3ecf8e}.pg-tdot.todo{background:#f0a23a}.pg-tdot.none{background:#5b6478}
+/* couleur par famille : lignes de menuiseries */
+.pg-mc>td.pg-ref{box-shadow:inset 4px 0 0 var(--oc,transparent)}
+/* cotes en direct pendant un glisser */
+.pg-guide.pg-cote{position:absolute;height:0;border-top:1.5px solid #ff6fb5;pointer-events:none;z-index:6}
+.pg-guide.pg-cote::before,.pg-guide.pg-cote::after{content:'';position:absolute;top:-5px;width:0;height:9px;border-left:1.5px solid #ff6fb5}
+.pg-guide.pg-cote::before{left:0}.pg-guide.pg-cote::after{right:0}
+.pg-guide.pg-cote span{position:absolute;left:50%;top:-17px;transform:translateX(-50%) scale(var(--iz,1));background:#ff6fb5;color:#1a0d14;font:700 10.5px Inter,system-ui,sans-serif;padding:0 4px;border-radius:4px;white-space:nowrap}
+/* menu du clic droit */
+.pg-ctx{position:fixed;z-index:9999;min-width:190px;background:#1b2233;border:1px solid #3a4560;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:4px;display:flex;flex-direction:column}
+.pg-ctx b{font-size:11px;color:#9aa6c0;padding:4px 8px 5px;border-bottom:1px solid #2d3650;margin-bottom:3px}
+.pg-ctx button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;color:#e3e8f5;font-size:12.5px}
+.pg-ctx button:hover{background:#2a3450}.pg-ctx button.d{color:#ff8a8a}
+/* tampon glissé depuis un bouton ＋ */
+.pg-stamp{position:fixed;z-index:10000;pointer-events:none;transform:translate(12px,10px);background:#1b2233;border:2px dashed var(--oc);color:#fff;font:600 12px Inter,system-ui,sans-serif;padding:4px 9px;border-radius:7px;opacity:.85;white-space:nowrap}
+.pg-stamp.ok{border-style:solid;background:color-mix(in srgb,var(--oc) 35%,#1b2233);opacity:1}
+.pg-stamp::before{content:'⤓ ';}
+.pg-roofp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 0 6px}
+.pg-roofp button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px;border:1px solid #3a4560;border-radius:7px;background:#1b2233;color:#cfd6e6;cursor:pointer;font:inherit}
+.pg-roofp button:hover{border-color:var(--sc,#EDA020)}
+.pg-roofp button.on{border-color:#EDA020;box-shadow:0 0 0 1px #EDA020 inset;color:#fff}
+.pg-roofp .pg-mtsvg{width:56px;height:37px}
+.pg-roofp small{font-size:10px;line-height:1.1}
+.pg-roofp{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pg-roofp button{min-width:0}
+.pg-roofp .pg-mtsvg{width:100%;max-width:56px;height:auto}
+.pg-roofp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

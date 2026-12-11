@@ -2027,6 +2027,12 @@
       ['👆 Sélectionner puis déplacer (④ Objets)', 'Un objet ne bouge qu’une fois SÉLECTIONNÉ : clic dessus sur le plan de façade, ou clic sur sa carte à gauche (cadre orange plein). Puis glisse-le dans tous les sens (gauche / droite ET haut / bas), ou tire ses points de couleur. Clic dans le vide du plan = plus rien de sélectionné. Objets RELIÉS = un BLOC (cadres orange pointillés) : escalier « Arrive sur » un palier / balcon, barrière posée sur un palier / balcon (carte « 🔗 Posée sur ») — glisser l’un d’eux déplace TOUT le bloc, aussi loin qu’on veut ; ses points n’agissent que sur lui (ex. étirer seulement la barrière du palier). Barrière sur toute la largeur du palier : elle suit aussi son élargissement.'],
       ['⌨ Objet sélectionné au clavier (④ Objets)', 'Une fois un objet sélectionné (clic sur le plan ou sur sa carte) : flèches ← → ↑ ↓ = le pousser de 5 cm (Maj + flèche = 50 cm ; un objet relié emmène son bloc) · Suppr (ou ⌫) = le retirer (Ctrl+Z pour le remettre) · Échap = ne plus rien sélectionner.'],
       ['🎨 Code couleur des objets (④ Objets)', 'Chaque sorte d’objet a SA couleur, la même partout : pastille du bouton ＋, bande à gauche de sa carte, cadre sur le plan de façade et croquis vu de dessus. Balcon orange, palier brun, escalier orange foncé, pierre / bandeau sable, barrière / clôture gris, velux bleu ciel, panneaux solaires bleu, cheminée brique, chien assis ocre, pignon en façade saumon, descente EP gris-bleu, objet bibliothèque violet. Les points restent : ROUGE = haut, VERT = bas, ORANGE = côtés.'],
+      ['⤓ Glisser un bouton ＋ sur le plan (③ Menuiseries, ④ Objets)', 'Les boutons ＋ Fenêtre, ＋ Porte-fenêtre, ＋ Porte d’entrée, ＋ Porte de garage (③) et ＋ Balcon, ＋ Palier, ＋ Velux, ＋ Cheminée, ＋ Descente… (④) se GLISSENT comme des tampons : maintiens le clic sur le bouton, amène-le sur le plan de façade de droite (l’étiquette devient pleine quand tu es dessus) et lâche là où il va. Une menuiserie se pose centrée sur le point lâché ; un escalier pose son 1er point, clique ensuite le 2e. Un simple clic sur le bouton marche toujours comme avant.'],
+      ['🖱 Double-clic et clic droit sur le plan (③ Menuiseries, ④ Objets)', 'Double-clic sur une menuiserie = sa ligne du tableau (case Largeur prête à taper) ; sur un objet = sa carte dépliée. Clic droit SANS glisser sur une menuiserie ou un objet = petit menu : ✏ Ouvrir, ⧉ Dupliquer, ↔ Répartir ce niveau (menuiseries), 🗑 Retirer. Échap ou clic ailleurs = fermer. Clic droit GLISSÉ = se déplacer dans le plan (comme avant).'],
+      ['📏 Cotes en direct (③ Menuiseries, ④ Objets)', 'Pendant qu’on glisse une menuiserie ou un objet sur le plan de façade, deux cotes roses montrent la distance au bord GAUCHE et au bord DROIT de la façade (au tableau de la baie, volets non compris).'],
+      ['↔ Répartir (③ Menuiseries)', 'Bouton « ↔ Répartir » sous les boutons ＋ : les menuiseries du même niveau que celle sélectionnée (sinon celles du RDC) sont posées à écarts ÉGAUX sur toute la largeur de la façade, bords compris, dans leur ordre actuel. Ctrl+Z pour revenir.'],
+      ['🌈 Couleurs (Création de plans)', 'Chaque ÉTAPE a sa couleur (① gris-bleu, ② violet, ③ bleu, ④ orange, ⑤ vert) : bouton d’étape, onglet de façade actif et titres des cartes. Chaque FAMILLE aussi : menuiseries (fenêtre bleue, porte-fenêtre turquoise, porte d’entrée brune, garage grise) sur leur bouton ＋, leur ligne du tableau et leur cadre sur le plan ; objets comme avant. Pastille sur chaque onglet de façade : verte = fait (menuiseries posées / objets / isolation choisie selon l’étape), orange = encore à faire, grise = rien.'],
+      ['🏠 Forme du toit en images (② Maison & toiture)', 'Dans Toiture, la liste « Toit » est remplacée par 4 images : 2 pans, 4 pans, 1 pan, Toit plat. Un clic = cette forme (celle en cours est entourée en orange).'],
       ['🧩 Parties de la façade (② Maison & toiture)', 'Une barre de couleur = la façade affichée. « ▥ 2 parties » / « ▥ 3 parties égales » la coupe ; ✂ coupe une partie en deux, ✕ la fond avec sa voisine, « ↺ Une seule partie » revient au départ. Clic sur une partie (ou ses boutons 🏠 Façade / 🔺 Pignon) = BLEU façade ↔ ORANGE pignon : le mur de cette partie monte en triangle sous son propre petit toit (même pente que la maison), sur les plans, le plan masse et en 3D. Glisse le trait blanc entre deux parties (au 5 cm) ou tape la largeur ; la dernière partie prend le reste. Matière du pignon (enduit, pierre, brique, bardage…) : si elle diffère de la façade, toute la partie, jusqu’au sol, prend cette matière. Possible seulement sur une façade côté pente. Le pignon créé apparaît en ④ (son point ROUGE règle son sommet) ; ✕ sur sa carte = la partie redevient façade.'],
       ['🔺 Hauteur et angle d’un pignon de partie (② Maison & toiture)', 'Dans la carte d’une partie en 🔺 Pignon : « Sommet (m) » = hauteur exacte de la pointe depuis le niveau 0, « Angle (°) » = pente des 2 côtés du petit toit (le sommet se recalcule). Sur le plan de façade de ② (bouton 🏠 Façade (DP4)), le point ROUGE au sommet se glisse haut / bas. La hauteur choisie est gardée quand tu changes la largeur de la partie. Elle peut dépasser le faîtage de la maison de 3 m au plus.'],
       ['🏡 Maisons types (② Maison & toiture)', 'À la 1re ouverture de ②, un bandeau montre chaque maison type en image (plain-pied, R+1, 4 pans, longère, toit plat, monopente) : un clic pose ses hauteurs et sa toiture (les cotes du plan masse sont gardées) et affiche « ✅ Style … prêt ». « Plus tard » ferme le bandeau. Les mêmes vignettes restent en haut de la carte Maison (celle choisie est entourée en orange). Ajuste ensuite avec les cotes du dossier ; Ctrl+Z pour revenir.'],
@@ -7439,7 +7445,7 @@
         if (an) { ox = an.cx - (xmin + xmax) / 2; oy = an.gy; }
         else { if (!miss.includes(vk)) miss.push(vk); const f = fallback(), span = (Math.max(+M.L, +M.P) + 12) * 1000; ox = f.x + vi * span; oy = f.y - win * (Math.max(+M.Hf, +M.He) + 6) * 1000; }
         const tag = vk + ':' + win, T2 = q => ({ x: q[0] + ox, y: q[1] + oy });
-        pgOrigins[tag] = { v: vk, win, ox, oy, xmin, xmax, Hs, kn, gp, top: Math.max(+M.Hf || 0, +M.He || 0) * 1000 + Hs };
+        pgOrigins[tag] = { v: vk, win, ox, oy, xmin, xmax, m0, W, Hs, kn, gp, top: Math.max(+M.Hf || 0, +M.He || 0) * 1000 + Hs };
         // traits, coupés là où un volume plus en avant les cache
         items.forEach(it => {
           const front = items.filter(o => o.z > it.z).reduce((a, o) => a.concat(o.polys), []);
@@ -8294,7 +8300,8 @@
     pgShotGeo[tag] = { v, W, H, hz, ents, lx: x0 - pad * 0.9 };
     const oh = pgObjHandles(vk, tag, v, W, H);   // poignées des objets de CETTE façade (escalier rouge / vert, hauteur, bouts de barrière)
     const kn = og && og.kn ? ['a', 'b'].map(c => { const p0 = R.worldToScreen(v, og.ox + og.kn[c], og.oy + og.kn['y' + c]); return { k: c, x: p0.x / W, y: p0.y / H, m: og.kn[c] / 1000 }; }) : [];   // cassures de pente du terrain
-    return { url, W, H, boxes, axes, hy, kn, oh, hz, mmPx: 1 / ppm, row };
+    const fe = og && isFinite(og.m0) && isFinite(og.W) ? [R.worldToScreen(v, og.ox + og.m0, 0).x / W, R.worldToScreen(v, og.ox + og.m0 + og.W, 0).x / W] : null;   // bords de la façade (fractions) : cotes en direct pendant un glisser
+    return { url, W, H, boxes, axes, hy, kn, oh, hz, fe, mmPx: 1 / ppm, row };
   }
   // ---- ③ OBJETS POSÉS / ÉTIRÉS SUR LE PLAN DE FAÇADE (aperçu de la page) : fractions de l'image <-> façade (u depuis le bord gauche, z depuis le sol, m) ----
   const pgShotGeo = {};
@@ -8490,6 +8497,22 @@
     if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
     echo(stuck ? '🏠 ' + (a.nom || a.nature || 'Volume') + ' reste collé à la maison : sur cette vue il ne peut pas aller plus loin (glisse-le sur la vue de son mur, ou sur le croquis ②).' : '🏠 ' + (a.nom || a.nature || 'Volume') + ' déplacé — toujours collé à la maison ; plan masse, élévations et 3D suivent.');
   }
+  // ↔ RÉPARTIR : les menuiseries choisies (même niveau) à écarts ÉGAUX sur toute la largeur de la façade (bords compris), dans leur ordre actuel
+  async function pgMenuSpread(vk, idxs) {
+    const V = (pgData().vues || {})[vk], og = Object.values(pgOrigins).find(o => o.v === vk && !o.win); if (!V || !og || !isFinite(og.W)) return;
+    const G = pgMenuGroups().filter(g => g.pgm.v === vk && typeof g.pgm.i === 'number' && g.ents[0] && /:0$/.test(g.ents[0].pg));
+    const L = idxs.map(i => ({ i, m: V.menus[i], g: G.find(g => g.pgm.i === i) })).filter(q => q.m && q.g).sort((a, b) => a.g.pgm.left - b.g.pgm.left);
+    if (L.length < 2) { echo('↔ Répartir : il faut au moins 2 menuiseries sur ce niveau.'); return; }
+    const tot = L.reduce((a, q) => a + (+q.m.w || 0) * 1000, 0), gap = (og.W - tot) / (L.length + 1);
+    if (gap < 50) { echo('↔ Répartir : pas assez de place sur la façade pour ces ' + L.length + ' menuiseries.'); return; }
+    pushHistory(); let u = og.m0 + gap;
+    pgMenuGroups().forEach(g2 => { const q = g2.pgm; if (q.v === vk && V.menus[q.i] && (V.menus[q.i].x === '' || V.menus[q.i].x == null)) V.menus[q.i].x = Math.round(q.left / 10) / 100; });
+    L.forEach(q => { q.m.x = Math.round(u / 10) / 100; u += (+q.m.w || 0) * 1000 + gap; });
+    dirtySinceSave = true; await pgGenerate(false);
+    const pan = $('plansPanel'); if (pan && pan.classList.contains('open')) pgRender();
+    if (pgWinOpen) pgSend({ t: 'state', data: pgData(), notes: pgNotes() });
+    echo('↔ ' + L.length + ' menuiseries réparties : ' + fmtM(gap) + ' m entre chacune et jusqu’aux bords — avant ET après.');
+  }
   async function pgMenuShift(vk, i, dx, dy) {
     if (typeof i === 'string' && i[0] === 'o') return pgObjShift(vk, +i.slice(1), dx, dy);
     if (typeof i === 'string' && i[0] === 'a') return pgAnnShift(vk, +i.slice(1), dx);
@@ -8557,6 +8580,7 @@
     else if (m.t === 'pmFocus') pmFocus();
     else if (m.t === 'shot') { const r = pgViewShot(m.v, m.row); pgSend({ t: 'shotImg', rid: m.rid, shot: r }); }
     else if (m.t === 'moveMenu') pgMenuShift(m.v, m.i, m.dx, m.dy);
+    else if (m.t === 'spread') pgMenuSpread(m.v, m.idxs);
     else if (m.t === 'moveKnee') pgKneeShift(m.v, m.c, m.dx);
     else if (m.t === 'objOp') pgObjOp(m.v, m.row, m.op);
     else if (m.t === 'undo') pgUndo(m.dir < 0 ? -1 : 1);
@@ -8596,6 +8620,7 @@
     pmFocus: () => pmFocus(),
     shot: (v, row) => pgViewShot(v, row),
     moveMenu: (v, i, dx, dy) => pgMenuShift(v, i, dx, dy),
+    spread: (v, idxs) => pgMenuSpread(v, idxs),
     moveKnee: (v, c, dx) => pgKneeShift(v, c, dx),
     objOp: (v, row, op) => pgObjOp(v, row, op),
     cadastre: () => cadastreCmd(false),

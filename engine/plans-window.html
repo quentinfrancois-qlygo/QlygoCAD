@@ -49,6 +49,7 @@
     cadastre: () => send({ t: 'cadastre' }),
     shot: (v, row) => new Promise(res => { const rid = 's' + Math.random().toString(36).slice(2); pend[rid] = res; send({ t: 'shot', rid, v, row }); setTimeout(() => { if (pend[rid]) { delete pend[rid]; res(null); } }, 3000); }),
     moveMenu: (v, i, dx, dy) => send({ t: 'moveMenu', v, i, dx, dy }),
+    spread: (v, idxs) => send({ t: 'spread', v, idxs }),
     moveKnee: (v, c, dx) => send({ t: 'moveKnee', v, c, dx }),
     objOp: (v, row, op) => send({ t: 'objOp', v, row, op }),
     undo: dir => send({ t: 'undo', dir }),

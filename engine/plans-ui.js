@@ -1972,7 +1972,7 @@
       if (bridge.spread) bridge.spread(vk, V.menus.map((q, k) => nv(q) === lv ? k : -1).filter(k => k >= 0)); });
     // TAMPONS : un bouton ＋ (menuiserie ③ / objet ④) se GLISSE sur le plan de façade et se pose là où on le lâche
     q('[data-a="addm"], [data-a="objAdd"]').forEach(btn => btn.addEventListener('mousedown', ev => { if (ev.button !== 0) return; const t = btn.dataset.t, isM = btn.dataset.a === 'addm';
-      if (!isM && (t === 'pierre' || t === 'lib' || t === 'bandeau' || t === 'barriere' || FAC_ELT[t])) return;   // posés sans clic sur le plan
+      if (!isM && (t === 'pierre' || t === 'lib' || t === 'bandeau' || t === 'barriere' || t === 'lambreq' || FAC_ELT[t])) return;   // posés sans clic sur le plan
       const doc = host.ownerDocument, sx = ev.clientX, sy = ev.clientY; let chip = null;
       const mv = e2 => { if (!chip) { if (Math.hypot(e2.clientX - sx, e2.clientY - sy) < 6) return; chip = doc.createElement('div'); chip.className = 'pg-stamp'; chip.style.setProperty('--oc', isM ? MENU_COL[t] : OBJ_COL[t] || '#EDA020'); chip.textContent = btn.textContent.replace('＋', '').trim(); doc.body.appendChild(chip); }
         chip.style.left = e2.clientX + 'px'; chip.style.top = e2.clientY + 'px'; const w = doc.elementFromPoint(e2.clientX, e2.clientY), on = !!(w && w.closest && w.closest('.pg-shw')); chip.classList.toggle('ok', on); };

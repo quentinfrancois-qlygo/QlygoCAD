@@ -1,0 +1,133 @@
+/* QlygoCAD — COUCHE TACTILE (tablette, écran tactile) — chargée par poc.html, plans-window.html et vue3d.html.
+   Les zones de dessin de QlygoCAD écoutent la SOURIS. Sur une tablette, un doigt qui glisse ne donne pas d'événements souris
+   (la page défile). Ici, dans les zones listées (ZONES), le doigt est traduit en souris :
+     1 doigt qui glisse      = clic gauche maintenu (glisser une menuiserie, un objet, une poignée, un bouton ＋ vers le plan…)
+     toucher bref            = clic ; deux touchers rapides = double-clic
+     appui long (0,55 s)     = clic droit
+     2 doigts                = déplacer la vue (bouton du milieu) ; pincer / écarter = zoom (molette)
+   Ailleurs (panneaux, listes, champs), le tactile reste celui du navigateur : défilement, saisie.
+   + une BARRE DE TOUCHES (Échap, Entrée, Suppr, Annuler, Rétablir, Maj, Alt) pour remplacer le clavier.
+   Les zones qui écoutent déjà les événements « pointer » (vue 3D, croquis vu de dessus, cartes) n'ont besoin que de touch-action: none. */
+(function () {
+  'use strict';
+  if (window.QCAD_TOUCH) return;
+  const doc = document, TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  const ZONES = '#cv, .pg-shw, .pm-svg, .pg-head, [data-a="addm"], [data-a="objAdd"], [data-touch="mouse"]';
+  const NATIVE = 'input, select, textarea, option, [contenteditable="true"], .qt-bar';
+  const LONG = 550, SLOP = 8, DBL = 320;
+  const mods = { shift: false, alt: false, ctrl: false };
+  let st = null, g = null, dead = false, lastTap = null;
+
+  const fire = (el, type, x, y, button, buttons, extra) => {
+    if (!el) return;
+    const o = Object.assign({ bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y, button: button || 0, buttons: buttons || 0, shiftKey: mods.shift, altKey: mods.alt, ctrlKey: mods.ctrl, metaKey: false, detail: type === 'dblclick' ? 2 : 1 }, extra || {});
+    el.dispatchEvent(type === 'wheel' ? new WheelEvent('wheel', o) : new MouseEvent(type, o));
+  };
+  const under = (x, y, fb) => doc.elementFromPoint(x, y) || fb || doc.documentElement;
+  // fond VIDE de l'aperçu de façade (hors mode « poser un objet ») : le doigt fait défiler la page, un toucher reste un clic (désélection)
+  const scrollOk = t => t.closest('.pg-shw') && !t.closest('.pg-oplace') && (t.tagName === 'IMG' || t.classList.contains('pg-shw'));
+  const zoneOf = t => (t && t.closest && !t.closest(NATIVE) && !scrollOk(t)) ? t.closest(ZONES) : null;
+  const mid = T => ({ x: (T[0].clientX + T[1].clientX) / 2, y: (T[0].clientY + T[1].clientY) / 2, d: Math.hypot(T[0].clientX - T[1].clientX, T[0].clientY - T[1].clientY) });
+  const clearLong = () => { if (st && st.lt) { clearTimeout(st.lt); st.lt = 0; } };
+
+  function start1(e, t, z) {
+    const x = t.clientX, y = t.clientY, target = e.target;
+    st = { x, y, lx: x, ly: y, target, zone: z, down: false, long: false, lt: 0 };
+    st.lt = setTimeout(() => { if (!st || st.down || g) return; st.long = true; st.lt = 0;   // APPUI LONG = clic droit
+      fire(target, 'mousemove', x, y); fire(target, 'mousedown', x, y, 2, 2); fire(under(x, y, target), 'mouseup', x, y, 2, 0); fire(target, 'contextmenu', x, y, 2, 0);
+      try { navigator.vibrate && navigator.vibrate(15); } catch (_) { } }, LONG);
+  }
+  function startPinch(e) {
+    clearLong();
+    if (st && st.down) fire(under(st.lx, st.ly, st.target), 'mouseup', st.lx, st.ly, 0, 0);   // un glisser en cours se termine là
+    const m = mid(e.touches), el = st ? st.zone : zoneOf(e.target);
+    g = { el, x: m.x, y: m.y, d0: m.d, dRef: m.d };
+    if (el) { fire(el, 'mousedown', m.x, m.y, 1, 4); }   // 2 doigts = bouton du MILIEU (déplacer la vue)
+    st = null;
+  }
+
+  // Le plan est souvent REDESSINÉ pendant le geste (zoom du plan masse, glisser…) : l'élément touché sort du document
+  // et ses événements tactiles ne remontent plus jusqu'au document → on écoute aussi directement sur l'élément touché.
+  const bound = new Set(), once = f => e => { if (e.__qt) return; e.__qt = 1; f(e); };
+  const bindT = t => { if (!t || bound.has(t) || !t.addEventListener) return; bound.add(t);
+    t.addEventListener('touchmove', onMove, { passive: false }); t.addEventListener('touchend', onEnd, { passive: false }); t.addEventListener('touchcancel', onEnd, { passive: false }); };
+  const unbind = () => { bound.forEach(t => { t.removeEventListener('touchmove', onMove); t.removeEventListener('touchend', onEnd); t.removeEventListener('touchcancel', onEnd); }); bound.clear(); };
+  doc.addEventListener('touchstart', e => {
+    if (zoneOf(e.target)) bindT(e.target);
+    if (dead) { if (e.touches.length >= 2 && g) e.preventDefault(); return; }
+    if (e.touches.length === 1) {
+      const z = zoneOf(e.target); if (!z) return;
+      e.preventDefault(); start1(e, e.touches[0], z);
+    } else if (e.touches.length === 2 && (st || zoneOf(e.target))) { e.preventDefault(); startPinch(e); }
+  }, { passive: false, capture: true });
+
+  const onMove = once(e => {
+    if (g && e.touches.length >= 2) { e.preventDefault();
+      const m = mid(e.touches); if (g.el && !g.el.isConnected) g.el = zoneOf(under(m.x, m.y));   // la vue a été redessinée (plan masse…) : on reprend le nouvel élément
+      const tgt = g.el || under(m.x, m.y);
+      fire(under(m.x, m.y, tgt), 'mousemove', m.x, m.y, 1, 4); g.x = m.x; g.y = m.y;
+      const k = m.d / Math.max(1, g.dRef);   // PINCER : un cran de molette tous les 12 %
+      if (k > 1.12 || k < 1 / 1.12) { fire(tgt, 'wheel', m.x, m.y, 0, 0, { deltaY: k > 1 ? -100 : 100, deltaMode: 0 }); g.dRef = m.d; }
+      return; }
+    if (!st) { if (g || dead) e.preventDefault(); return; }
+    e.preventDefault();
+    const t = e.touches[0], x = t.clientX, y = t.clientY;
+    if (!st.down) { if (st.long || Math.hypot(x - st.x, y - st.y) < SLOP) return;
+      clearLong(); st.down = true; fire(st.target, 'mousemove', st.x, st.y); fire(st.target, 'mousedown', st.x, st.y, 0, 1); }
+    st.lx = x; st.ly = y; fire(under(x, y, st.target), 'mousemove', x, y, 0, 1);
+  });
+  doc.addEventListener('touchmove', onMove, { passive: false, capture: true });
+
+  const end = e => {
+    if (!e.touches.length) setTimeout(unbind, 0);
+    if (g) { if (e.touches.length < 2) { fire(under(g.x, g.y, g.el), 'mouseup', g.x, g.y, 1, 0); g = null; dead = e.touches.length > 0; } e.preventDefault(); return; }
+    if (dead) { if (!e.touches.length) dead = false; e.preventDefault(); return; }
+    if (!st) return;
+    e.preventDefault(); clearLong(); const s = st; st = null;
+    if (s.long) return;
+    if (s.down) { fire(under(s.lx, s.ly, s.target), 'mouseup', s.lx, s.ly, 0, 0); return; }
+    if (e.type === 'touchcancel') return;
+    // TOUCHER BREF = clic (et double-clic si deux touchers rapides au même endroit)
+    fire(s.target, 'mousemove', s.x, s.y); fire(s.target, 'mousedown', s.x, s.y, 0, 1); fire(s.target, 'mouseup', s.x, s.y, 0, 0); fire(s.target, 'click', s.x, s.y, 0, 0);
+    const now = Date.now();
+    if (lastTap && now - lastTap.t < DBL && Math.hypot(s.x - lastTap.x, s.y - lastTap.y) < 30) { fire(s.target, 'dblclick', s.x, s.y, 0, 0); lastTap = null; }
+    else lastTap = { t: now, x: s.x, y: s.y };
+    if (s.target && s.target.focus && s.zone && s.zone.id === 'cv') try { s.zone.focus({ preventScroll: true }); } catch (_) { }
+  };
+  const onEnd = once(end);
+  doc.addEventListener('touchend', onEnd, { passive: false, capture: true });
+  doc.addEventListener('touchcancel', onEnd, { passive: false, capture: true });
+  // pas de zoom de la PAGE entière au pincer (iOS) : le zoom est celui du plan
+  ['gesturestart', 'gesturechange'].forEach(k => doc.addEventListener(k, e => e.preventDefault(), { passive: false }));
+
+  // ---- BARRE DE TOUCHES : remplace le clavier (visible sur un appareil tactile) ----
+  const key = (k, o) => { const t = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : (doc.getElementById('cv') || doc);
+    const ev = Object.assign({ key: k, code: k.length === 1 ? 'Key' + k.toUpperCase() : k, bubbles: true, cancelable: true, shiftKey: mods.shift, altKey: mods.alt, ctrlKey: mods.ctrl }, o || {});
+    t.dispatchEvent(new KeyboardEvent('keydown', ev)); t.dispatchEvent(new KeyboardEvent('keyup', ev)); };
+  const KEYS = [['Échap', () => key('Escape'), 'Échap : annuler la commande en cours / désélectionner'], ['↩', () => key('Enter'), 'Entrée : valider / répéter'],
+    ['⌫', () => key('Delete'), 'Suppr : retirer la sélection'], ['↶', () => key('z', { ctrlKey: true }), 'Annuler (Ctrl+Z)'], ['↷', () => key('y', { ctrlKey: true }), 'Rétablir (Ctrl+Y)'],
+    ['⇧', 'shift', 'Maj maintenue : reste active pour les prochains gestes (toucher de nouveau pour la relâcher)'], ['Alt', 'alt', 'Alt maintenue : glisser sans accroche'], ['Ctrl', 'ctrl', 'Ctrl maintenue (Ctrl+C / Ctrl+V : toucher Ctrl puis la lettre au clavier)']];
+  function bar() {
+    if (doc.querySelector('.qt-bar') || !doc.body) return;
+    const b = doc.createElement('div'); b.className = 'qt-bar'; b.setAttribute('role', 'toolbar');
+    b.innerHTML = '<button class="qt-grip" title="Glisser pour déplacer la barre">⠿</button>' + KEYS.map((k, i) => '<button data-qk="' + i + '" title="' + k[2] + '">' + k[0] + '</button>').join('') + '<button class="qt-min" title="Replier / déplier la barre">▾</button>';
+    doc.body.appendChild(b);
+    b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    b.querySelectorAll('[data-qk]').forEach(btn => btn.addEventListener('click', e => { e.preventDefault(); const k = KEYS[+btn.dataset.qk];
+      if (typeof k[1] === 'string') { mods[k[1]] = !mods[k[1]]; btn.classList.toggle('on', mods[k[1]]); } else k[1](); }));
+    b.querySelector('.qt-min').addEventListener('click', () => { b.classList.toggle('min'); b.querySelector('.qt-min').textContent = b.classList.contains('min') ? '⌨' : '▾'; });
+    const gr = b.querySelector('.qt-grip'); let gd = null;   // la barre se déplace au doigt (pour ne rien cacher)
+    gr.addEventListener('pointerdown', e => { gd = { x: e.clientX, y: e.clientY, r: b.getBoundingClientRect() }; gr.setPointerCapture(e.pointerId); });
+    gr.addEventListener('pointermove', e => { if (!gd) return; b.style.left = Math.max(0, Math.min(innerWidth - gd.r.width, gd.r.left + e.clientX - gd.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - gd.r.height, gd.r.top + e.clientY - gd.y)) + 'px'; b.style.bottom = 'auto'; b.style.transform = 'none'; });
+    gr.addEventListener('pointerup', () => { gd = null; });
+  }
+  const css = doc.createElement('style');
+  css.textContent = '.pg-shw{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pg-shw.pg-oplace{touch-action:none}#cv,.pm-svg,.pg-osvg,.pg-psep,.pg-ohd,.pg-knee,.pg-shb,[data-touch="mouse"]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    '.qt-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;padding:5px;border-radius:12px;background:rgba(22,27,39,.94);border:1px solid #2A3348;box-shadow:0 6px 22px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}' +
+    '.qt-bar button{min-width:46px;height:42px;border-radius:9px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:600 15px system-ui,sans-serif;padding:0 8px}' +
+    '.qt-bar button.on{background:#EDA020;color:#10141d;border-color:#EDA020}.qt-bar .qt-grip{min-width:28px;background:transparent;border-color:transparent;color:#8892B0;cursor:grab}' +
+    '.qt-bar.min button:not(.qt-min):not(.qt-grip){display:none}';
+  (doc.head || doc.documentElement).appendChild(css);
+  if (TOUCH) { doc.documentElement.classList.add('qt-touch'); if (doc.body) bar(); else doc.addEventListener('DOMContentLoaded', bar); }
+  window.QCAD_TOUCH = { mods, bar, TOUCH };
+})();

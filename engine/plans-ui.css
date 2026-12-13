@@ -583,3 +583,13 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-mtfam button.on{border-color:#EDA020;background:#EDA020;color:#1a1205;font-weight:600}
 .pg-mtfam button small{opacity:.75;margin-left:3px}
 .pg-mtc .pg-mtdep{color:#EDA020;font-size:10px}
+/* TABLETTE / ÉCRAN TACTILE (doigt) : poignées, boutons et champs plus grands — engine/touch.js traduit le doigt en souris */
+@media (pointer: coarse) {
+  .pg-ohd i, .pg-knee i { left: -12px; top: -12px; width: 24px; height: 24px }
+  .pg-ohd::before, .pg-knee::before { content: ''; position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50% }
+  .pg-ohd span { top: -34px; left: 16px; font-size: 12px }
+  #plansPanel button, .pg-full button, .pg-add, .pg-tabs button, .pg-fbtn { min-height: 38px }
+  .pg-fbtn { min-width: 38px }
+  #plansPanel input, #plansPanel select, .pg-full input, .pg-full select { min-height: 36px; font-size: 15px }
+  .pg-scroll { padding-bottom: 72px }
+}

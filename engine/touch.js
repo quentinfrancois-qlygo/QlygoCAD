@@ -107,11 +107,22 @@
   const KEYS = [['Échap', () => key('Escape'), 'Échap : annuler la commande en cours / désélectionner'], ['↩', () => key('Enter'), 'Entrée : valider / répéter'],
     ['⌫', () => key('Delete'), 'Suppr : retirer la sélection'], ['↶', () => key('z', { ctrlKey: true }), 'Annuler (Ctrl+Z)'], ['↷', () => key('y', { ctrlKey: true }), 'Rétablir (Ctrl+Y)'],
     ['⇧', 'shift', 'Maj maintenue : reste active pour les prochains gestes (toucher de nouveau pour la relâcher)'], ['Alt', 'alt', 'Alt maintenue : glisser sans accroche'], ['Ctrl', 'ctrl', 'Ctrl maintenue (Ctrl+C / Ctrl+V : toucher Ctrl puis la lettre au clavier)']];
+  const PAL = [['LIGNE', '✏️ Ligne'], ['POLYLIGNE', '〰️ Polyligne'], ['RECTANGLE', '▭ Rectangle'], ['CERCLE', '◯ Cercle'], ['DEPLACER', '✛ Déplacer'], ['COPIER', '⧉ Copier'],
+    ['ROTATION', '⟳ Rotation'], ['MIROIR', '🪞 Miroir'], ['DECALER', '⇉ Décaler'], ['ECHELLE', '⤢ Échelle'], ['AJUSTER', '✂ Ajuster'], ['PROLONGER', '⟶ Prolonger'],
+    ['EFFACER', '🗑 Effacer'], ['COTE', '↔ Cote'], ['TEXTE', '🅰 Texte'], ['HACHURES', '▦ Hachures'], ['ZE', '🔍 Tout voir (ZE)']];
   function bar() {
     if (doc.querySelector('.qt-bar') || !doc.body) return;
     const b = doc.createElement('div'); b.className = 'qt-bar'; b.setAttribute('role', 'toolbar');
     b.innerHTML = '<button class="qt-grip" title="Glisser pour déplacer la barre">⠿</button>' + KEYS.map((k, i) => '<button data-qk="' + i + '" title="' + k[2] + '">' + k[0] + '</button>').join('') + '<button class="qt-min" title="Replier / déplier la barre">▾</button>';
     doc.body.appendChild(b);
+    // ÉDITEUR (ligne de commande présente) : ⌨ = ouvrir le clavier de l'écran sur la ligne de commande · ☰ = commandes courantes au doigt
+    const cmd = doc.getElementById('cmd');
+    if (cmd) { const mk = (t, ti, cls) => { const x = doc.createElement('button'); x.className = cls; x.textContent = t; x.title = ti; b.insertBefore(x, b.querySelector('.qt-min')); return x; };
+      mk('⌨', 'Ouvrir le clavier sur la ligne de commande (taper une commande, une longueur, des coordonnées…)', 'qt-kb').addEventListener('click', e => { e.preventDefault(); try { cmd.focus(); cmd.click(); } catch (_) { } });
+      const pal = doc.createElement('div'); pal.className = 'qt-pal'; pal.innerHTML = PAL.map(c => '<button data-c="' + c[0] + '">' + c[1] + '</button>').join(''); doc.body.appendChild(pal);
+      mk('☰', 'Commandes courantes (sans clavier)', 'qt-pb').addEventListener('click', e => { e.preventDefault(); const r = b.getBoundingClientRect(); pal.style.left = Math.max(6, Math.min(innerWidth - 330, r.left)) + 'px'; pal.style.bottom = (innerHeight - r.top + 6) + 'px'; pal.classList.toggle('open'); });
+      pal.addEventListener('click', e => { const x = e.target.closest('button[data-c]'); if (!x) return; pal.classList.remove('open'); cmd.value = x.dataset.c;
+        cmd.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); }); }
     b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
     b.querySelectorAll('[data-qk]').forEach(btn => btn.addEventListener('click', e => { e.preventDefault(); const k = KEYS[+btn.dataset.qk];
       if (typeof k[1] === 'string') { mods[k[1]] = !mods[k[1]]; btn.classList.toggle('on', mods[k[1]]); } else k[1](); }));
@@ -126,8 +137,14 @@
     '.qt-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;padding:5px;border-radius:12px;background:rgba(22,27,39,.94);border:1px solid #2A3348;box-shadow:0 6px 22px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}' +
     '.qt-bar button{min-width:46px;height:42px;border-radius:9px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:600 15px system-ui,sans-serif;padding:0 8px}' +
     '.qt-bar button.on{background:#EDA020;color:#10141d;border-color:#EDA020}.qt-bar .qt-grip{min-width:28px;background:transparent;border-color:transparent;color:#8892B0;cursor:grab}' +
-    '.qt-bar.min button:not(.qt-min):not(.qt-grip){display:none}';
+    '.qt-bar.min button:not(.qt-min):not(.qt-grip){display:none}' +
+    '.qt-pal{position:fixed;z-index:99999;display:none;grid-template-columns:repeat(3,1fr);gap:5px;padding:7px;width:320px;border-radius:12px;background:rgba(22,27,39,.97);border:1px solid #2A3348;box-shadow:0 8px 26px rgba(0,0,0,.5)}' +
+    '.qt-pal.open{display:grid}.qt-pal button{height:44px;border-radius:8px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:600 12.5px system-ui,sans-serif;padding:0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    // RUBAN au doigt : pas de réduction, boutons plus hauts, la rangée défile au doigt
+    'html.qt-touch .ribbon{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}html.qt-touch .titem{height:31px;font-size:12px;padding:0 9px}html.qt-touch .titem .ic{font-size:15px;width:18px}' +
+    'html.qt-touch .tfield{height:31px;font-size:11px}html.qt-touch .tfield select{height:28px;font-size:12px}html.qt-touch .titem-xl{height:66px;width:66px}html.qt-touch .rtab{padding:8px 18px;font-size:13px}' +
+    'html.qt-touch #cmd{font-size:16px;min-height:34px}html.qt-touch.qt-web [data-a="detach"]{display:none}';
   (doc.head || doc.documentElement).appendChild(css);
-  if (TOUCH) { doc.documentElement.classList.add('qt-touch'); if (doc.body) bar(); else doc.addEventListener('DOMContentLoaded', bar); }
+  if (TOUCH) { doc.documentElement.classList.add('qt-touch'); if (!window.__TAURI__ && location.hostname !== 'tauri.localhost') doc.documentElement.classList.add('qt-web'); if (doc.body) bar(); else doc.addEventListener('DOMContentLoaded', bar); }
   window.QCAD_TOUCH = { mods, bar, TOUCH };
 })();

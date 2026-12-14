@@ -195,6 +195,7 @@
     const natW = rp.scrollWidth || rp.offsetWidth, natH = rp.scrollHeight || rp.offsetHeight;
     const avail = document.documentElement.clientWidth || window.innerWidth;
     let s = natW > 0 ? Math.min(1, avail / natW) : 1; if (!isFinite(s) || s <= 0) s = 1;
+    if (document.documentElement.classList.contains('qt-touch')) s = 1;   // tablette : boutons à taille du doigt, le ruban défile (engine/touch.js)
     rp.style.transform = 'scale(' + s + ')';
     rp.style.height = Math.ceil(natH * s) + 'px';
     resize();
@@ -2068,7 +2069,7 @@
       ['🧊 Porte-à-faux (④ Objets › Avancées)', 'Encorbellement : l’étage avance au-dessus du rez-de-chaussée sur toute la largeur de la façade (réglable). Sa façade est percée des menuiseries de la façade (elles restent visibles) ; case « corbeaux dessous » = consoles en pierre (en bois si bardage).'],
       ['🔻 Fenêtre triangulaire / 〽 Lambrequins (④ Objets › Avancées)', 'Fenêtre triangulaire : dans un PIGNON, sa pente suit celle du toit (ou la pente tapée) ; « Base à » depuis le sol. Lambrequins : planche de bois découpée (dents ou festons) sous le bord du toit — sous l’égout au bout du débord, ou sous les rampants sur un pignon ; hauteur et largeur du motif réglables.'],
       ['👆 Tablette / écran tactile', 'Dans les plans (zone de dessin, plans de façade de la Création de plans, plan masse) : 1 doigt qui glisse = clic gauche maintenu (déplacer une menuiserie, un objet, une poignée, ou glisser un bouton ＋ sur le plan) ; toucher bref = clic ; deux touchers rapides = double-clic ; APPUI LONG = clic droit ; 2 doigts = déplacer la vue ; pincer / écarter = zoom. Sur le plan de façade, glisser le FOND (pas sur une menuiserie / un objet) fait défiler la page ; sur le plan masse, il déplace la vue. Bouton ＋ (objet, menuiserie) : un toucher l’ajoute sur la façade affichée, à placer ensuite au doigt. En 3D : 1 doigt = tourner (ou glisser l’objet touché), 2 doigts = déplacer, pincer = zoom, double toucher = vue 3/4. Les listes et panneaux défilent normalement.'],
-      ['⌨ Barre de touches (tablette)', 'Sur un appareil tactile, une barre flottante remplace le clavier : Échap, ↩ Entrée, ⌫ Suppr, ↶ Annuler, ↷ Rétablir, et ⇧ Maj / Alt / Ctrl qui restent enfoncées jusqu’au toucher suivant (Alt = glisser sans accroche). ⠿ = la déplacer, ▾ = la replier.'],
+      ['⌨ Barre de touches (tablette)', 'Sur un appareil tactile, une barre flottante remplace le clavier : Échap, ↩ Entrée, ⌫ Suppr, ↶ Annuler, ↷ Rétablir, et ⇧ Maj / Alt / Ctrl qui restent enfoncées jusqu’au toucher suivant (Alt = glisser sans accroche). ⠿ = la déplacer, ▾ = la replier. Dans le dessin, ⌨ ouvre le clavier de l’écran sur la ligne de commande (taper une commande, une longueur…) et ☰ affiche les commandes courantes (Ligne, Déplacer, Décaler, Cote…) à lancer d’un toucher. Sur tablette, le ruban garde des boutons à taille du doigt et défile en le glissant ; dans le navigateur, la Vue 3D s’ouvre par-dessus le dessin (✕ Fermer la 3D pour revenir).'],
       ['↔ Glisser une avancée (plan de façade)', 'Clic sur l’avancée = sélection ; glisser = déplacer (gauche / droite, haut / bas ; les lambrequins restent sous le toit) ; points ORANGE gauche / droit = largeur.'],
       ['🧱 Couverture (② Maison & toiture)', 'Dans Toiture, la liste « Couverture » choisit le matériau du toit : tuiles mécaniques, romanes, canal, plates, ardoise, zinc (joints debout) ou bac acier. Les plans de façade prennent la hachure qui va avec (tuiles, canal, petits rangs, lignes verticales…) et la Vue 3D sa texture et sa couleur (sauf si une couleur de toit est choisie à la main). Chaque maison type pose sa couverture (ardoise pour une longère, canal pour un mas…).'],
       ['🧱 Pignons maçonnés (② Maison & toiture)', 'Toit 2 pans : le bouton « Pignons maçonnés » fait monter les murs pignons AU-DESSUS du toit, avec un chaperon le long des rampants et des « pas de moineau » (épaulements) en bas — comme sur les longères bretonnes. Il met le débord de toit des pignons à 0. Re-cliquer l’enlève.'],
@@ -9442,9 +9443,19 @@
         const ex = WW.getByLabel ? await WW.getByLabel('qlygocad-3d') : null;
         if (ex) { try { await ex.setFocus(); } catch (e) { } }
         else { const w = new WW('qlygocad-3d', { url, title: 'QlygoCAD — Vue 3D', width: 1200, height: 820, resizable: true, focus: true }); w.once && w.once('tauri://error', ev => echo('⚠ Vue 3D : ' + ((ev && ev.payload) || 'fenêtre refusée'))); }
-      } else { const w = window.open(url, 'qlygocad3d', 'width=1200,height=820'); if (!w) { echo('⚠ Vue 3D : fenêtre bloquée par le navigateur.'); return; } }
+      } else if (document.documentElement.classList.contains('qt-touch')) { pg3dOverlay(url); echo('🧊 Vue 3D ouverte par-dessus le dessin : 1 doigt = tourner, 2 doigts = déplacer, pincer = zoom. ✕ en haut pour revenir.'); return; }
+      else { const w = window.open(url, 'qlygocad3d', 'width=1200,height=820'); if (!w) { echo('⚠ Vue 3D : fenêtre bloquée par le navigateur.'); return; } }
       echo('🧊 Vue 3D ouverte dans une fenêtre à côté : clic-glisser = tourner, clic droit (ou Maj) = déplacer, molette = zoom. Elle suit en direct tout ce que tu changes.');
     } catch (e) { echo('⚠ Vue 3D impossible (' + (e && e.message || e) + ').'); }
+  }
+  // TABLETTE (navigateur, pas de 2e fenêtre pratique) : la Vue 3D s'ouvre PAR-DESSUS l'éditeur, dans un cadre ; même canal en direct que la fenêtre séparée
+  function pg3dOverlay(url) {
+    let ov = $('pg3dOv'); const bar = document.querySelector('body > .qt-bar');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'pg3dOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:#0d1117;display:flex;flex-direction:column';
+      ov.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:#161b27;border-bottom:1px solid #2a3348;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif"><span style="flex:1">🧊 Vue 3D</span><button id="pg3dOvX" style="min-width:110px;height:38px;border-radius:8px;border:1px solid #2a3348;background:#1e2535;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif">✕ Fermer la 3D</button></div><iframe src="' + url + '" style="flex:1;border:0;width:100%" allow="fullscreen"></iframe>';
+      document.body.appendChild(ov);
+      $('pg3dOvX').onclick = () => { try { pg3dSend({ t: 'close' }); } catch (e) { } ov.remove(); if (bar) bar.style.display = ''; }; }
+    if (bar) bar.style.display = 'none';   // la 3D a sa propre barre de touches
   }
   // Fenêtres LIÉES à QlygoCAD (Création de plans détachée, Vue 3D) : fermées quand QlygoCAD se ferme
   async function pgCloseChildren() {

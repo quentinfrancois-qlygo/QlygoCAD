@@ -137,7 +137,7 @@
   const VD = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   function numPad(el) {
     if (el.__qtNum || el.type !== 'number' || !el.closest('#plansPanel, .pg-full')) return; el.__qtNum = 1;   // cotes de la Création de plans
-    const v = VD.get.call(el); el.type = 'text'; el.setAttribute('inputmode', 'decimal'); if (KP_ON()) el.readOnly = true;   // tablette : notre pavé, pas le clavier de l'iPad el.setAttribute('enterkeyhint', 'done'); el.autocomplete = 'off';
+    const v = VD.get.call(el); el.type = 'text'; el.setAttribute('inputmode', 'decimal'); el.dataset.qtn = '1'; kpPrep(el);   // tablette : notre pavé, pas le clavier de l'iPad el.setAttribute('enterkeyhint', 'done'); el.autocomplete = 'off';
     Object.defineProperty(el, 'value', { configurable: true, get() { return VD.get.call(this).replace(/\s/g, '').replace(',', '.'); }, set(x) { VD.set.call(this, x == null ? '' : String(x).replace('.', ',')); } });
     el.value = v;
     el.addEventListener('input', () => { const r = VD.get.call(el), c = r.replace(/[^0-9,.\-]/g, '').replace('.', ','); if (c !== r) VD.set.call(el, c); });
@@ -146,7 +146,10 @@
   //   (champ en lecture seule = pas de clavier système, pas d'écran qui saute, plan toujours visible). Le code lit la valeur comme avant :
   //   à « OK » / « Suivant » / toucher ailleurs, le champ reçoit ses événements input + change, comme si on l'avait tapé.
   const KP_ON = () => doc.documentElement.classList.contains('qt-plans');
-  const KP_SEL = '#plansPanel input[inputmode="decimal"]';
+  const KP_SEL = '#plansPanel input[data-qtn]';
+  // le champ est mis en lecture seule + inputmode « none » AVANT tout toucher : sinon l'iPad ouvre son clavier par-dessus le nôtre
+  //   (le passer en lecture seule au moment du focus est trop tard ; un focus() venu du code — clic sur un trait du plan — aussi)
+  function kpPrep(el) { if (KP_ON()) { el.readOnly = true; el.setAttribute('inputmode', 'none'); } }
   let kp = null, kpEl = null, kpFresh = false, kpOrig = '', kpT = 0;
   const kpFields = () => { numPads(doc.querySelector('#plansPanel')); return [...doc.querySelectorAll(KP_SEL)].filter(e => e.offsetParent && !e.disabled); };   // (le panneau vient peut-être d'être redessiné)
   function kpLabel(el) {
@@ -187,14 +190,26 @@
   function kpClose(commit) { if (commit) kpCommit(); if (kpEl) { kpEl.classList.remove('qt-kp-on'); try { kpEl.blur(); } catch (e) { } } kpEl = null;
     if (kp) kp.classList.remove('open'); doc.documentElement.classList.remove('qt-kp-open'); }
   function kpMove(d) { let L = kpFields(), i = L.indexOf(kpEl); if (kpCommit()) L = kpFields(); const t = L[i + d]; kpEl && kpEl.classList.remove('qt-kp-on'); kpEl = null;
-    if (t) { kpOpen(t); try { t.focus({ preventScroll: true }); } catch (e) { } } else kpClose(false); }
+    if (t) kpOpen(t); else kpClose(false); }   // (pas de focus() : il rouvrirait le clavier de l'iPad)
   if (TOUCH) {
-    doc.addEventListener('focusin', e => { const el = e.target; if (KP_ON() && el.matches && el.matches(KP_SEL)) { el.readOnly = true; kpOpen(el); } }, true);
+    // un TAP sur une cote ouvre le pavé SANS donner le focus au champ (touchend annulé = ni focus, ni clavier système, ni clic fantôme) ;
+    //   le doigt qui glisse pour faire défiler le formulaire n'ouvre rien
+    let kpTs = null; const KP_NEW = '#plansPanel input[type="number"], #plansPanel input[inputmode="decimal"]';   // champ tout juste dessiné, pas encore converti
+    doc.addEventListener('touchstart', e => { const el = e.target, t = e.touches[0]; if (KP_ON() && el.matches && el.matches(KP_NEW)) numPads(el); kpTs = KP_ON() && t && el.matches && el.matches(KP_SEL) && !el.disabled ? { el, x: t.clientX, y: t.clientY } : null; }, { capture: true, passive: true });
+    doc.addEventListener('touchmove', e => { const t = e.touches[0]; if (kpTs && t && Math.hypot(t.clientX - kpTs.x, t.clientY - kpTs.y) > 10) kpTs = null; }, { capture: true, passive: true });
+    doc.addEventListener('touchend', e => { const s = kpTs; kpTs = null; if (!s || !s.el.isConnected) return; e.preventDefault(); kpT = Date.now(); kpPrep(s.el);
+      const a = doc.activeElement; if (a && a !== doc.body && a !== s.el && a.blur) a.blur();   // un autre champ gardait le clavier ouvert
+      kpOpen(s.el); }, { capture: true, passive: false });
+    // focus venu d'ailleurs (code, clavier physique…) : notre pavé s'ouvre et le champ rend aussitôt le focus -> le clavier système se referme
+    doc.addEventListener('focusin', e => { const el = e.target; if (KP_ON() && el.matches && el.matches(KP_NEW)) numPads(el); if (KP_ON() && el.matches && el.matches(KP_SEL)) { kpPrep(el); kpOpen(el); setTimeout(() => { if (doc.activeElement === el) try { el.blur(); } catch (x) { } }, 0); } }, true);
     const out = e => { if (!kpEl || Date.now() - kpT < 500) return; const t = e.target; if (t.closest && (t.closest('.qt-kp') || (t.matches && t.matches(KP_SEL)))) return; kpClose(true); };
     doc.addEventListener('touchstart', out, true); doc.addEventListener('mousedown', out, true);
     window.QCAD_KP = { open: kpOpen, close: kpClose, el: () => kpEl };
   }
-  function numPads(root) { if (root && root.querySelectorAll) { if (root.matches && root.matches('input[type="number"]')) numPad(root); root.querySelectorAll('input[type="number"]').forEach(numPad); } }
+  // champs déjà en texte « décimal » (cotes du plan masse…) : eux aussi passent sur notre pavé
+  const decPad = el => { if (el.dataset.qtn || !el.closest('#plansPanel')) return; el.dataset.qtn = '1'; kpPrep(el); };
+  function numPads(root) { if (root && root.querySelectorAll) { if (root.matches && root.matches('input[type="number"]')) numPad(root); root.querySelectorAll('input[type="number"]').forEach(numPad);
+    if (root.matches && root.matches('input[inputmode="decimal"]')) decPad(root); root.querySelectorAll('input[inputmode="decimal"]').forEach(decPad); } }
   if (TOUCH) { const mo = new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && numPads(n))));
     const go = () => { numPads(doc.body); mo.observe(doc.body, { childList: true, subtree: true }); }; if (doc.body) go(); else doc.addEventListener('DOMContentLoaded', go); }
   const css = doc.createElement('style');
@@ -204,7 +219,7 @@
     '.qt-kp-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qt-kp button{height:50px;border-radius:10px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:700 22px Inter,system-ui,sans-serif;touch-action:manipulation}' +
     '.qt-kp button.qt-kp-f{background:#161B27;color:#EDA020;font-size:17px}.qt-kp button.down{background:#EDA020;color:#111}.qt-kp .qt-kp-ok{width:110px;height:auto;min-height:50px;background:#EDA020;color:#111;border-color:#EDA020;font-size:18px}' +
     'html.qt-kp-open #plansPanel .pg-scroll,html.qt-kp-open #plansPanel .pg-sl{padding-bottom:300px!important}#plansPanel input.qt-kp-on{border-color:#EDA020!important;box-shadow:0 0 0 2px #EDA020;background:#2a2412!important}' +
-    '#plansPanel input[readonly][inputmode="decimal"]{cursor:pointer;-webkit-user-select:none;user-select:none}' +
+    '#plansPanel input[readonly][data-qtn]{cursor:pointer;-webkit-user-select:none;user-select:none}' +
     '.pg-shw{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pg-shw.pg-oplace{touch-action:none}#cv,.pm-svg,.pg-osvg,.pg-psep,.pg-ohd,.pg-knee,.pg-shb,[data-touch="mouse"]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '.qt-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;padding:5px;border-radius:12px;background:rgba(22,27,39,.94);border:1px solid #2A3348;box-shadow:0 6px 22px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}' +
     '.qt-bar button{min-width:46px;height:42px;border-radius:9px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:600 15px system-ui,sans-serif;padding:0 8px}' +

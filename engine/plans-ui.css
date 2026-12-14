@@ -654,3 +654,39 @@ html.qt-standalone #plansPanel [data-a="tbFull"]{display:none!important}
 html.qt-plans #plansPanel{box-sizing:border-box;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 html.qt-plans .pg-split .pg-shw{max-width:min(100%,calc((100dvh - 290px) * var(--ar,1.4)))}
 html.qt-plans .pg-objsplit .pg-shw{max-width:min(100%,calc((100dvh - 560px) * var(--ar,1.4)))}
+/* ===== TABLETTE v2 (maquette « tout remplir sans faire défiler ») ===== */
+/* UNE barre en haut : étapes (chiffre seul, l'étape ouverte en clair), ↶ ↷, 3D, Enregistrer, ⋯ */
+html.qt-plans .pg-head.tb-bar{position:relative;gap:6px;padding:6px 10px;min-height:0;cursor:default;flex-wrap:nowrap;border-top:3px solid var(--primary)}
+html.qt-plans .tb-bar>b,html.qt-plans .tb-bar>.pg-repchip{display:none}
+html.qt-plans .tb-bar .tb-steps{display:flex;flex-wrap:nowrap;gap:4px;padding:0;margin:0;background:none;border:0;flex:0 1 auto;min-width:0}
+html.qt-plans .tb-bar .tb-steps button{flex:0 0 auto;min-width:42px;height:40px;min-height:40px;padding:0 10px;font-size:15px;border-radius:8px}
+html.qt-plans .tb-bar .tb-steps button .tb-sl{font-size:13px}
+html.qt-plans .tb-bar .tb-steps button:not(.on) .tb-sl{display:none}
+html.qt-plans .tb-bar .tb-steps .pg-valid{min-width:0;margin-left:4px;font-size:13px}
+html.qt-plans .tb-bar>button,html.qt-plans .tb-bar .pg-undo button{height:40px;min-height:40px;padding:0 12px;font-size:13px}
+html.qt-plans .tb-bar .pg-undo button{width:42px;padding:0;font-size:17px}
+html.qt-plans .tb-bar .tb-more{width:42px;padding:0;font-size:20px;line-height:1}
+.tb-menu{display:none;position:absolute;right:10px;top:54px;z-index:50;flex-direction:column;gap:6px;padding:8px;min-width:240px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tb-menu.open{display:flex}
+html.qt-plans .tb-menu button{height:46px;min-height:46px;text-align:left;padding:0 14px;font-size:14px;width:100%}
+/* la façade en tête de la colonne de gauche (collée en haut quand on fait défiler) */
+html.qt-plans .pg-tabs.tb-fac{position:sticky;top:0;z-index:4;padding:0 0 8px;gap:4px;flex-wrap:nowrap;border:0;background:var(--bg,#0D1117)}
+html.qt-plans .pg-tabs.tb-fac button[data-tab]{flex:1;min-width:0;height:40px;min-height:40px;padding:0 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ③ liste courte + UNE fiche */
+.tbm-sum{display:none;flex:1;min-width:0;margin-left:10px;font:500 13px Inter,system-ui,sans-serif;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbm-list tr.pg-mc:not(.tb-msel){grid-template-columns:minmax(0,1fr);padding:0 10px;min-height:44px;margin-bottom:5px;cursor:pointer}
+.tbm-list tr.pg-mc:not(.tb-msel)>td:not(.pg-ref),.tbm-list tr.pg-mc:not(.tb-msel)+tr:not(.pg-mc){display:none}
+.tbm-list tr.pg-mc:not(.tb-msel)>td.pg-ref{grid-column:1;min-height:44px}
+.tbm-list tr.pg-mc:not(.tb-msel) .tbm-sum{display:block}
+.tbm-list tr.pg-mc>td.tb-chtd{grid-column:1/-1}
+.tbm-list tr.pg-mc>td.tb-chtd>select.tb-chsel{display:none}
+.tb-chips{display:flex;gap:4px}
+html.qt-plans .tb-chips button{flex:1;min-width:0;height:42px;min-height:42px;padding:0 4px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:600 12px/1.15 Inter,system-ui,sans-serif;white-space:normal;overflow:hidden;overflow-wrap:anywhere}
+html.qt-plans .tb-chips button.on{background:var(--primary);border-color:var(--primary);color:#111}
+html.qt-plans .tb-chips button:disabled{opacity:.35}
+/* la fiche ouverte : cotes sur UNE rangée de 4, puis les rangées de boutons à toucher */
+.tbm-list tr.pg-mc.tb-msel{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tbm-list tr.pg-mc.tb-msel>td{order:1}
+.tbm-list tr.pg-mc.tb-msel>td.pg-ref{order:0;grid-column:1/4}
+.tbm-list tr.pg-mc.tb-msel>td:last-child{order:0;grid-column:4;grid-row:auto}
+.tbm-list tr.pg-mc.tb-msel>td.tb-chtd{order:2}

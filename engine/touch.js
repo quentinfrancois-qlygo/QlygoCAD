@@ -155,13 +155,13 @@
   function kpLabel(el) {
     const lb = el.closest('label'); if (lb) { const sp = lb.querySelector('span'); return (sp || lb).textContent.replace(/ⓘ/g, '').trim(); }
     const td = el.closest('td'), tr = el.closest('tr'), tb = el.closest('table'); if (td && tr) { const n = [...tr.children].indexOf(td), th = tb && tb.querySelectorAll('thead th')[n], c0 = tr.children[0];
-      return ((c0 && c0 !== td ? c0.textContent.trim() + ' · ' : '') + (td.dataset.l || (th && th.textContent.trim()) || '')).trim(); }
+      return ((c0 && c0 !== td ? [...c0.childNodes].filter(n => !(n.classList && n.classList.contains('tbm-sum'))).map(n => n.textContent).join('').trim() + ' · ' : '') + (td.dataset.l || (th && th.textContent.trim()) || '')).trim(); }
     return el.placeholder || el.title || 'Valeur'; }
   function kpShow() { if (!kp || !kpEl) return; const t = VD.get.call(kpEl); kp.querySelector('.qt-kp-l').textContent = kpLabel(kpEl);
     const v = kp.querySelector('.qt-kp-v'); v.textContent = t === '' ? '—' : t; v.classList.toggle('fresh', kpFresh && t !== ''); }
   function kpBuild() {
     if (kp) return kp; kp = doc.createElement('div'); kp.className = 'qt-kp'; kp.setAttribute('role', 'dialog');
-    const K = [['7'], ['8'], ['9'], ['⌫', 'bs'], ['4'], ['5'], ['6'], ['C', 'clr'], ['1'], ['2'], ['3'], ['−', 'neg'], [','], ['0'], ['◀ Préc.', 'prev'], ['Suiv. ▶', 'next']];
+    const K = [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['⌫', 'bs'], ['C', 'clr'], ['7'], ['8'], ['9'], ['0'], [','], ['−', 'neg'], ['◀', 'prev'], ['▶', 'next']];   // 2 rangées de 8 : le pavé tient sous le plan
     kp.innerHTML = '<div class="qt-kp-top"><div class="qt-kp-d"><small class="qt-kp-l"></small><b class="qt-kp-v"></b></div><button type="button" data-kp="ok" class="qt-kp-ok">OK ✓</button></div><div class="qt-kp-g">' +
       K.map(([t, k]) => '<button type="button" data-kp="' + (k || t) + '"' + (k ? ' class="qt-kp-f"' : '') + '>' + t + '</button>').join('') + '</div>';
     const act = k => { if (!kpEl) return; let t = VD.get.call(kpEl);
@@ -213,12 +213,12 @@
   if (TOUCH) { const mo = new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && numPads(n))));
     const go = () => { numPads(doc.body); mo.observe(doc.body, { childList: true, subtree: true }); }; if (doc.body) go(); else doc.addEventListener('DOMContentLoaded', go); }
   const css = doc.createElement('style');
-  css.textContent = '.qt-kp{position:fixed;left:10px;bottom:10px;width:min(470px,calc(50vw - 20px));z-index:100000;display:none;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(17,21,31,.97);border:1px solid #EDA020;box-shadow:0 10px 34px rgba(0,0,0,.6);touch-action:none;-webkit-user-select:none;user-select:none;font-family:Inter,system-ui,sans-serif}' +
+  css.textContent = '.qt-kp{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(560px,calc(50vw - 22px));z-index:100000;display:none;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(17,21,31,.97);border:1px solid #EDA020;box-shadow:0 10px 34px rgba(0,0,0,.6);touch-action:none;-webkit-user-select:none;user-select:none;font-family:Inter,system-ui,sans-serif}' +
     '.qt-kp.open{display:flex}.qt-kp-top{display:flex;gap:6px;align-items:stretch}.qt-kp-d{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;border-radius:9px;background:#0D1117;border:1px solid #2A3348}' +
     '.qt-kp-l{color:#8892B0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qt-kp-v{color:#F0F0F0;font-size:24px;font-weight:800;line-height:1.15}.qt-kp-v.fresh{background:rgba(237,160,32,.3);border-radius:4px;align-self:flex-start;padding:0 4px}' +
-    '.qt-kp-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qt-kp button{height:50px;border-radius:10px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:700 22px Inter,system-ui,sans-serif;touch-action:manipulation}' +
+    '.qt-kp-g{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.qt-kp button{height:50px;border-radius:10px;border:1px solid #2A3348;background:#1E2535;color:#F0F0F0;font:700 22px Inter,system-ui,sans-serif;touch-action:manipulation}' +
     '.qt-kp button.qt-kp-f{background:#161B27;color:#EDA020;font-size:17px}.qt-kp button.down{background:#EDA020;color:#111}.qt-kp .qt-kp-ok{width:110px;height:auto;min-height:50px;background:#EDA020;color:#111;border-color:#EDA020;font-size:18px}' +
-    'html.qt-kp-open #plansPanel .pg-scroll,html.qt-kp-open #plansPanel .pg-sl{padding-bottom:300px!important}#plansPanel input.qt-kp-on{border-color:#EDA020!important;box-shadow:0 0 0 2px #EDA020;background:#2a2412!important}' +
+    'html.qt-kp-open #plansPanel .pg-scroll:not(.pg-noscr),html.qt-kp-open #plansPanel .pg-sr{padding-bottom:190px!important}#plansPanel input.qt-kp-on{border-color:#EDA020!important;box-shadow:0 0 0 2px #EDA020;background:#2a2412!important}' +
     '#plansPanel input[readonly][data-qtn]{cursor:pointer;-webkit-user-select:none;user-select:none}' +
     '.pg-shw{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pg-shw.pg-oplace{touch-action:none}#cv,.pm-svg,.pg-osvg,.pg-psep,.pg-ohd,.pg-knee,.pg-shb,[data-touch="mouse"]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '.qt-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;padding:5px;border-radius:12px;background:rgba(22,27,39,.94);border:1px solid #2A3348;box-shadow:0 6px 22px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}' +

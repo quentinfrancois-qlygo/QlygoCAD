@@ -2118,6 +2118,7 @@
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
     if (bridge.tablet && bridge.tablet() && TB_DEFS[curStep]) tbWizard(host, bridge, G0, curStep);
+    if (bridge.tablet && bridge.tablet()) tbChrome(host);
   }
   // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
   //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
@@ -2180,7 +2181,45 @@
       else if (step === 'maison') { v.textContent = 'Passer à ③ Menuiseries →'; v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s = host.querySelector('[data-step="menu"]'); if (s) s.click(); }); cd.b.appendChild(v); } });
     side.addEventListener('change', () => setTimeout(() => { if (!side.isConnected) return; mkSum(); cards.forEach(cd => { const sm = cd.c.querySelector(':scope > .tb-h small'); if (sm) sm.textContent = SUM[cd.k] || ''; }); }, 0));   // le résumé suit la saisie
     side.innerHTML = ''; cards.filter(x => W.done[x.k]).concat(cards.filter(x => !W.done[x.k])).forEach(x => side.appendChild(x.c));
+    if (step === 'menu') tbMenuList(host, side, W);
     if (step === 'menu' && W.sel != null) { const tr = side.querySelector('tr.pg-mc[data-i="' + W.sel + '"]'); if (tr) { tr.classList.add('tb-msel'); if (W.scroll) { W.scroll = false; tr.scrollIntoView({ block: 'nearest' }); } } }
+  }
+  // ③ TABLETTE : liste COURTE (une ligne « M2 · Fenêtre · 1,20 × 1,25 · RDC » par menuiserie) + UNE fiche ouverte, celle choisie ;
+  //   ses listes déroulantes courtes deviennent des boutons à toucher (Niveau, Volet, Appui…)
+  function tbMenuList(host, side, W) {
+    const rows = [...side.querySelectorAll('table.tbm-list tr.pg-mc[data-i]')]; if (!rows.length) return;
+    const n = rows.length; if (W.nM != null && n > W.nM) W.sel = n - 1; W.nM = n;   // une menuiserie ajoutée : sa fiche s'ouvre
+    if (W.sel == null || !rows.some(r => +r.dataset.i === W.sel)) W.sel = +rows[0].dataset.i;
+    const txt = el => el.tagName === 'SELECT' ? (el.selectedOptions[0] ? el.selectedOptions[0].textContent.trim() : '') : String(el.value).replace('.', ',');
+    const pick = tr => { W.sel = +tr.dataset.i; rows.forEach(r => r.classList.toggle('tb-msel', r === tr)); tr.scrollIntoView({ block: 'nearest' }); };
+    rows.forEach(tr => { const cell = l => [...tr.children].find(td => (td.dataset.l || '').startsWith(l)), f = td => td && td.querySelector('select, input'),
+        ty = f(cell('Type')), w = f(cell('Largeur')), h = f(cell('Hauteur')), nv = f(cell('Niveau')), ref = tr.querySelector('td.pg-ref');
+      if (ref && !ref.querySelector('.tbm-sum')) { const sm = document.createElement('span'); sm.className = 'tbm-sum'; sm.textContent = [ty && txt(ty), w && h ? txt(w) + ' × ' + txt(h) : '', nv && txt(nv)].filter(Boolean).join(' · '); ref.appendChild(sm); }
+      tr.addEventListener('click', e => { if (!tr.classList.contains('tb-msel') && !(e.target.closest && e.target.closest('button'))) pick(tr); });
+      tr.querySelectorAll('td > select').forEach(sel => { const O = [...sel.options]; if (O.length < 2 || O.length > 6 || O.reduce((a, o) => a + o.textContent.trim().length, 0) > 60) return;
+        const td = sel.parentElement, g = document.createElement('div'); g.className = 'tb-chips'; td.classList.add('tb-chtd');
+        O.forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.textContent.trim(); if (o.disabled) b.disabled = true; if (o.selected) b.classList.add('on');
+          b.addEventListener('click', e => { e.stopPropagation(); if (sel.value === o.value) return; sel.value = o.value; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sel.dispatchEvent(new Event('change', { bubbles: true })); }); g.appendChild(b); });
+        sel.classList.add('tb-chsel'); sel.after(g); }); });
+  }
+  // TABLETTE : UNE seule barre en haut (étapes en chiffres + l'étape ouverte en clair, ↶ ↷, 3D, Enregistrer, menu ⋯ = repérage / miroir / quitter),
+  //   le choix de la façade descend en tête de la colonne de gauche -> ~135 px de plus pour remplir
+  function tbChrome(host) {
+    const head = host.querySelector(':scope > .pg-head'), steps = host.querySelector(':scope > .pg-steps'), tabs = host.querySelector(':scope > .pg-tabs'); if (!head || !steps) return;
+    head.classList.add('tb-bar'); steps.classList.add('tb-steps');
+    steps.querySelectorAll('button[data-step]').forEach(b => { const n = b.firstChild; if (!n || n.nodeType !== 3) return;
+      if (b.dataset.step === 'pret') { n.textContent = '🚦 '; b.title = b.title || 'Validation'; return; }
+      const m = n.textContent.match(/^(\S+)\s+(.+)$/); if (!m) return; if (!b.title) b.title = n.textContent.trim(); n.textContent = m[1]; const sp = document.createElement('span'); sp.className = 'tb-sl'; sp.textContent = ' ' + m[2]; b.insertBefore(sp, n.nextSibling); });
+    const t0 = head.querySelector(':scope > b'); (t0 || head.firstChild).after(steps);
+    const gap = [...head.children].find(c => c.tagName === 'SPAN' && c.style.flex), und = head.querySelector(':scope > .pg-undo'); if (gap && und) gap.after(und);
+    const more = document.createElement('button'), menu = document.createElement('div'); more.type = 'button'; more.className = 'tb-more'; more.textContent = '⋯'; more.title = 'Plus : repérage travaux, miroir, quitter'; menu.className = 'tb-menu';
+    [head.querySelector('[data-a="rep"]'), tabs && tabs.querySelector('[data-a="mir"]'), head.querySelector('[data-a="tbFull"]'), head.querySelector('[data-a="tbQuit"]')].forEach(b => { if (b) menu.appendChild(b); });
+    if (menu.children.length) { head.append(more, menu); more.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('open'); });
+      if (!host.__tbMenuOut) { host.__tbMenuOut = 1; document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('.tb-more'))) host.querySelectorAll('.tb-menu.open').forEach(m => m.classList.remove('open')); }, true); } }
+    if (tabs) { const side = host.querySelector('.pg-sl') || host.querySelector('.tb-side'); tabs.classList.add('tb-fac');
+      tabs.querySelectorAll('button[data-tab]').forEach(b => [...b.childNodes].forEach(n => { if (n.nodeType === 3) n.textContent = n.textContent.replace(/^Face (\w)/, (m, c) => c.toUpperCase()).replace(/^Pignon gauche/, 'Pignon G').replace(/^Pignon droit/, 'Pignon D'); }));
+      [...tabs.children].forEach(c => { if (c.tagName === 'SPAN' && c.style.flex) c.remove(); });
+      if (side) side.prepend(tabs); }
   }
   function hot(host, v, i) {   // menuiserie survolée sur le plan -> sa ligne du tableau en surbrillance
     if (!host) return; host.querySelectorAll('.pg-mc.pg-hot').forEach(r => r.classList.remove('pg-hot')); host.querySelectorAll('.pg-shb.on').forEach(b => b.classList.remove('on'));

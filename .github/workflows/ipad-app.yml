@@ -1,0 +1,48 @@
+# Appli iPad QLYGO (dossier ios-app/) : construite sur un Mac de GitHub, IPA NON signée publiée sur la pré-version « ipad-app »
+#   (pré-version = jamais « latest » : le site QLYGO et le launcher continuent de lire les releases QlygoCAD normales).
+# Installation : Sideloadly / AltStore sur le PC Windows, avec l'identifiant Apple de l'utilisateur (signature gratuite, 7 jours).
+name: Appli iPad QLYGO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', '.github/workflows/ipad-app.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ipad-app
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: brew install xcodegen
+      - name: Compiler (sans signature)
+        working-directory: ios-app
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild -project QLYGO.xcodeproj -scheme QLYGO -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
+      - name: Empaqueter l'IPA
+        run: |
+          APP=$(find ios-app/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry QLYGO-iPad.ipa Payload
+          ls -l QLYGO-iPad.ipa
+      - name: Publier sur la pré-version ipad-app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Appli iPad QLYGO (qlygo.fr en plein écran, sans barre Safari). Installation gratuite : Sideloadly sur le PC Windows, iPad branché en USB, identifiant Apple ; à refaire tous les 7 jours. Construite depuis ${GITHUB_SHA::7}."
+          if gh release view ipad-app >/dev/null 2>&1; then
+            gh release edit ipad-app --prerelease --notes "$NOTES"
+          else
+            gh release create ipad-app --prerelease --latest=false --title "Appli iPad QLYGO" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload ipad-app QLYGO-iPad.ipa --clobber

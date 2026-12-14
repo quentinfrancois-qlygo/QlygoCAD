@@ -593,3 +593,28 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
   #plansPanel input, #plansPanel select, .pg-full input, .pg-full select { min-height: 36px; font-size: 15px }
   .pg-scroll { padding-bottom: 72px }
 }
+
+/* ===== TABLETTE (html.qt-plans, QlygoCAD en ligne) : formulaire à GAUCHE, plan toujours visible à DROITE, étapes repliables ===== */
+html.qt-plans .titlebar{display:none!important}
+html.qt-plans .pm-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px}
+html.qt-plans .pm-side{order:-1;min-width:0}
+html.qt-plans .pm-map{position:sticky;top:0}
+html.qt-plans .pm-sec>h3 small{display:none}
+html.qt-plans .pm-tab th:nth-child(2),html.qt-plans .pm-tab td:nth-child(2){display:none}
+html.qt-plans .pg-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html.qt-plans .pg-scroll.pg-noscr{overflow:hidden;display:flex;flex-direction:column}
+html.qt-plans .pg-head .tb-save{background:var(--primary);color:#111;border-color:var(--primary);font-weight:800}
+html.qt-plans .pg-head .tb-quit{border-color:#5a2330;color:#ff9b9b}
+.tb-card{border:1px solid var(--border);border-radius:10px;margin:0 0 8px;background:var(--surface2)}
+.tb-h{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;background:transparent;border:0;color:var(--text);font:700 14px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+.tb-h .tb-t{flex:none}
+.tb-h small{font-weight:500;color:var(--muted);margin-left:auto;font-size:12px;text-align:right}
+.tb-h .tb-chev{flex:none;color:var(--muted);width:14px}
+.tb-n{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);font-size:13px}
+.tb-card.done>.tb-h .tb-n{background:#16a34a;border-color:#16a34a;color:#fff}
+.tb-card.open{border-color:var(--primary)}
+.tb-card.open>.tb-h .tb-n{background:var(--primary);color:#111;border-color:var(--primary)}
+.tb-card:not(.open)>.tb-b{display:none}
+.tb-card.todo:not(.open){opacity:.62}
+.tb-b{padding:2px 12px 12px}
+.tb-ok{width:100%;min-height:46px;margin-top:10px;background:var(--primary);color:#111;border:0;border-radius:8px;font:800 14px Inter,system-ui,sans-serif;cursor:pointer}

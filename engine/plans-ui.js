@@ -1671,7 +1671,7 @@
       '<div class="pg-head"><b>🏗 Création de plans</b>' + (G0.rep ? '<span class="pg-repchip" title="' + esc(['Repris du repérage travaux du dossier ' + (G0.rep.numero || '')].concat(G0.rep.notes || []).join('\n')) + '">📥 ' + esc(G0.rep.numero || 'repérage') + (repN ? ' · ' + repN + ' remarque' + (repN > 1 ? 's' : '') : '') + '</span>' : '') + (bridge.undo ? (() => { const cu = bridge.canUndo ? bridge.canUndo() : [true, true]; return '<span class="pg-undo"><button data-a="undo" title="Annuler la dernière modification des plans (Ctrl+Z)"' + (cu[0] ? '' : ' disabled') + '>↶</button><button data-a="redo" title="Rétablir (Ctrl+Y ou Ctrl+Maj+Z)"' + (cu[1] ? '' : ' disabled') + '>↷</button></span>'; })() : '') +
       '<span style="flex:1"></span>' +
       (bridge.importRep ? '<button data-a="rep" title="Reprendre les cotes, menuiseries et l’ITE du repérage travaux du dossier QLYGO (remplace les largeurs, menuiseries et ITE ; garde les extensions)">📥 Repérage travaux</button>' : '') +
-      (bridge.open3d ? '<button data-a="open3d" title="La maison en 3D, dans une fenêtre à côté (suit en direct)">🧊 Vue 3D</button>' : '') + '<button data-a="see" title="' + (bridge.detach ? 'Quitter le mode création : retour au dessin classique, centré sur les plans générés' : 'Centrer la vue de l’éditeur sur les façades') + '">' + (bridge.detach ? '✏ Voir dans le dessin' : '🎯 Voir les plans') + '</button>' + (bridge.detach ? '<button data-a="detach" title="Ouvrir dans une fenêtre séparée (2e écran)">↗ Fenêtre séparée</button>' : '') + '<button data-a="x" title="Fermer">✕</button></div>' +
+      (bridge.open3d ? '<button data-a="open3d" title="La maison en 3D, dans une fenêtre à côté (suit en direct)">🧊 Vue 3D</button>' : '') + (bridge.tablet && bridge.tablet() ? '<button data-a="tbSave" class="tb-save" title="Enregistrer le plan dans le dossier QLYGO">💾 Enregistrer</button><button data-a="tbFull" title="Plein écran (cache la barre du navigateur)">⛶</button><button data-a="tbQuit" class="tb-quit" title="Quitter QlygoCAD et revenir au dossier QLYGO">🚪 Quitter</button>' : '') + '<button data-a="see" title="' + (bridge.detach ? 'Quitter le mode création : retour au dessin classique, centré sur les plans générés' : 'Centrer la vue de l’éditeur sur les façades') + '">' + (bridge.detach ? '✏ Voir dans le dessin' : '🎯 Voir les plans') + '</button>' + (bridge.detach ? '<button data-a="detach" title="Ouvrir dans une fenêtre séparée (2e écran)">↗ Fenêtre séparée</button>' : '') + '<button data-a="x" title="Fermer">✕</button></div>' +
       '<div class="pg-steps">' + STEPS.filter(x => x[0] !== 'pret').map(([k, n]) => '<button data-step="' + k + '" style="--sc:' + STEP_COL[k] + '" class="' + (k === st ? 'on' : '') + (lk(k) ? ' lock' : '') + (k === 'pret' ? (nBloc ? ' pg-st-bloc' : ' pg-st-ok') : '') + '"' + (lk(k) ? ' title="Valide d’abord le plan masse (bouton ✔ en bas du tableau des traits)"' : k === 'pret' ? ' title="Contrôle avant export DP2 / DP3 / DP4 : ' + (nBloc ? nBloc + ' point(s) bloquant(s)' : 'rien de bloquant') + (nWarn ? ', ' + nWarn + ' à vérifier' : '') + '"' : '') + '>' + n + (lk(k) ? ' 🔒' : '') + (k === 'pret' ? (nBloc ? ' <b class="pg-nb">⛔ ' + nBloc + '</b>' : pretState(G0) === 'final' ? ' ✅' : nWarn ? ' <b class="pg-nw">⚠ ' + nWarn + '</b>' : ' ✓') : '') + '</button>').join('') +
         (() => { const PS = pretState(G0); return '<button data-step="pret" class="pg-valid ' + (nBloc ? 'bloc' : 'ok') + (st === 'pret' ? ' on' : '') + '" title="Validation des plans avant export DP2 / DP3 / DP4 : ' + (nBloc ? nBloc + ' point(s) bloquant(s)' : 'tout est au vert') + (nWarn ? ', ' + nWarn + ' à vérifier' : '') + '">🚦 Validation ' + (nBloc ? '<b>⛔ ' + nBloc + '</b>' : PS === 'final' ? '<b>✅ validés</b>' : PS === 'modif' ? '<b>✎ à revalider</b>' : '<b>✓ prêt</b>') + '</button>'; })() + '</div>' +
       (st === 'masse' || st === 'pret' ? '' : '<div class="pg-tabs">' + PG_VIEWS.map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === vk ? 'on' : '') + '">' + (() => { const VV = G0.vues[k] || {}, nm = (VV.menus || []).length, no = (G0.objets || []).filter(o => (o.face || 'avant') === k).length, isol = finOfView(VV) !== 'non';
@@ -1964,6 +1964,7 @@
         chg(k === 'toit' || k === 'faitage'); }; el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', upd); if (el.type !== 'checkbox') el.addEventListener('change', () => { upd(); chg(true); }); });
     on('[data-a="detach"]', () => bridge.detach && bridge.detach());
     on('[data-a="open3d"]', () => bridge.open3d && bridge.open3d());
+    on('[data-a="tbSave"]', () => bridge.save && bridge.save()); on('[data-a="tbFull"]', () => bridge.full && bridge.full()); on('[data-a="tbQuit"]', () => bridge.quit && bridge.quit());
     on('[data-tab]', el => { curView = el.dataset.tab; try { localStorage.setItem('qlygocad.plansView', curView); } catch (e) { } render(host, bridge); });
     on('[data-a="mir"]', () => { V.mirror = !mir; if (V.mirror) G0.vues[op].mirror = false; chg(true); });
     on('[data-toitp]', el => { const k = el.dataset.toitp; if (k === 'dissym') { M.toit = '2pans'; if (!(+M.fx > 0) || +M.fx === 50) M.fx = 35; } else { if (k === '2pans') delete M.fx; M.toit = k; } if (M.toit === '1pan') apply1pan(M); chg(true); });
@@ -2116,6 +2117,31 @@
     q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => { showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX); bridge.hl && bridge.hl(vk, +c.dataset.i); shb(c.dataset.i, true); }); c.addEventListener('mouseleave', () => { hidePreview(); bridge.hl && bridge.hl(null); shb(c.dataset.i, false); }); });
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
+    if (bridge.tablet && bridge.tablet() && curStep === 'masse') tbWizard(host, bridge, G0);
+  }
+  // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
+  //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
+  const TBW = new WeakMap(); let tbLastSel = -1;   // état des cartes PAR plan (G0)
+  const TB_MASSE = [['traits', '📏 Cotes, façades et finitions', ['.pm-how', '.pm-warn', '.pm-tab', '.pm-zones', '.pm-btns:has([data-a="pmProp"])']],
+    ['eps', '🧱 Épaisseurs ITE / enduit', ['.pm-eps']], ['voi', '🛣 Voirie (rue)', ['.pm-voi']], ['pos', '📍 Position de la maison', ['.pm-pos']], ['ok', '✔ Récapitulatif et validation', null]];
+  function tbWizard(host, bridge, G0) {
+    const side = host.querySelector('.pm-side'), pm = G0.pm; if (!side || !pm) return;
+    let W = TBW.get(G0); if (!W) TBW.set(G0, W = { done: {}, open: undefined }); const E = pm.edges || [], f2 = v => String(Math.round(v * 100) / 100).replace('.', ',');
+    if (pm.ok && !pm.dirty) TB_MASSE.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; });   // plan masse déjà validé : tout est replié en haut
+    if (pmSel >= 0 && pmSel !== tbLastSel) W.open = 'traits'; tbLastSel = pmSel;
+    if (W.open === undefined) W.open = (TB_MASSE.find(([k]) => !W.done[k]) || TB_MASSE[TB_MASSE.length - 1])[0];
+    const M = G0.maison || {}, nC = E.filter(e => e.cote > 0).length, nF = E.filter(e => e.fac).length, RD = (pm.voirie || []).length;
+    const SUM = { traits: nC + '/' + E.length + ' cotes · ' + nF + '/' + E.length + ' façades', eps: 'ITE ' + f2((+M.ite || 0) * 100) + ' cm · D3 ' + f2((+M.d3 || 0) * 100) + ' cm',
+      voi: RD ? RD + ' trait(s) sur rue' : 'pas encore indiquée', pos: pm.adj ? 'ajustée' : 'celle du cadastre', ok: pm.ok ? (pm.dirty ? 'à mettre à jour' : 'validé ✓') : 'à valider' };
+    const cards = TB_MASSE.map(([k, t, sels], n) => { const c = document.createElement('div'), h = document.createElement('button'), b = document.createElement('div');
+      c.className = 'tb-card' + (W.done[k] ? ' done' : ' todo') + (W.open === k ? ' open' : ''); c.dataset.tb = k;
+      h.className = 'tb-h'; h.type = 'button'; h.innerHTML = '<span class="tb-n">' + (W.done[k] ? '✓' : n + 1) + '</span><span class="tb-t">' + t + '</span><small>' + SUM[k] + '</small><span class="tb-chev">' + (W.open === k ? '▾' : '▸') + '</span>';
+      h.addEventListener('click', () => { W.open = W.open === k ? null : k; render(host, bridge); });
+      b.className = 'tb-b'; c.append(h, b); return { k, sels, c, b }; });
+    [...side.children].forEach(ch => { const cd = cards.find(x => x.sels && x.sels.some(sl => ch.matches(sl))) || cards[cards.length - 1]; cd.b.appendChild(ch); });
+    cards.forEach((cd, n) => { if (cd.k === 'ok') return; const v = document.createElement('button'); v.type = 'button'; v.className = 'tb-ok'; v.textContent = 'Valider cette étape ✓';
+      v.addEventListener('click', () => { W.done[cd.k] = true; W.open = (TB_MASSE.find(([k]) => !W.done[k]) || TB_MASSE[TB_MASSE.length - 1])[0]; render(host, bridge); }); cd.b.appendChild(v); });
+    side.innerHTML = ''; cards.filter(x => W.done[x.k]).concat(cards.filter(x => !W.done[x.k])).forEach(x => side.appendChild(x.c));
   }
   function hot(host, v, i) {   // menuiserie survolée sur le plan -> sa ligne du tableau en surbrillance
     if (!host) return; host.querySelectorAll('.pg-mc.pg-hot').forEach(r => r.classList.remove('pg-hot')); host.querySelectorAll('.pg-shb.on').forEach(b => b.classList.remove('on'));

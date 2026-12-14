@@ -456,7 +456,7 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-pseg button:disabled{opacity:.35;cursor:not-allowed}
 .pg-pact button{background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:2px 8px;margin-left:2px}
 .pg-pcard select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font:12.5px Inter,sans-serif}
-.pg-pcard input[type=number]{background:var(--bg)}
+.pg-pcard input[type=number],.pg-pcard input[inputmode=decimal]{background:var(--bg)}
 .pg-pbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pg-pbtns .pg-add{width:auto;flex:none}
 .pg-addc{position:relative;padding-left:20px !important}

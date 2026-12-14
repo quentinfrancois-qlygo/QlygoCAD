@@ -2069,6 +2069,8 @@
       ['🧊 Porte-à-faux (④ Objets › Avancées)', 'Encorbellement : l’étage avance au-dessus du rez-de-chaussée sur toute la largeur de la façade (réglable). Sa façade est percée des menuiseries de la façade (elles restent visibles) ; case « corbeaux dessous » = consoles en pierre (en bois si bardage).'],
       ['🔻 Fenêtre triangulaire / 〽 Lambrequins (④ Objets › Avancées)', 'Fenêtre triangulaire : dans un PIGNON, sa pente suit celle du toit (ou la pente tapée) ; « Base à » depuis le sol. Lambrequins : planche de bois découpée (dents ou festons) sous le bord du toit — sous l’égout au bout du débord, ou sous les rampants sur un pignon ; hauteur et largeur du motif réglables.'],
       ['👆 Tablette / écran tactile', 'Dans les plans (zone de dessin, plans de façade de la Création de plans, plan masse) : 1 doigt qui glisse = clic gauche maintenu (déplacer une menuiserie, un objet, une poignée, ou glisser un bouton ＋ sur le plan) ; toucher bref = clic ; deux touchers rapides = double-clic ; APPUI LONG = clic droit ; 2 doigts = déplacer la vue ; pincer / écarter = zoom. Sur le plan de façade, glisser le FOND (pas sur une menuiserie / un objet) fait défiler la page ; sur le plan masse, il déplace la vue. Bouton ＋ (objet, menuiserie) : un toucher l’ajoute sur la façade affichée, à placer ensuite au doigt. En 3D : 1 doigt = tourner (ou glisser l’objet touché), 2 doigts = déplacer, pincer = zoom, double toucher = vue 3/4. Les listes et panneaux défilent normalement.'],
+      ['📱 Mode tablette (QlygoCAD en ligne)', 'Sur une tablette (iPad…), QlygoCAD en ligne (qlygo.fr/qlygocad, ou le bouton « Ouvrir dans QlygoCAD » de la fiche dossier) s’ouvre directement sur la Création de plans, en plein écran, sur ① Plan masse : pas de dessin classique, pas de ruban ni de ligne de commande. En haut : 🏠 Accueil (Mes plans) et 💾 Enregistrer. Le parcours : plan masse et ses cotes → ② maison → ③ menuiseries → ④ objets → ⑤ isolation, 🧊 Vue 3D quand tu veux, puis Enregistrer. Sur ordinateur, rien ne change (les deux modes restent là).'],
+      ['🔢 Cotes au pavé numérique (tablette)', 'Sur tablette, toucher une case de cote ouvre le PAVÉ DE CHIFFRES (chiffres + virgule) au lieu du clavier complet. Tape « 2,75 » : la virgule est acceptée partout (le plan reçoit 2,75 m).'],
       ['⌨ Barre de touches (tablette)', 'Sur un appareil tactile, une barre flottante remplace le clavier : Échap, ↩ Entrée, ⌫ Suppr, ↶ Annuler, ↷ Rétablir, et ⇧ Maj / Alt / Ctrl qui restent enfoncées jusqu’au toucher suivant (Alt = glisser sans accroche). ⠿ = la déplacer, ▾ = la replier. Dans le dessin, ⌨ ouvre le clavier de l’écran sur la ligne de commande (taper une commande, une longueur…) et ☰ affiche les commandes courantes (Ligne, Déplacer, Décaler, Cote…) à lancer d’un toucher. Sur tablette, le ruban garde des boutons à taille du doigt et défile en le glissant ; dans le navigateur, la Vue 3D s’ouvre par-dessus le dessin (✕ Fermer la 3D pour revenir).'],
       ['↔ Glisser une avancée (plan de façade)', 'Clic sur l’avancée = sélection ; glisser = déplacer (gauche / droite, haut / bas ; les lambrequins restent sous le toit) ; points ORANGE gauche / droit = largeur.'],
       ['🧱 Couverture (② Maison & toiture)', 'Dans Toiture, la liste « Couverture » choisit le matériau du toit : tuiles mécaniques, romanes, canal, plates, ardoise, zinc (joints debout) ou bac acier. Les plans de façade prennent la hachure qui va avec (tuiles, canal, petits rangs, lignes verticales…) et la Vue 3D sa texture et sa couleur (sauf si une couleur de toit est choisie à la main). Chaque maison type pose sa couverture (ardoise pour une longère, canal pour un mas…).'],
@@ -6145,8 +6147,10 @@
     if (editingBase) { if (isDirty() && !confirm('Le plan de base a des modifications non définies comme base. Les abandonner ?')) return; setBaseMode(false); }
     else if (hasContent()) saveCurrent(false);
     renderHomeGrid(); $('home').classList.add('show');
+    if (qtPlansOnly()) { const p = $('plansPanel'); if (p) p.classList.remove('open'); }   // tablette : rouvert (sur le plan choisi) en quittant l'accueil
   }
-  function hideHome() { $('home').classList.remove('show'); }
+  function hideHome() { $('home').classList.remove('show');
+    if (qtPlansOnly()) setTimeout(() => { const p = $('plansPanel'); if (!$('home').classList.contains('show') && !(p && p.classList.contains('open'))) openPlansPanel(); }, 350); }   // tablette : un plan ouvert = la Création de plans
   // Retour au launcher QLYGO : si des modifs ne sont pas enregistrées, on DEMANDE avant
   // de quitter (sinon perte du travail). Clic accidentel -> « Annuler ».
   function goBackToLauncher() { location.href = 'launcher.html'; }
@@ -8340,7 +8344,7 @@
     { const pan = $('plansPanel'), pb = b.querySelector('[data-b="page"]'); if (pb) pb.style.display = pan && pan.classList.contains('open') ? 'none' : ''; }
     const on = pgModeOn(); b.style.display = on ? '' : 'none'; if (!on && pgHover) { pgHover = null; cv.style.cursor = 'none'; paintOverlay(); }
   }
-  function pgModeQuit() { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); if (pgWinOpen) { pgSend({ t: 'close' }); pgWinOpen = false; } spaceSwap('classic'); pgModeSync(); echo('✏ Retour au DESSIN CLASSIQUE : son propre Objet (📐 Objet) et ses propres PDF — rien à valider dans la Création de plans.'); }
+  function pgModeQuit() { if (qtPlansOnly()) return; const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); if (pgWinOpen) { pgSend({ t: 'close' }); pgWinOpen = false; } spaceSwap('classic'); pgModeSync(); echo('✏ Retour au DESSIN CLASSIQUE : son propre Objet (📐 Objet) et ses propres PDF — rien à valider dans la Création de plans.'); }
   // ======================= 2 ESPACES OBJET (Quentin, 11/12) =======================
   // 📐 Objet = DESSIN CLASSIQUE (tes traits, tes PDF) · 🏗 Objet plans = CRÉATION DE PLANS (les plans générés, ses PDF).
   // Les deux sont dans le même fichier mais ne se mélangent jamais : scene.entities = l'espace ACTIF, l'autre attend
@@ -8452,7 +8456,7 @@
     if (to === 'classic' && objSpace === 'plans' && pgModeOpen()) pgModeQuit(); else spaceSwap(to);
     if (activePage !== 'model') setActivePage('model'); else renderPageTabs();
   }
-  function pgPanelHide() { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); echo('🏗 Objet plans : les plans générés, posés dans TON tableau — « 📋 Page » (bandeau du haut) pour revenir à la page de création, « Quitter » pour le dessin classique.'); }
+  function pgPanelHide() { if (qtPlansOnly()) return; const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); echo('🏗 Objet plans : les plans générés, posés dans TON tableau — « 📋 Page » (bandeau du haut) pour revenir à la page de création, « Quitter » pour le dessin classique.'); }
   let pgMenuCache = null, pgMenuCacheV = -1;
   function pgMenuGroups() {   // menuiseries générées, regroupées par bloc (gid)
     if (pgMenuCache && pgMenuCacheV === scene._v) return pgMenuCache;
@@ -9032,12 +9036,16 @@
     teinteDossier: () => { const M = pgData().maison; delete M.teinteSrc; pgTeinteSync().then(pgTeinteDone); },
     undo: dir => pgUndo(dir),
     canUndo: () => [pgTL.i > 0, pgTL.i < pgTL.s.length - 1],
-    close: () => { const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); }
+    close: () => { if (qtPlansOnly()) return; const pan = $('plansPanel'); if (pan) pan.classList.remove('open'); pgModeSync(); }
   };
   // DÉPARTEMENT du chantier (code postal de la fiche) : sert à proposer d'abord les maisons types de la région dans ②
   function pgDepOf(drp) { if (!drp) return ''; const same = drp.chantier_identique === undefined ? !drp.chantier_voie : !!drp.chantier_identique, cp = String((same ? drp.adresse_cp : (drp.chantier_cp || drp.adresse_cp)) || '').trim(); if (!/^\d{5}$/.test(cp)) return ''; return cp.startsWith('97') ? cp.slice(0, 3) : cp.startsWith('20') ? '20' : cp.slice(0, 2); }
   function pgDepSync() { try { const d = pgDepOf(lastDossierDrp); if (d) pgData().dep = d; } catch (e) { } }
   function pgRender() { const pan = $('plansPanel'); pgDepSync(); if (pan && PUI.render) PUI.render(pan, pgLocalBridge); }
+  // TABLETTE (navigateur tactile, qlygo.fr/qlygocad) : MODE SIMPLIFIÉ = la Création de plans SEULE, plein écran, jamais le dessin
+  // classique (ruban, ligne de commande…). Ouvrir un dossier / un plan ouvre directement ① Plan masse. ?classique=1 pour l'éviter.
+  try { const H = document.documentElement; if (H.classList.contains('qt-touch') && H.classList.contains('qt-web') && !/[?&]classique=1/.test(location.search)) H.classList.add('qt-plans'); } catch (e) { }
+  function qtPlansOnly() { return document.documentElement.classList.contains('qt-plans'); }
   async function openPlansPanel() {
     await ensureLibData();
     let pan = $('plansPanel'); if (!pan) { pan = document.createElement('div'); pan.id = 'plansPanel'; document.body.appendChild(pan); }

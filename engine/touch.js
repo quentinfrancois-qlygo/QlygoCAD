@@ -132,6 +132,19 @@
     gr.addEventListener('pointermove', e => { if (!gd) return; b.style.left = Math.max(0, Math.min(innerWidth - gd.r.width, gd.r.left + e.clientX - gd.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - gd.r.height, gd.r.top + e.clientY - gd.y)) + 'px'; b.style.bottom = 'auto'; b.style.transform = 'none'; });
     gr.addEventListener('pointerup', () => { gd = null; });
   }
+  // COTES AU DOIGT : tout champ numérique (type="number") devient un champ texte avec le PAVÉ DE CHIFFRES (chiffres + virgule).
+  // La virgule s'affiche, le code lit toujours un point (valeur interceptée sur l'élément) -> rien à changer dans les calculs.
+  const VD = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function numPad(el) {
+    if (el.__qtNum || el.type !== 'number' || !el.closest('#plansPanel, .pg-full')) return; el.__qtNum = 1;   // cotes de la Création de plans
+    const v = VD.get.call(el); el.type = 'text'; el.setAttribute('inputmode', 'decimal'); el.setAttribute('enterkeyhint', 'done'); el.autocomplete = 'off';
+    Object.defineProperty(el, 'value', { configurable: true, get() { return VD.get.call(this).replace(/\s/g, '').replace(',', '.'); }, set(x) { VD.set.call(this, x == null ? '' : String(x).replace('.', ',')); } });
+    el.value = v;
+    el.addEventListener('input', () => { const r = VD.get.call(el), c = r.replace(/[^0-9,.\-]/g, '').replace('.', ','); if (c !== r) VD.set.call(el, c); });
+  }
+  function numPads(root) { if (root && root.querySelectorAll) { if (root.matches && root.matches('input[type="number"]')) numPad(root); root.querySelectorAll('input[type="number"]').forEach(numPad); } }
+  if (TOUCH) { const mo = new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && numPads(n))));
+    const go = () => { numPads(doc.body); mo.observe(doc.body, { childList: true, subtree: true }); }; if (doc.body) go(); else doc.addEventListener('DOMContentLoaded', go); }
   const css = doc.createElement('style');
   css.textContent = '.pg-shw{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pg-shw.pg-oplace{touch-action:none}#cv,.pm-svg,.pg-osvg,.pg-psep,.pg-ohd,.pg-knee,.pg-shb,[data-touch="mouse"]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '.qt-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;padding:5px;border-radius:12px;background:rgba(22,27,39,.94);border:1px solid #2A3348;box-shadow:0 6px 22px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}' +
@@ -143,7 +156,10 @@
     // RUBAN au doigt : pas de réduction, boutons plus hauts, la rangée défile au doigt
     'html.qt-touch .ribbon{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}html.qt-touch .titem{height:31px;font-size:12px;padding:0 9px}html.qt-touch .titem .ic{font-size:15px;width:18px}' +
     'html.qt-touch .tfield{height:31px;font-size:11px}html.qt-touch .tfield select{height:28px;font-size:12px}html.qt-touch .titem-xl{height:66px;width:66px}html.qt-touch .rtab{padding:8px 18px;font-size:13px}' +
-    'html.qt-touch #cmd{font-size:16px;min-height:34px}html.qt-touch.qt-web [data-a="detach"]{display:none}';
+    'html.qt-touch #cmd{font-size:16px;min-height:34px}html.qt-touch.qt-web [data-a="detach"]{display:none}' +
+    // MODE TABLETTE (qt-plans, posé par app-poc.js) : Création de plans SEULE — pas de dessin classique, barre de titre réduite à Accueil / Enregistrer
+    'html.qt-plans .titlebar>button:not(#homeBtn):not(#saveBtn),html.qt-plans #planBadge,html.qt-plans #home-dev,html.qt-plans .qt-kb,html.qt-plans .qt-pb,html.qt-plans .qt-bar [data-qk="5"],html.qt-plans .qt-bar [data-qk="6"],html.qt-plans .qt-bar [data-qk="7"],' +
+    'html.qt-plans #plansPanel [data-a="see"],html.qt-plans #plansPanel [data-a="x"],html.qt-plans #plansPanel [data-a="detach"],html.qt-plans #plansPanel [data-a="masse"]{display:none!important}';
   (doc.head || doc.documentElement).appendChild(css);
   if (TOUCH) { doc.documentElement.classList.add('qt-touch'); if (!window.__TAURI__ && location.hostname !== 'tauri.localhost') doc.documentElement.classList.add('qt-web'); if (doc.body) bar(); else doc.addEventListener('DOMContentLoaded', bar); }
   window.QCAD_TOUCH = { mods, bar, TOUCH };

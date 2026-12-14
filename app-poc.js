@@ -3553,6 +3553,8 @@
   // cookie de session à chaque réponse et on le stocke sur DISQUE (localStorage, partagé
   // entre launcher.html et poc.html car même origine Tauri), puis on le REJOUE sur chaque
   // requête. Le cookie Flask est permanent (30 j) -> la session survit aux redémarrages.
+  // QlygoCAD SERVI PAR qlygo.fr (navigateur, tablette) : même origine que l'API -> URL relatives + cookies de la page
+  function _qcadWeb() { return !window.__TAURI__ && /(^|\.)qlygo\.fr$/i.test(location.hostname || ''); }
   function _qcadReadCookie() {
     try { const o = JSON.parse(localStorage.getItem('qlygo.cookie') || 'null'); if (o && o.v && (Date.now() - (o.ts || 0) < 30 * 864e5)) return o.v; } catch (e) { }
     return '';
@@ -3587,7 +3589,7 @@
   // suppression de fichier, envoi de bibliotheque, pending/ack.
   const _QCAD_METHODES_ECRITURE = ['POST', 'PUT', 'PATCH', 'DELETE'];
   function _qcadJetonCsrf() {
-    const m = /(?:^|;\s*)csrf_token=([^;]+)/.exec(_qcadReadCookie() || '');
+    const m = /(?:^|;\s*)csrf_token=([^;]+)/.exec(_qcadReadCookie() || '') || (_qcadWeb() ? /(?:^|;\s*)csrf_token=([^;]+)/.exec(document.cookie || '') : null);   // navigateur (qlygo.fr/qlygocad) : le cookie de la page
     return m ? decodeURIComponent(m[1]) : '';
   }
   // Tout premier appel de la vie de l'app : le bocal a cookies est vide, donc pas
@@ -3598,7 +3600,7 @@
   }
 
   async function qlygoNative(method, path, opt) {
-    opt = opt || {}; const url = 'https://qlygo.fr' + path;
+    opt = opt || {}; const url = (_qcadWeb() ? location.origin : 'https://qlygo.fr') + path;
     const ecrit = _QCAD_METHODES_ECRITURE.indexOf(String(method).toUpperCase()) >= 0;
     if (ecrit && !opt._sansJeton) await _qcadAssurerJeton();
     const T = window.__TAURI__;

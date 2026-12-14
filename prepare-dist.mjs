@@ -38,6 +38,7 @@ for (const f of ['launcher.html', 'index.html', 'poc.html']) {
   let html = readFileSync(p, 'utf8');
   html = html.replace(/(\.(?:js|css))\?v=[0-9A-Za-z._-]+/g, '$1?v=' + version);   // jetons de cache
   html = html.replace(/(<span class="ver">)v[0-9.]+(<\/span>)/g, '$1v' + version + '$2'); // badge figé
+  html = html.replace(/var RUNNING = '[^']*'/, "var RUNNING = '" + version + "'");               // auto-mise à jour WEB (qlygo.fr/qlygocad) : version servie
   writeFileSync(p, html);
 }
 

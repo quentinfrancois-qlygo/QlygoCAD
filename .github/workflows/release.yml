@@ -48,3 +48,16 @@ jobs:
           includeUpdaterJson: true
           # Active la génération des fichiers de mise à jour (signés) sans casser les builds locaux
           args: --config src-tauri/tauri.release.conf.json
+
+      # Paquet WEB (QlygoCAD dans le navigateur, ex. iPad) : le contenu de dist/ zippé et déposé sur la Release.
+      # Le serveur QLYGO (route /qlygocad/) télécharge ce zip tout seul à chaque nouvelle version.
+      - name: Paquet web qlygocad-web.zip
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if (-not (Test-Path dist/poc.html)) { node construire-drive.mjs; node prepare-dist.mjs }
+          Remove-Item dist/launcher.html -ErrorAction SilentlyContinue
+          python -c "import shutil; shutil.make_archive('qlygocad-web', 'zip', 'dist')"
+          gh release upload "v$v" qlygocad-web.zip --clobber

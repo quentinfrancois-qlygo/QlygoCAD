@@ -21,7 +21,7 @@
   const fire = (el, type, x, y, button, buttons, extra) => {
     if (!el) return;
     const o = Object.assign({ bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y, button: button || 0, buttons: buttons || 0, shiftKey: mods.shift, altKey: mods.alt, ctrlKey: mods.ctrl, metaKey: false, detail: type === 'dblclick' ? 2 : 1 }, extra || {});
-    el.dispatchEvent(type === 'wheel' ? new WheelEvent('wheel', o) : new MouseEvent(type, o));
+    const ev = type === 'wheel' ? new WheelEvent('wheel', o) : new MouseEvent(type, o); if (extra && extra.qtScale) ev.qtScale = extra.qtScale; el.dispatchEvent(ev);
   };
   const under = (x, y, fb) => doc.elementFromPoint(x, y) || fb || doc.documentElement;
   // fond VIDE de l'aperçu de façade (hors mode « poser un objet ») : le doigt fait défiler la page, un toucher reste un clic (désélection)
@@ -66,8 +66,8 @@
       const m = mid(e.touches); if (g.el && !g.el.isConnected) g.el = zoneOf(under(m.x, m.y));   // la vue a été redessinée (plan masse…) : on reprend le nouvel élément
       const tgt = g.el || under(m.x, m.y);
       fire(under(m.x, m.y, tgt), 'mousemove', m.x, m.y, 1, 4); g.x = m.x; g.y = m.y;
-      const k = m.d / Math.max(1, g.dRef);   // PINCER : un cran de molette tous les 12 %
-      if (k > 1.12 || k < 1 / 1.12) { fire(tgt, 'wheel', m.x, m.y, 0, 0, { deltaY: k > 1 ? -100 : 100, deltaMode: 0 }); g.dRef = m.d; }
+      const k = m.d / Math.max(1, g.dRef), fine = tgt && tgt.closest && tgt.closest('.pm-svg');   // PINCER : un cran de molette tous les 12 % ;
+      if (fine ? k > 1.025 || k < 1 / 1.025 : k > 1.12 || k < 1 / 1.12) { fire(tgt, 'wheel', m.x, m.y, 0, 0, { deltaY: k > 1 ? -100 : 100, deltaMode: 0, qtScale: fine ? k : 0 }); g.dRef = m.d; }   //   le plan masse suit les doigts exactement (qtScale)
       return; }
     if (!st) { if (g || dead) e.preventDefault(); return; }
     e.preventDefault();
@@ -235,6 +235,8 @@
     'html.qt-plans .titlebar>button:not(#homeBtn):not(#saveBtn),html.qt-plans #planBadge,html.qt-plans #home-dev,html.qt-plans .qt-kb,html.qt-plans .qt-pb,html.qt-plans .qt-bar [data-qk="5"],html.qt-plans .qt-bar [data-qk="6"],html.qt-plans .qt-bar [data-qk="7"],' +
     'html.qt-plans #plansPanel [data-a="see"],html.qt-plans #plansPanel [data-a="x"],html.qt-plans #plansPanel [data-a="detach"],html.qt-plans #plansPanel [data-a="masse"]{display:none!important}';
   (doc.head || doc.documentElement).appendChild(css);
+  // iPad : le pincer à 2 doigts ne doit pas zoomer toute la PAGE (gestes WebKit) : seul le plan zoome
+  if (TOUCH) ['gesturestart', 'gesturechange'].forEach(t => doc.addEventListener(t, e => { if (doc.documentElement.classList.contains('qt-plans')) e.preventDefault(); }, { passive: false }));
   if (TOUCH) { doc.documentElement.classList.add('qt-touch'); if (!window.__TAURI__ && location.hostname !== 'tauri.localhost') doc.documentElement.classList.add('qt-web'); if (doc.body) bar(); else doc.addEventListener('DOMContentLoaded', bar); }
   window.QCAD_TOUCH = { mods, bar, TOUCH };
 })();

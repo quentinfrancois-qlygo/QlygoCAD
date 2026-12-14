@@ -883,6 +883,7 @@
   // (jaune) avec ses traits colorés par finition (ITE bleu, D3 vert, rien gris) ; clic sur un trait = le régler.
   const PM_COL = { ite: '#2F80ED', d3: '#22c55e', non: '#aeb4c2' };
   let pmZoom = false;   // false = toute la parcelle du projet, true = zoom sur la maison
+  let pmFull = false;   // tablette : le plan masse (ou la vue de dessus de ②) en PLEIN ÉCRAN
   let pmVB = null, pmVMode = false;   // pmVMode : on clique les traits de limite qui bordent la rue
   const pmSameSeg = (v, a, b) => { const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); return (d(v.a, a) < 80 && d(v.b, b) < 80) || (d(v.a, b) < 80 && d(v.b, a) < 80); };      // zoom molette / glisser : { cx, cy, w } en mm (centre + largeur vue) ; null = cadrage du bouton
   // éléments AJOUTÉS au plan masse (mm, repère du dessin) : volumes accolés hors du contour du cadastre (véranda, carport…)
@@ -983,7 +984,7 @@
     const vw = { cx: X0 + (W / 2 - ox) / sc, cy: Y1 - (H / 2 - oy) / sc, w: W / sc };   // vue affichée (pour la molette / le glisser)
     return '<div class="pm-svgw"><svg class="pm-svg' + (!ro && pmVMode ? ' pm-vmode' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-vw="' + [vw.cx, vw.cy, vw.w].map(v => Math.round(v)).join(',') + '">' + s + '</svg>' +
       '<div class="pm-zooms">' + (mine.length ? '<button data-a="pmZoom" data-z="0" class="pm-zoom' + (!pmZoom && !pmVB ? ' on' : '') + '" title="Cadrer sur toute la parcelle du projet (limites séparatives en rouge)">🗺 Toute la parcelle</button>' : '') +
-      '<button data-a="pmZoom" data-z="1" class="pm-zoom' + ((pmZoom || !mine.length) && !pmVB ? ' on' : '') + '" title="Cadrer sur la maison">🔍 Zoom maison</button><span class="pm-zhint">molette = zoom · glisser le fond = déplacer</span></div></div>';
+      '<button data-a="pmZoom" data-z="1" class="pm-zoom' + ((pmZoom || !mine.length) && !pmVB ? ' on' : '') + '" title="Cadrer sur la maison">🔍 Zoom maison</button>' + (!ro && typeof document !== 'undefined' && document.documentElement.classList.contains('qt-plans') ? '<button data-a="pmFull" class="pm-zoom pm-fullb' + (pmFull ? ' on' : '') + '" title="Le plan sur tout l’écran (re-toucher pour revenir au formulaire)">' + (pmFull ? '✕ Réduire' : '⛶ Plein écran') + '</button><span class="pm-zhint">2 doigts : pincer = zoom · glisser = déplacer</span>' : '<span class="pm-zhint">molette = zoom · glisser le fond = déplacer</span>') + '</div></div>';
   }
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const row = (type, x, vd) => Object.assign({ type, x: x == null ? '' : x, vol: (type === 'fenetre' || type === 'pf') && vd ? vd : 'vierge', volA: '' }, FAC_MDEF[type]);   // volets par défaut du style de maison (persiennes en Provence…)
@@ -1888,7 +1889,7 @@
       const cur = svg => { const a = (svg.dataset.vw || '').split(',').map(Number); return pmVB || { cx: a[0], cy: a[1], w: a[2] }; };
       q('.pm-svg').forEach(svg => {
         svg.addEventListener('wheel', ev => { ev.preventDefault(); const r = svg.getBoundingClientRect(), v = cur(svg), sx = (ev.clientX - r.left) / r.width * 760, sy = (ev.clientY - r.top) / r.height * 540;
-          const k0 = 760 / v.w, wx = v.cx - v.w / 2 + sx / k0, wy = v.cy + v.w * 540 / 760 / 2 - sy / k0, f = ev.deltaY > 0 ? 1.18 : 1 / 1.18, w2 = Math.max(4000, Math.min(600000, v.w * f)), k2 = 760 / w2;
+          const k0 = 760 / v.w, wx = v.cx - v.w / 2 + sx / k0, wy = v.cy + v.w * 540 / 760 / 2 - sy / k0, f = ev.qtScale ? 1 / ev.qtScale : ev.deltaY > 0 ? 1.18 : 1 / 1.18, w2 = Math.max(4000, Math.min(600000, v.w * f)), k2 = 760 / w2;
           pmVB = { cx: wx + w2 / 2 - sx / k2, cy: wy - w2 * 540 / 760 / 2 + sy / k2, w: w2 }; redraw(); }, { passive: false });
         // ② glisser une ANNEXE (véranda, carport…) : au lâcher, aimantée contre le mur de la maison le plus proche (< 80 cm)
         svg.querySelectorAll('.pm-ann').forEach(pg => pg.addEventListener('mousedown', ev => { if (ev.button !== 0) return; ev.preventDefault(); ev.stopPropagation();
@@ -1910,6 +1911,7 @@
           const up = () => { doc.removeEventListener('mousemove', mv); doc.removeEventListener('mouseup', up); }; doc.addEventListener('mousemove', mv); doc.addEventListener('mouseup', up); });
       });
       on('[data-a="pmZoom"]', el => { pmZoom = el.dataset.z === '1'; pmVB = null; render(host, bridge); });
+      on('[data-a="pmFull"]', () => { pmFull = !pmFull; render(host, bridge); });
       on('[data-a="pmOk"]', () => { if (!pm.edges.some(e => e.fac === 'avant')) { const n = host.querySelector('.pm-sum'); if (n) { n.classList.add('pm-flash'); setTimeout(() => n.classList.remove('pm-flash'), 1200); } return; } pmNext = true; bridge.pmValidate && bridge.pmValidate(); });
     }
     on('[data-a="rep"]', el => {   // 2 clics si la page contient déjà des données (pas de boîte native : bloquée dans l'application)
@@ -2118,7 +2120,7 @@
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
     if (bridge.tablet && bridge.tablet() && TB_DEFS[curStep]) tbWizard(host, bridge, G0, curStep);
-    if (bridge.tablet && bridge.tablet()) tbChrome(host);
+    if (bridge.tablet && bridge.tablet()) { tbChrome(host); const fw = host.querySelector('.pm-svgw'); if (fw && pmFull) fw.classList.add('pm-fullw'); }
   }
   // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
   //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
@@ -2130,7 +2132,8 @@
       ['toit', '🏠 Toiture', ['.tbm-toit']], ['ann', '➕ Garage, véranda, carport…', ['.pg-addann']], ['parts', '🧩 Parties de la façade', ['.pg-c-parts']],
       ['ext', '🪜 Extensions de la façade', ['.pg-c-ext']], ['ok', '✔ Fin de l’étape', null]],
     menu: [['list', '🪟 Menuiseries de la façade', ['table.pg-tab', '.pg-addrow']], ['lignes', '📏 Lignes des niveaux (RDC, étages, soubassement)', ['.pg-hm', '.pg-ets']], ['ok', '✔ Façade terminée', null]] };
-  const TB_FAC = { parts: 1, ext: 1 };   // ces étapes se règlent façade par façade : le plan de droite passe sur la façade (DP4)
+  const TB_FAC = { parts: 1, ext: 1 };
+  const TB_TABS = { masse: { traits: 'Cotes', eps: 'Épaisseurs', voi: 'Voirie', pos: 'Position', ok: 'Validation' } };   // étapes en ONGLETS sur tablette (une seule affichée)   // ces étapes se règlent façade par façade : le plan de droite passe sur la façade (DP4)
   function tbWizard(host, bridge, G0, step) {
     const DEF = TB_DEFS[step], pm = G0.pm, M = G0.maison || {}, f2 = v => String(Math.round((+v || 0) * 100) / 100).replace('.', ',');
     let side, items;
@@ -2167,7 +2170,7 @@
       else if (M.mtype !== W.mt) { W.mt = M.mtype; if (mt) { W.done.style = true; W.open = undefined; } }   // style choisi : étape suivante
       if (!G0.mtypeSeen) W.open = 'style'; }
     mkSum();
-    if (W.open === undefined) W.open = firstTodo();
+    const TT = TB_TABS[step]; if (W.open === undefined || (TT && !W.open)) W.open = firstTodo();
     const cards = DEF.map(([k, t, sels], n) => { const c = document.createElement('div'), h = document.createElement('button'), b = document.createElement('div');
       c.className = 'tb-card' + (W.done[k] ? ' done' : ' todo') + (W.open === k ? ' open' : ''); c.dataset.tb = k;
       h.className = 'tb-h'; h.type = 'button'; h.innerHTML = '<span class="tb-n">' + (W.done[k] ? '✓' : n + 1) + '</span><span class="tb-t">' + t + '</span><small>' + esc(SUM[k] || '') + '</small><span class="tb-chev">' + (W.open === k ? '▾' : '▸') + '</span>';
@@ -2180,7 +2183,13 @@
         v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s2 = host.querySelector(nx ? '[data-tab="' + nx[0] + '"]' : '[data-step="obj"]'); if (s2) s2.click(); }); cd.b.appendChild(v); }
       else if (step === 'maison') { v.textContent = 'Passer à ③ Menuiseries →'; v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s = host.querySelector('[data-step="menu"]'); if (s) s.click(); }); cd.b.appendChild(v); } });
     side.addEventListener('change', () => setTimeout(() => { if (!side.isConnected) return; mkSum(); cards.forEach(cd => { const sm = cd.c.querySelector(':scope > .tb-h small'); if (sm) sm.textContent = SUM[cd.k] || ''; }); }, 0));   // le résumé suit la saisie
-    side.innerHTML = ''; cards.filter(x => W.done[x.k]).concat(cards.filter(x => !W.done[x.k])).forEach(x => side.appendChild(x.c));
+    side.innerHTML = '';
+    if (TT) { side.classList.add('tb-tabsmode'); const nav = document.createElement('nav'); nav.className = 'tb-tnav';
+      DEF.forEach(([k], n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.tt = k; b.className = (W.open === k ? 'on' : '') + (W.done[k] ? ' done' : '');
+        b.innerHTML = '<i>' + (W.done[k] ? '✓' : n + 1) + '</i>' + esc(TT[k] || k); b.addEventListener('click', () => goOpen(k)); nav.appendChild(b); });
+      side.appendChild(nav); cards.forEach(x => side.appendChild(x.c));
+      side.querySelectorAll('.pm-how').forEach(h => h.addEventListener('click', () => h.classList.toggle('open'))); }
+    else cards.filter(x => W.done[x.k]).concat(cards.filter(x => !W.done[x.k])).forEach(x => side.appendChild(x.c));
     if (step === 'menu') tbMenuList(host, side, W);
     if (step === 'menu' && W.sel != null) { const tr = side.querySelector('tr.pg-mc[data-i="' + W.sel + '"]'); if (tr) { tr.classList.add('tb-msel'); if (W.scroll) { W.scroll = false; tr.scrollIntoView({ block: 'nearest' }); } } }
   }

@@ -690,3 +690,28 @@ html.qt-plans .tb-chips button:disabled{opacity:.35}
 .tbm-list tr.pg-mc.tb-msel>td.pg-ref{order:0;grid-column:1/4}
 .tbm-list tr.pg-mc.tb-msel>td:last-child{order:0;grid-column:4;grid-row:auto}
 .tbm-list tr.pg-mc.tb-msel>td.tb-chtd{order:2}
+/* ① en onglets (une étape à la fois) */
+.tb-tnav{display:flex;gap:4px;margin:0 0 8px;position:sticky;top:0;z-index:4;background:var(--bg,#0D1117);padding-bottom:2px}
+html.qt-plans .tb-tnav button{flex:1;min-width:0;height:42px;min-height:42px;padding:0 6px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:600 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden}
+.tb-tnav button i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:var(--surface);border:1px solid var(--border);flex:none}
+.tb-tnav button.done i{background:#16a34a;border-color:#16a34a;color:#fff}
+html.qt-plans .tb-tnav button.on{background:var(--primary);border-color:var(--primary);color:#111}
+.tb-tnav button.on i{background:#111;color:var(--primary);border-color:#111}
+.tb-tabsmode>.tb-card{border:0;background:none;margin:0}
+.tb-tabsmode>.tb-card>.tb-h{display:none}
+.tb-tabsmode>.tb-card:not(.open){display:none}
+.tb-tabsmode>.tb-card>.tb-b{padding:0}
+html.qt-plans .tb-tabsmode .pm-how{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;font-size:12px}
+html.qt-plans .tb-tabsmode .pm-how.open{display:block}
+html.qt-plans .pm-sec>h3{display:none}
+html.qt-plans .pg-s.pm-sec{border:0;background:none;padding:0;margin:0}
+/* plan en PLEIN ÉCRAN (bouton ⛶ du plan) : il couvre tout, les boutons de zoom restent en haut à gauche */
+.pm-svgw.pm-fullw{position:fixed;inset:0;z-index:60;background:#0D1117;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.pm-svgw.pm-fullw>.pm-svg{width:100%;height:100%;max-height:100dvh;border:0;border-radius:0}
+.pm-svgw.pm-fullw>.pm-zooms{top:max(10px,env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px))}
+html.qt-plans .pm-zooms .pm-zoom{min-height:42px;padding:0 14px;font-size:13px}
+html.qt-plans .pm-zooms .pm-fullb{background:var(--primary);color:#111;border-color:var(--primary);font-weight:800}
+html.qt-plans .pm-zooms .pm-fullb.on{background:#1E2535;color:var(--text);border-color:var(--border)}
+.pm-map:has(.pm-fullw),.pg-c-masse:has(.pm-fullw){z-index:70}
+html.qt-plans .pm-svgw:not(.pm-fullw) .pm-zhint{display:none}
+html.qt-plans .tb-tnav button{padding:0 4px;gap:4px}

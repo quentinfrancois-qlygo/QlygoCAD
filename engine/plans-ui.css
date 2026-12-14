@@ -723,3 +723,16 @@ html.qt-plans .pg-fsb.on{background:#1E2535;color:var(--text);border-color:var(-
 .pg-shot.pg-fullw>.pg-shw{width:min(100%,calc(100dvh * var(--ar,1.4)))!important;max-width:none!important;flex:none}
 .pg-shot.pg-fullw>.pg-fsb{right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px))}
 #plansPanel :has(.pg-fullw),#plansPanel :has(.pm-fullw){z-index:70}
+/* TABLETTE : onglets partout (② ③ ④ ⑤) */
+.tb-tnav.tb-many{flex-wrap:wrap}
+html.qt-plans .tb-tnav.tb-many button{flex:1 1 calc(25% - 4px);height:38px;min-height:38px;font-size:12.5px}
+.tb-fac ~ .tb-tnav,.tb-snav{position:static}
+.tb-hid{display:none!important}
+html.qt-plans .tb-objtabs .pg-ogh{display:none}
+html.qt-plans .tb-objtabs>h3>small,html.qt-plans .tb-fintabs>section>h3>small{display:none}
+html.qt-plans .tb-objtabs .tb-snav{margin-top:6px}
+html.qt-plans .pg-ogrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.qt-plans .pg-ogrid .pg-add{height:auto;min-height:44px;white-space:normal;line-height:1.15;font-size:12.5px;text-overflow:clip;padding:4px 6px}
+html.qt-plans .tb-fintabs>section{margin-top:0}
+html.qt-plans .pg-c-surf>div:has(>table){overflow-x:auto;-webkit-overflow-scrolling:touch}
+html.qt-plans .tb-tnav.tb-n6 button{flex-basis:calc(33.3% - 4px)}

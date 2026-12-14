@@ -2123,7 +2123,7 @@
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
     if (bridge.tablet && bridge.tablet() && TB_DEFS[curStep]) tbWizard(host, bridge, G0, curStep);
-    if (bridge.tablet && bridge.tablet()) { tbChrome(host); const fw = host.querySelector('.pm-svgw'); if (fw && pmFull) fw.classList.add('pm-fullw'); }
+    if (bridge.tablet && bridge.tablet()) { tbSecTabs(host); tbChrome(host); const fw = host.querySelector('.pm-svgw'); if (fw && pmFull) fw.classList.add('pm-fullw'); }
   }
   // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
   //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
@@ -2136,7 +2136,9 @@
       ['ext', '🪜 Extensions de la façade', ['.pg-c-ext']], ['ok', '✔ Fin de l’étape', null]],
     menu: [['list', '🪟 Menuiseries de la façade', ['table.pg-tab', '.pg-addrow']], ['lignes', '📏 Lignes des niveaux (RDC, étages, soubassement)', ['.pg-hm', '.pg-ets']], ['ok', '✔ Façade terminée', null]] };
   const TB_FAC = { parts: 1, ext: 1 };
-  const TB_TABS = { masse: { traits: 'Cotes', eps: 'Épaisseurs', voi: 'Voirie', pos: 'Position', ok: 'Validation' } };   // étapes en ONGLETS sur tablette (une seule affichée)   // ces étapes se règlent façade par façade : le plan de droite passe sur la façade (DP4)
+  const TB_TABS = { masse: { traits: 'Cotes', eps: 'Épaisseurs', voi: 'Voirie', pos: 'Position', ok: 'Validation' },
+    maison: { style: 'Style', dims: 'Dimensions', ss: 'Sous-sol', toit: 'Toiture', ann: 'Annexes', parts: 'Parties', ext: 'Extensions', ok: 'Fin' },
+    menu: { list: 'Menuiseries', lignes: 'Niveaux', ok: 'Terminé' } };   // étapes en ONGLETS sur tablette (une seule affichée)   // ces étapes se règlent façade par façade : le plan de droite passe sur la façade (DP4)
   function tbWizard(host, bridge, G0, step) {
     const DEF = TB_DEFS[step], pm = G0.pm, M = G0.maison || {}, f2 = v => String(Math.round((+v || 0) * 100) / 100).replace('.', ',');
     let side, items;
@@ -2151,7 +2153,7 @@
       const grid = document.createElement('div'); grid.className = 'tb-grid'; side = document.createElement('div'); side.className = 'tb-side'; grid.append(side, sv); sc.innerHTML = ''; sc.appendChild(grid); }
     let WW = TBW.get(G0); if (!WW) TBW.set(G0, WW = {}); const wk = step === 'menu' ? 'menu|' + curView : step, W = WW[wk] || (WW[wk] = { done: {}, open: undefined });
     const firstTodo = () => (DEF.find(([k]) => !W.done[k]) || DEF[DEF.length - 1])[0];
-    const goOpen = k => { W.open = k; if (step === 'maison' && TB_FAC[k]) maisonVue = 'facade'; render(host, bridge); };
+    const goOpen = k => { W.open = k; if (step === 'maison' && TB_FAC[k]) maisonVue = 'facade'; if (step === 'maison' && k && k !== 'style' && !G0.mtypeSeen) G0.mtypeSeen = 1; render(host, bridge); };   // un autre onglet que Style = « plus tard »
     let SUM; const mkSum = () => {
     if (step === 'masse') { const E = pm.edges || [];
       if (pm.ok && !pm.dirty) DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; });   // plan masse déjà validé : tout est replié en haut
@@ -2187,7 +2189,7 @@
       else if (step === 'maison') { v.textContent = 'Passer à ③ Menuiseries →'; v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s = host.querySelector('[data-step="menu"]'); if (s) s.click(); }); cd.b.appendChild(v); } });
     side.addEventListener('change', () => setTimeout(() => { if (!side.isConnected) return; mkSum(); cards.forEach(cd => { const sm = cd.c.querySelector(':scope > .tb-h small'); if (sm) sm.textContent = SUM[cd.k] || ''; }); }, 0));   // le résumé suit la saisie
     side.innerHTML = '';
-    if (TT) { side.classList.add('tb-tabsmode'); const nav = document.createElement('nav'); nav.className = 'tb-tnav';
+    if (TT) { side.classList.add('tb-tabsmode'); const nav = document.createElement('nav'); nav.className = 'tb-tnav' + (DEF.length > 5 ? ' tb-many tb-n' + DEF.length : '');
       DEF.forEach(([k], n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.tt = k; b.className = (W.open === k ? 'on' : '') + (W.done[k] ? ' done' : '');
         b.innerHTML = '<i>' + (W.done[k] ? '✓' : n + 1) + '</i>' + esc(TT[k] || k); b.addEventListener('click', () => goOpen(k)); nav.appendChild(b); });
       side.appendChild(nav); cards.forEach(x => side.appendChild(x.c));
@@ -2213,6 +2215,28 @@
         O.forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.textContent.trim(); if (o.disabled) b.disabled = true; if (o.selected) b.classList.add('on');
           b.addEventListener('click', e => { e.stopPropagation(); if (sel.value === o.value) return; sel.value = o.value; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sel.dispatchEvent(new Event('change', { bubbles: true })); }); g.appendChild(b); });
         sel.classList.add('tb-chsel'); sel.after(g); }); });
+  }
+  // ④ / ⑤ TABLETTE : des ONGLETS au lieu d'une longue colonne — ④ = catégories d'objets à ajouter (Façade, Avancées, Toiture…),
+  //   la liste des objets posés reste dessous ; ⑤ = une section à la fois (Teinte, Après travaux, Surfaces, Matériau, ITE, D3)
+  let tbObjTab = null, tbFinTab = null;
+  const TB_FIN = { tnt: 'Teinte', apr: 'Après travaux', surf: 'Surfaces', mat: 'Matériau', ite: 'ITE', d3: 'Enduit D3' };
+  function tbNav(items, cur, pick) {   // items = [[clé, libellé]]
+    const nav = document.createElement('nav'); nav.className = 'tb-tnav tb-snav' + (items.length > 5 ? ' tb-many tb-n' + items.length : '');
+    items.forEach(([k, t], n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.tt = k; b.className = k === cur ? 'on' : ''; b.innerHTML = '<i>' + (n + 1) + '</i>' + esc(t);
+      b.addEventListener('click', () => { nav.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pick(k); }); nav.appendChild(b); });
+    return nav; }
+  function tbSecTabs(host) {
+    if (curStep === 'obj') { const sec = host.querySelector('.pg-c-obj'), ob = sec && sec.querySelector(':scope > .pg-obtns'); if (!ob) return;
+      const G = []; let g = null; [...ob.children].forEach(c => { if (c.classList.contains('pg-ogh')) G.push(g = { k: c.textContent.trim(), els: [c] }); else if (g) g.els.push(c); });
+      if (G.length < 2) return; if (!G.some(x => x.k === tbObjTab)) tbObjTab = G[0].k;
+      const show = k => G.forEach(x => x.els.forEach(e => e.classList.toggle('tb-hid', x.k !== k)));
+      sec.classList.add('tb-objtabs'); ob.before(tbNav(G.map(x => [x.k, x.k.replace(/^Eaux pluviales$/, 'Eaux pluv.')]), tbObjTab, k => { tbObjTab = k; show(k); })); show(tbObjTab); return; }
+    if (curStep === 'fin') { const sl = host.querySelector('.pg-sl'); if (!sl) return;
+      const S = [...sl.querySelectorAll(':scope > section.pg-s')].map(e => { const m = [...e.classList].map(c => /^pg-c-(\w+)$/.exec(c)).find(Boolean), h = e.querySelector(':scope > h3');
+        return { k: m ? m[1] : '', e, t: (m && TB_FIN[m[1]]) || (h ? h.firstChild.textContent.replace(/^\W+/, '').split(/\s+[—-]\s+/)[0].trim() : '?') }; });
+      if (S.length < 2) return; if (!S.some(x => x.k === tbFinTab)) tbFinTab = S[0].k;
+      const show = k => S.forEach(x => x.e.classList.toggle('tb-hid', x.k !== k));
+      sl.classList.add('tb-fintabs'); S[0].e.before(tbNav(S.map(x => [x.k, x.t]), tbFinTab, k => { tbFinTab = k; show(k); sl.scrollTop = 0; })); show(tbFinTab); }
   }
   // TABLETTE : UNE seule barre en haut (étapes en chiffres + l'étape ouverte en clair, ↶ ↷, 3D, Enregistrer, menu ⋯ = repérage / miroir / quitter),
   //   le choix de la façade descend en tête de la colonne de gauche -> ~135 px de plus pour remplir

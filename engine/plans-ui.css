@@ -629,3 +629,22 @@ html.qt-plans .tb-grid>.pg-c-masse>h3 small{display:none}
 .tb-b>.pg-col+.pg-col{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
 .tb-b>.pg-addann>h4{font-size:12px;font-weight:500;color:var(--muted)}
 html.qt-plans .qt-bar{display:none!important}
+/* ③ Menuiseries sur tablette : une FICHE par menuiserie (au lieu du grand tableau), plan de la façade à droite */
+html.qt-plans .pg-c-menu>h3 small,html.qt-plans .pg-split .pg-c-shot>h3 small{display:none}
+.tb-b>table.tbm-list{display:block;width:100%;min-width:0;border:0}
+.tbm-list thead{display:none}
+.tbm-list tbody{display:block}
+.tbm-list tr.pg-mc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:8px 10px 10px;margin:0 0 8px;border:1px solid var(--border);border-left:4px solid var(--oc,#888);border-radius:10px;background:var(--surface)}
+.tbm-list tr:not(.pg-mc){display:block;margin:-6px 0 8px}
+.tbm-list tr:not(.pg-mc)>td{display:block;border:0}
+.tbm-list tr.pg-mc>td{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:0;border:0;min-width:0;background:none}
+.tbm-list tr.pg-mc>td[data-l]::before{content:attr(data-l);font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbm-list tr.pg-mc>td.pg-ref{grid-column:1/3;flex-direction:row;align-items:center;justify-content:flex-start;font-weight:800;font-size:15px;color:var(--oc,#EDA020)}
+.tbm-list tr.pg-mc>td:last-child{grid-column:3;grid-row:1;align-items:flex-end;justify-content:center}
+.tbm-list tr.pg-mc>td input,.tbm-list tr.pg-mc>td select{width:100%;min-width:0;max-width:none}
+.tbm-list tr.pg-mc.tb-msel{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+.tb-b>.pg-addrow{display:flex;flex-wrap:wrap;gap:6px}
+html.qt-plans .pg-scroll{padding-bottom:12px}
+html.qt-plans .pg-prev{display:none!important}
+html.qt-plans .pg-c-menu{border:0;background:none;padding:0;margin:0}
+.tbm-list tr.pg-mc>td,.pg-tab .tbm-list tr.pg-mc:hover td,.tbm-list tr.pg-mc.pg-hot>td{background:none!important;box-shadow:none!important}

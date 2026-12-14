@@ -2117,7 +2117,7 @@
     q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => { showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX); bridge.hl && bridge.hl(vk, +c.dataset.i); shb(c.dataset.i, true); }); c.addEventListener('mouseleave', () => { hidePreview(); bridge.hl && bridge.hl(null); shb(c.dataset.i, false); }); });
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
-    if (bridge.tablet && bridge.tablet() && (curStep === 'masse' || curStep === 'maison')) tbWizard(host, bridge, G0, curStep);
+    if (bridge.tablet && bridge.tablet() && TB_DEFS[curStep]) tbWizard(host, bridge, G0, curStep);
   }
   // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
   //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
@@ -2127,18 +2127,22 @@
       ['eps', '🧱 Épaisseurs ITE / enduit', ['.pm-eps']], ['voi', '🛣 Voirie (rue)', ['.pm-voi']], ['pos', '📍 Position de la maison', ['.pm-pos']], ['ok', '✔ Récapitulatif et validation', null]],
     maison: [['style', '🏡 Style de la maison', ['.pg-mtwel', '.pg-mtok', '.pg-mtype']], ['dims', '📏 Dimensions et hauteurs', ['.tbm-dims', '.tbm-hts']], ['ss', '🏚 Sous-sol', ['.pg-ss']],
       ['toit', '🏠 Toiture', ['.tbm-toit']], ['ann', '➕ Garage, véranda, carport…', ['.pg-addann']], ['parts', '🧩 Parties de la façade', ['.pg-c-parts']],
-      ['ext', '🪜 Extensions de la façade', ['.pg-c-ext']], ['ok', '✔ Fin de l’étape', null]] };
+      ['ext', '🪜 Extensions de la façade', ['.pg-c-ext']], ['ok', '✔ Fin de l’étape', null]],
+    menu: [['list', '🪟 Menuiseries de la façade', ['table.pg-tab', '.pg-addrow']], ['lignes', '📏 Lignes des niveaux (RDC, étages, soubassement)', ['.pg-hm', '.pg-ets']], ['ok', '✔ Façade terminée', null]] };
   const TB_FAC = { parts: 1, ext: 1 };   // ces étapes se règlent façade par façade : le plan de droite passe sur la façade (DP4)
   function tbWizard(host, bridge, G0, step) {
     const DEF = TB_DEFS[step], pm = G0.pm, M = G0.maison || {}, f2 = v => String(Math.round((+v || 0) * 100) / 100).replace('.', ',');
     let side, items;
     if (step === 'masse') { side = host.querySelector('.pm-side'); if (!side || !pm) return; items = [...side.children]; }
+    else if (step === 'menu') { side = host.querySelector('.pg-c-menu'); if (!side) return; items = [...side.children].filter(c => c.tagName !== 'H3');
+      const tb = side.querySelector(':scope > table.pg-tab'); if (tb) { tb.classList.add('tbm-list'); const L = [...tb.querySelectorAll('thead th')].map(th => th.textContent.replace(/\s*\(m\)\s*$/, ' (m)').trim());
+        tb.querySelectorAll('tbody > tr').forEach(tr => { const td = [...tr.children]; if (td.length === L.length) td.forEach((c, n) => { if (L[n] && n) c.dataset.l = L[n]; }); }); } }
     else { const sc = host.querySelector('.pg-scroll'), top = sc && sc.querySelector(':scope > .pg-top'), sm = top && top.querySelector('.pg-c-maison'), sv = top && top.querySelector('.pg-c-masse'); if (!sm || !sv) return;
       const cols = sm.querySelector('.pg-cols'), TAG = { Dimensions: 'tbm-dims', Hauteurs: 'tbm-hts', Toiture: 'tbm-toit' };
       if (cols) [...cols.children].forEach(c => { const h = c.querySelector(':scope > h4'), t = h && TAG[h.textContent.trim().split(/\s/)[0]]; if (t) c.classList.add(t); });
       items = [...sc.children].filter(c => c !== top).concat([...sm.children].filter(c => c.tagName !== 'H3' && c !== cols), cols ? [...cols.children] : []);
       const grid = document.createElement('div'); grid.className = 'tb-grid'; side = document.createElement('div'); side.className = 'tb-side'; grid.append(side, sv); sc.innerHTML = ''; sc.appendChild(grid); }
-    let WW = TBW.get(G0); if (!WW) TBW.set(G0, WW = {}); const W = WW[step] || (WW[step] = { done: {}, open: undefined });
+    let WW = TBW.get(G0); if (!WW) TBW.set(G0, WW = {}); const wk = step === 'menu' ? 'menu|' + curView : step, W = WW[wk] || (WW[wk] = { done: {}, open: undefined });
     const firstTodo = () => (DEF.find(([k]) => !W.done[k]) || DEF[DEF.length - 1])[0];
     const goOpen = k => { W.open = k; if (step === 'maison' && TB_FAC[k]) maisonVue = 'facade'; render(host, bridge); };
     let SUM; const mkSum = () => {
@@ -2147,11 +2151,16 @@
       const nC = E.filter(e => e.cote > 0).length, nF = E.filter(e => e.fac).length, RD = (pm.voirie || []).length;
       SUM = { traits: nC + '/' + E.length + ' cotes · ' + nF + '/' + E.length + ' façades', eps: 'ITE ' + f2((+M.ite || 0) * 100) + ' cm · D3 ' + f2((+M.d3 || 0) * 100) + ' cm',
         voi: RD ? RD + ' trait(s) sur rue' : 'pas encore indiquée', pos: pm.adj ? 'ajustée' : 'celle du cadastre', ok: pm.ok ? (pm.dirty ? 'à mettre à jour' : 'validé ✓') : 'à valider' };
+    } else if (step === 'menu') { const V = (G0.vues || {})[curView] || {}, ms = V.menus || [], ET = M.etages || [], nx = PG_VIEWS[PG_VIEWS.findIndex(x => x[0] === curView) + 1];
+      SUM = { list: ms.length ? ms.length + ' menuiserie(s)' : 'aucune pour l’instant', lignes: (+M.hm > 0 ? 'RDC ' + f2(M.hm) + ' m' : 'pas de ligne') + (ET.length ? ' · ' + ET.length + ' étage(s)' : ''), ok: nx ? 'puis ' + nx[1] : 'puis ④ Objets' };
     } else { const mt = M.mtype != null && MTYPES[M.mtype] ? MTYPES[M.mtype][0] : '';
       const AN = (G0.vol && G0.vol.annexes) || [], nExt = PG_VIEWS.reduce((n, [k]) => n + (((G0.vues || {})[k] || {}).ext || []).length, 0), RP = ROOFS_P.find(x => x[0] === roofPick(M));
       SUM = { style: mt || (G0.mtypeSeen ? 'aucun' : 'à choisir'), dims: f2(M.L) + ' × ' + f2(M.P) + ' m · égout ' + f2(M.He) + (M.toit === 'plat' ? '' : ' · faîtage ' + f2(M.Hf)), ss: M.ss && M.ss.on ? 'oui' : 'non',
         toit: RP ? RP[1].replace(/ \(.*\)$/, '') : '', ann: AN.length ? AN.length + ' volume(s)' : 'aucun', parts: 'face affichée : ' + vName(curView), ext: nExt ? nExt + ' extension(s)' : 'aucune', ok: 'puis ③ Menuiseries' }; } };
     if (step === 'masse') { if (pmSel >= 0 && pmSel !== tbLastSel) W.open = 'traits'; tbLastSel = pmSel; }
+    else if (step === 'menu') { if (!host.__tbMenuTap) { host.__tbMenuTap = 1;   // TOUCHER une menuiserie sur le plan = ouvrir sa fiche (sans la bouger)
+        host.addEventListener('click', e => { const bx = e.target.closest && e.target.closest('.pg-shb[data-mi]'); if (!bx || curStep !== 'menu' || !/^\d+$/.test(bx.dataset.mi)) return;
+          const W2 = (TBW.get(G0) || {})['menu|' + curView]; if (!W2) return; W2.open = 'list'; W2.sel = +bx.dataset.mi; W2.scroll = true; render(host, bridge); }); } }
     else { const mt = M.mtype != null && MTYPES[M.mtype];
       if (!('mt' in W)) { W.mt = M.mtype; if (mt && G0.mtypeSeen) W.done.style = true; }
       else if (M.mtype !== W.mt) { W.mt = M.mtype; if (mt) { W.done.style = true; W.open = undefined; } }   // style choisi : étape suivante
@@ -2166,9 +2175,12 @@
     items.forEach(ch => { const cd = cards.find(x => x.sels && x.sels.some(sl => ch.matches(sl))) || cards[cards.length - 1]; cd.b.appendChild(ch); });
     cards.forEach(cd => { const v = document.createElement('button'); v.type = 'button'; v.className = 'tb-ok';
       if (cd.k !== 'ok') { v.textContent = 'Valider cette étape ✓'; v.addEventListener('click', () => { W.done[cd.k] = true; goOpen(firstTodo()); }); cd.b.appendChild(v); }
+      else if (step === 'menu') { const nx = PG_VIEWS[PG_VIEWS.findIndex(x => x[0] === curView) + 1]; v.textContent = nx ? 'Façade suivante : ' + nx[1] + ' →' : 'Passer à ④ Objets →';
+        v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s2 = host.querySelector(nx ? '[data-tab="' + nx[0] + '"]' : '[data-step="obj"]'); if (s2) s2.click(); }); cd.b.appendChild(v); }
       else if (step === 'maison') { v.textContent = 'Passer à ③ Menuiseries →'; v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s = host.querySelector('[data-step="menu"]'); if (s) s.click(); }); cd.b.appendChild(v); } });
     side.addEventListener('change', () => setTimeout(() => { if (!side.isConnected) return; mkSum(); cards.forEach(cd => { const sm = cd.c.querySelector(':scope > .tb-h small'); if (sm) sm.textContent = SUM[cd.k] || ''; }); }, 0));   // le résumé suit la saisie
     side.innerHTML = ''; cards.filter(x => W.done[x.k]).concat(cards.filter(x => !W.done[x.k])).forEach(x => side.appendChild(x.c));
+    if (step === 'menu' && W.sel != null) { const tr = side.querySelector('tr.pg-mc[data-i="' + W.sel + '"]'); if (tr) { tr.classList.add('tb-msel'); if (W.scroll) { W.scroll = false; tr.scrollIntoView({ block: 'nearest' }); } } }
   }
   function hot(host, v, i) {   // menuiserie survolée sur le plan -> sa ligne du tableau en surbrillance
     if (!host) return; host.querySelectorAll('.pg-mc.pg-hot').forEach(r => r.classList.remove('pg-hot')); host.querySelectorAll('.pg-shb.on').forEach(b => b.classList.remove('on'));

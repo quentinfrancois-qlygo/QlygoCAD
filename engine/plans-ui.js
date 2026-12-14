@@ -2117,30 +2117,57 @@
     q('.pg-mc').forEach(c => { c.addEventListener('mouseenter', ev => { showPreview(bridge, c, V.menus[+c.dataset.i], ev.clientX); bridge.hl && bridge.hl(vk, +c.dataset.i); shb(c.dataset.i, true); }); c.addEventListener('mouseleave', () => { hidePreview(); bridge.hl && bridge.hl(null); shb(c.dataset.i, false); }); });
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
-    if (bridge.tablet && bridge.tablet() && curStep === 'masse') tbWizard(host, bridge, G0);
+    if (bridge.tablet && bridge.tablet() && (curStep === 'masse' || curStep === 'maison')) tbWizard(host, bridge, G0, curStep);
   }
   // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
   //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
-  const TBW = new WeakMap(); let tbLastSel = -1;   // état des cartes PAR plan (G0)
-  const TB_MASSE = [['traits', '📏 Cotes, façades et finitions', ['.pm-how', '.pm-warn', '.pm-tab', '.pm-zones', '.pm-btns:has([data-a="pmProp"])']],
-    ['eps', '🧱 Épaisseurs ITE / enduit', ['.pm-eps']], ['voi', '🛣 Voirie (rue)', ['.pm-voi']], ['pos', '📍 Position de la maison', ['.pm-pos']], ['ok', '✔ Récapitulatif et validation', null]];
-  function tbWizard(host, bridge, G0) {
-    const side = host.querySelector('.pm-side'), pm = G0.pm; if (!side || !pm) return;
-    let W = TBW.get(G0); if (!W) TBW.set(G0, W = { done: {}, open: undefined }); const E = pm.edges || [], f2 = v => String(Math.round(v * 100) / 100).replace('.', ',');
-    if (pm.ok && !pm.dirty) TB_MASSE.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; });   // plan masse déjà validé : tout est replié en haut
-    if (pmSel >= 0 && pmSel !== tbLastSel) W.open = 'traits'; tbLastSel = pmSel;
-    if (W.open === undefined) W.open = (TB_MASSE.find(([k]) => !W.done[k]) || TB_MASSE[TB_MASSE.length - 1])[0];
-    const M = G0.maison || {}, nC = E.filter(e => e.cote > 0).length, nF = E.filter(e => e.fac).length, RD = (pm.voirie || []).length;
-    const SUM = { traits: nC + '/' + E.length + ' cotes · ' + nF + '/' + E.length + ' façades', eps: 'ITE ' + f2((+M.ite || 0) * 100) + ' cm · D3 ' + f2((+M.d3 || 0) * 100) + ' cm',
-      voi: RD ? RD + ' trait(s) sur rue' : 'pas encore indiquée', pos: pm.adj ? 'ajustée' : 'celle du cadastre', ok: pm.ok ? (pm.dirty ? 'à mettre à jour' : 'validé ✓') : 'à valider' };
-    const cards = TB_MASSE.map(([k, t, sels], n) => { const c = document.createElement('div'), h = document.createElement('button'), b = document.createElement('div');
+  const TBW = new WeakMap(); let tbLastSel = -1;   // état des cartes PAR plan (G0) et par étape
+  const TB_DEFS = {
+    masse: [['traits', '📏 Cotes, façades et finitions', ['.pm-how', '.pm-warn', '.pm-tab', '.pm-zones', '.pm-btns:has([data-a="pmProp"])']],
+      ['eps', '🧱 Épaisseurs ITE / enduit', ['.pm-eps']], ['voi', '🛣 Voirie (rue)', ['.pm-voi']], ['pos', '📍 Position de la maison', ['.pm-pos']], ['ok', '✔ Récapitulatif et validation', null]],
+    maison: [['style', '🏡 Style de la maison', ['.pg-mtwel', '.pg-mtok', '.pg-mtype']], ['dims', '📏 Dimensions et hauteurs', ['.tbm-dims', '.tbm-hts']], ['ss', '🏚 Sous-sol', ['.pg-ss']],
+      ['toit', '🏠 Toiture', ['.tbm-toit']], ['ann', '➕ Garage, véranda, carport…', ['.pg-addann']], ['parts', '🧩 Parties de la façade', ['.pg-c-parts']],
+      ['ext', '🪜 Extensions de la façade', ['.pg-c-ext']], ['ok', '✔ Fin de l’étape', null]] };
+  const TB_FAC = { parts: 1, ext: 1 };   // ces étapes se règlent façade par façade : le plan de droite passe sur la façade (DP4)
+  function tbWizard(host, bridge, G0, step) {
+    const DEF = TB_DEFS[step], pm = G0.pm, M = G0.maison || {}, f2 = v => String(Math.round((+v || 0) * 100) / 100).replace('.', ',');
+    let side, items;
+    if (step === 'masse') { side = host.querySelector('.pm-side'); if (!side || !pm) return; items = [...side.children]; }
+    else { const sc = host.querySelector('.pg-scroll'), top = sc && sc.querySelector(':scope > .pg-top'), sm = top && top.querySelector('.pg-c-maison'), sv = top && top.querySelector('.pg-c-masse'); if (!sm || !sv) return;
+      const cols = sm.querySelector('.pg-cols'), TAG = { Dimensions: 'tbm-dims', Hauteurs: 'tbm-hts', Toiture: 'tbm-toit' };
+      if (cols) [...cols.children].forEach(c => { const h = c.querySelector(':scope > h4'), t = h && TAG[h.textContent.trim().split(/\s/)[0]]; if (t) c.classList.add(t); });
+      items = [...sc.children].filter(c => c !== top).concat([...sm.children].filter(c => c.tagName !== 'H3' && c !== cols), cols ? [...cols.children] : []);
+      const grid = document.createElement('div'); grid.className = 'tb-grid'; side = document.createElement('div'); side.className = 'tb-side'; grid.append(side, sv); sc.innerHTML = ''; sc.appendChild(grid); }
+    let WW = TBW.get(G0); if (!WW) TBW.set(G0, WW = {}); const W = WW[step] || (WW[step] = { done: {}, open: undefined });
+    const firstTodo = () => (DEF.find(([k]) => !W.done[k]) || DEF[DEF.length - 1])[0];
+    const goOpen = k => { W.open = k; if (step === 'maison' && TB_FAC[k]) maisonVue = 'facade'; render(host, bridge); };
+    let SUM; const mkSum = () => {
+    if (step === 'masse') { const E = pm.edges || [];
+      if (pm.ok && !pm.dirty) DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; });   // plan masse déjà validé : tout est replié en haut
+      const nC = E.filter(e => e.cote > 0).length, nF = E.filter(e => e.fac).length, RD = (pm.voirie || []).length;
+      SUM = { traits: nC + '/' + E.length + ' cotes · ' + nF + '/' + E.length + ' façades', eps: 'ITE ' + f2((+M.ite || 0) * 100) + ' cm · D3 ' + f2((+M.d3 || 0) * 100) + ' cm',
+        voi: RD ? RD + ' trait(s) sur rue' : 'pas encore indiquée', pos: pm.adj ? 'ajustée' : 'celle du cadastre', ok: pm.ok ? (pm.dirty ? 'à mettre à jour' : 'validé ✓') : 'à valider' };
+    } else { const mt = M.mtype != null && MTYPES[M.mtype] ? MTYPES[M.mtype][0] : '';
+      const AN = (G0.vol && G0.vol.annexes) || [], nExt = PG_VIEWS.reduce((n, [k]) => n + (((G0.vues || {})[k] || {}).ext || []).length, 0), RP = ROOFS_P.find(x => x[0] === roofPick(M));
+      SUM = { style: mt || (G0.mtypeSeen ? 'aucun' : 'à choisir'), dims: f2(M.L) + ' × ' + f2(M.P) + ' m · égout ' + f2(M.He) + (M.toit === 'plat' ? '' : ' · faîtage ' + f2(M.Hf)), ss: M.ss && M.ss.on ? 'oui' : 'non',
+        toit: RP ? RP[1].replace(/ \(.*\)$/, '') : '', ann: AN.length ? AN.length + ' volume(s)' : 'aucun', parts: 'face affichée : ' + vName(curView), ext: nExt ? nExt + ' extension(s)' : 'aucune', ok: 'puis ③ Menuiseries' }; } };
+    if (step === 'masse') { if (pmSel >= 0 && pmSel !== tbLastSel) W.open = 'traits'; tbLastSel = pmSel; }
+    else { const mt = M.mtype != null && MTYPES[M.mtype];
+      if (!('mt' in W)) { W.mt = M.mtype; if (mt && G0.mtypeSeen) W.done.style = true; }
+      else if (M.mtype !== W.mt) { W.mt = M.mtype; if (mt) { W.done.style = true; W.open = undefined; } }   // style choisi : étape suivante
+      if (!G0.mtypeSeen) W.open = 'style'; }
+    mkSum();
+    if (W.open === undefined) W.open = firstTodo();
+    const cards = DEF.map(([k, t, sels], n) => { const c = document.createElement('div'), h = document.createElement('button'), b = document.createElement('div');
       c.className = 'tb-card' + (W.done[k] ? ' done' : ' todo') + (W.open === k ? ' open' : ''); c.dataset.tb = k;
-      h.className = 'tb-h'; h.type = 'button'; h.innerHTML = '<span class="tb-n">' + (W.done[k] ? '✓' : n + 1) + '</span><span class="tb-t">' + t + '</span><small>' + SUM[k] + '</small><span class="tb-chev">' + (W.open === k ? '▾' : '▸') + '</span>';
-      h.addEventListener('click', () => { W.open = W.open === k ? null : k; render(host, bridge); });
+      h.className = 'tb-h'; h.type = 'button'; h.innerHTML = '<span class="tb-n">' + (W.done[k] ? '✓' : n + 1) + '</span><span class="tb-t">' + t + '</span><small>' + esc(SUM[k] || '') + '</small><span class="tb-chev">' + (W.open === k ? '▾' : '▸') + '</span>';
+      h.addEventListener('click', () => goOpen(W.open === k ? null : k));
       b.className = 'tb-b'; c.append(h, b); return { k, sels, c, b }; });
-    [...side.children].forEach(ch => { const cd = cards.find(x => x.sels && x.sels.some(sl => ch.matches(sl))) || cards[cards.length - 1]; cd.b.appendChild(ch); });
-    cards.forEach((cd, n) => { if (cd.k === 'ok') return; const v = document.createElement('button'); v.type = 'button'; v.className = 'tb-ok'; v.textContent = 'Valider cette étape ✓';
-      v.addEventListener('click', () => { W.done[cd.k] = true; W.open = (TB_MASSE.find(([k]) => !W.done[k]) || TB_MASSE[TB_MASSE.length - 1])[0]; render(host, bridge); }); cd.b.appendChild(v); });
+    items.forEach(ch => { const cd = cards.find(x => x.sels && x.sels.some(sl => ch.matches(sl))) || cards[cards.length - 1]; cd.b.appendChild(ch); });
+    cards.forEach(cd => { const v = document.createElement('button'); v.type = 'button'; v.className = 'tb-ok';
+      if (cd.k !== 'ok') { v.textContent = 'Valider cette étape ✓'; v.addEventListener('click', () => { W.done[cd.k] = true; goOpen(firstTodo()); }); cd.b.appendChild(v); }
+      else if (step === 'maison') { v.textContent = 'Passer à ③ Menuiseries →'; v.addEventListener('click', () => { DEF.forEach(([k]) => { if (k !== 'ok') W.done[k] = true; }); W.open = null; const s = host.querySelector('[data-step="menu"]'); if (s) s.click(); }); cd.b.appendChild(v); } });
+    side.addEventListener('change', () => setTimeout(() => { if (!side.isConnected) return; mkSum(); cards.forEach(cd => { const sm = cd.c.querySelector(':scope > .tb-h small'); if (sm) sm.textContent = SUM[cd.k] || ''; }); }, 0));   // le résumé suit la saisie
     side.innerHTML = ''; cards.filter(x => W.done[x.k]).concat(cards.filter(x => !W.done[x.k])).forEach(x => side.appendChild(x.c));
   }
   function hot(host, v, i) {   // menuiserie survolée sur le plan -> sa ligne du tableau en surbrillance

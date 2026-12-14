@@ -648,3 +648,9 @@ html.qt-plans .pg-scroll{padding-bottom:12px}
 html.qt-plans .pg-prev{display:none!important}
 html.qt-plans .pg-c-menu{border:0;background:none;padding:0;margin:0}
 .tbm-list tr.pg-mc>td,.pg-tab .tbm-list tr.pg-mc:hover td,.tbm-list tr.pg-mc.pg-hot>td{background:none!important;box-shadow:none!important}
+/* iPad : pas d'API Fullscreen (Safari la quitte à chaque saisie) — en mode application (écran d'accueil) le ⛶ ne sert à rien ;
+   zones sûres respectées (viewport-fit=cover) et hauteurs en dvh (barres de Safari qui apparaissent / disparaissent) */
+html.qt-standalone #plansPanel [data-a="tbFull"]{display:none!important}
+html.qt-plans #plansPanel{box-sizing:border-box;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+html.qt-plans .pg-split .pg-shw{max-width:min(100%,calc((100dvh - 290px) * var(--ar,1.4)))}
+html.qt-plans .pg-objsplit .pg-shw{max-width:min(100%,calc((100dvh - 560px) * var(--ar,1.4)))}

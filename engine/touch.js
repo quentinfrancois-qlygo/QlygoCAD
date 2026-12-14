@@ -66,7 +66,7 @@
       const m = mid(e.touches); if (g.el && !g.el.isConnected) g.el = zoneOf(under(m.x, m.y));   // la vue a été redessinée (plan masse…) : on reprend le nouvel élément
       const tgt = g.el || under(m.x, m.y);
       fire(under(m.x, m.y, tgt), 'mousemove', m.x, m.y, 1, 4); g.x = m.x; g.y = m.y;
-      const k = m.d / Math.max(1, g.dRef), fine = tgt && tgt.closest && tgt.closest('.pm-svg');   // PINCER : un cran de molette tous les 12 % ;
+      const k = m.d / Math.max(1, g.dRef), fine = tgt && tgt.closest && tgt.closest('.pm-svg, .pg-shot');   // PINCER : un cran de molette tous les 12 % ;
       if (fine ? k > 1.025 || k < 1 / 1.025 : k > 1.12 || k < 1 / 1.12) { fire(tgt, 'wheel', m.x, m.y, 0, 0, { deltaY: k > 1 ? -100 : 100, deltaMode: 0, qtScale: fine ? k : 0 }); g.dRef = m.d; }   //   le plan masse suit les doigts exactement (qtScale)
       return; }
     if (!st) { if (g || dead) e.preventDefault(); return; }

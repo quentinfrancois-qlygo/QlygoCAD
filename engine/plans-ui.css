@@ -715,3 +715,11 @@ html.qt-plans .pm-zooms .pm-fullb.on{background:#1E2535;color:var(--text);border
 .pm-map:has(.pm-fullw),.pg-c-masse:has(.pm-fullw){z-index:70}
 html.qt-plans .pm-svgw:not(.pm-fullw) .pm-zhint{display:none}
 html.qt-plans .tb-tnav button{padding:0 4px;gap:4px}
+/* façades (②, ③, ④, ⑤) en PLEIN ÉCRAN : même bouton ⛶, pincer = zoom, ✕ Réduire */
+.pg-fsb{display:none}
+html.qt-plans .pg-fsb{display:block;position:absolute;right:10px;bottom:10px;z-index:9;min-height:42px;padding:0 14px;border-radius:8px;border:1px solid var(--primary);background:var(--primary);color:#111;font:800 13px Inter,system-ui,sans-serif}
+html.qt-plans .pg-fsb.on{background:#1E2535;color:var(--text);border-color:var(--border)}
+.pg-shot.pg-fullw{position:fixed!important;inset:0;z-index:60;margin:0;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);display:flex;align-items:center;justify-content:center;background:#1b1f28!important}
+.pg-shot.pg-fullw>.pg-shw{width:min(100%,calc(100dvh * var(--ar,1.4)))!important;max-width:none!important;flex:none}
+.pg-shot.pg-fullw>.pg-fsb{right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px))}
+#plansPanel :has(.pg-fullw),#plansPanel :has(.pm-fullw){z-index:70}

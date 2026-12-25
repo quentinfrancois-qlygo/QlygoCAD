@@ -189,7 +189,15 @@
     if (kpEl) kpEl.classList.remove('qt-kp-on'); if (!el) return kpClose(false);
     kpBuild(); kpEl = el; kpFresh = true; kpOrig = VD.get.call(el); el.readOnly = true; el.classList.add('qt-kp-on');
     doc.documentElement.classList.add('qt-kp-open'); kp.classList.add('open'); kpShow();
-    setTimeout(() => { if (kpEl === el && el.isConnected) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30); }
+    setTimeout(() => { if (kpEl === el && el.isConnected) kpVoir(el); }, 30); }
+  // la case touchée au MILIEU de ce qui se voit vraiment : sous le plan (collé en haut sur une tablette debout) et au-dessus du pavé
+  function kpVoir(el) { let sc = el.parentElement; while (sc && sc !== doc.body && !(/auto|scroll/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
+    if (!sc || sc === doc.body) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const r = el.getBoundingClientRect(), b = sc.getBoundingClientRect(), k = kp.getBoundingClientRect(); let haut = Math.max(b.top, 0), bas = Math.min(b.bottom, innerHeight);
+    if (k.height && k.left < r.right && k.right > r.left) bas = Math.min(bas, k.top);
+    sc.querySelectorAll('.pg-c-masse,.pm-map,.tb-tnav,.pg-tabs').forEach(e => { if (e.contains(el) || getComputedStyle(e).position !== 'sticky') return; const q = e.getBoundingClientRect(), t = parseFloat(getComputedStyle(e).top) || 0; if (q.height && q.left < r.right && q.right > r.left) haut = Math.max(haut, b.top + t + q.height); });
+    if (bas - haut < r.height + 8) haut = Math.max(b.top, bas - r.height - 60);
+    sc.scrollBy({ top: (r.top + r.bottom) / 2 - (haut + bas) / 2, behavior: 'smooth' }); }
   function kpClose(commit) { if (commit) kpCommit(); if (kpEl) { kpEl.classList.remove('qt-kp-on'); try { kpEl.blur(); } catch (e) { } } kpEl = null;
     if (kp) kp.classList.remove('open'); doc.documentElement.classList.remove('qt-kp-open'); }
   function kpMove(d) { const pc = kpEl && kpEl.closest('.pm-card') && kpEl.dataset.pc, tw = () => pc ? L.findIndex(x => x.dataset.pc === pc && !x.closest('.pm-card')) : -1;   // depuis la fiche d'un trait : trait suivant du tableau

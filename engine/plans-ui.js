@@ -2295,8 +2295,19 @@
     q('input,select').forEach(el => el.addEventListener('keydown', e => e.stopPropagation()));
     refreshNotes(host, bridge);
     if (bridge.tablet && bridge.tablet() && TB_DEFS[curStep]) tbWizard(host, bridge, G0, curStep);
-    if (bridge.tablet && bridge.tablet()) { tbSecTabs(host); tbChrome(host); const fw = host.querySelector('.pm-svgw'); if (fw && pmFull) fw.classList.add('pm-fullw'); fullSync(host); }
+    if (bridge.tablet && bridge.tablet()) { tbSecTabs(host); tbChrome(host); const fw = host.querySelector('.pm-svgw'); if (fw && pmFull) fw.classList.add('pm-fullw'); fullSync(host); fitSel(host); }
   }
+  // TABLETTE : une liste dont le texte affiché ne tient pas dans sa case prend toute la largeur (classe .tb-lg) ; refait à chaque dessin et quand on tourne la tablette
+  let fitCv = null;
+  function fitSel(host) {
+    // ⑤ équipements posés (pompe à chaleur…) : une carte par équipement, chaque case avec son libellé (le tableau du PC est trop large pour une colonne)
+    host.querySelectorAll('table.pg-objs').forEach(tb => { const T = [...tb.querySelectorAll('thead th')].map(th => th.textContent.trim()); tb.querySelectorAll('tbody > tr').forEach(tr => [...tr.children].forEach((c, n) => { if (n && T[n]) c.dataset.l = T[n]; })); });
+    const doc = host.ownerDocument, w = doc.defaultView; fitCv = fitCv || doc.createElement('canvas').getContext('2d');
+    if (!host.__fitSel) { host.__fitSel = 1; let t = 0; w.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (host.isConnected) fitSel(host); }, 120); }); host.addEventListener('change', e => { if (e.target.tagName === 'SELECT') setTimeout(() => { if (host.isConnected) fitSel(host); }, 0); }); host.addEventListener('click', e => { if (e.target.closest && e.target.closest('.tb-tnav,.pg-card,summary')) setTimeout(() => { if (host.isConnected) fitSel(host); }, 0); }); }
+    const L = [...host.querySelectorAll('.pg-cg>label>select,.pg-f>div>select')].map(s => ({ s, b: s.closest('label') || s.parentElement.parentElement }));
+    L.forEach(x => x.b.classList.remove('tb-lg'));
+    L.map(x => { const r = x.s.clientWidth; if (!r) return 0; const c = w.getComputedStyle(x.s), o = x.s.selectedOptions[0]; fitCv.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
+      return fitCv.measureText(o ? o.textContent.trim() : '').width + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + 26 > r; }).forEach((k, i) => { if (k) L[i].b.classList.add('tb-lg'); }); }
   // ===== TABLETTE : ① Plan masse en FORMULAIRE PAR ÉTAPES — cartes repliables à gauche, le plan toujours visible à droite.
   //   « Valider » une étape la replie et la fait remonter en haut (titre + résumé) ; la toucher la rouvre. Toucher un trait du plan = ouvre ses cotes.
   const TBW = new WeakMap(); let tbLastSel = -1;   // état des cartes PAR plan (G0) et par étape

@@ -68,6 +68,9 @@
   .hote .bar button { min-height: 40px; padding: 6px 12px; }
   .hote .bar .mini { padding: 2px 8px !important; }
   .hote .tnt input { width: 36px; height: 34px; }
+  .hote .bar .mini { min-width: 40px; }
+  .hote .grp { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  @media (max-width: 700px) { .hote .bar { right: 10px; } .hote .bar > .grp:nth-of-type(2) { margin-right: 58px; } .hote #gCam button { flex: 1 1 auto; padding: 6px 7px; font-size: 13px; } .hote.plus .bar > .grp:nth-of-type(n+5) button { padding: 6px 7px; } .hote #tSt { white-space: normal; padding: 0 8px 4px; } }   /* petite tablette debout */
   .hote #bPlus { display: block; position: fixed; right: 10px; top: 10px; width: 48px; height: 48px; font-size: 22px; background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; }
   .hote.plus #bPlus { background: var(--primary); color: #1a1205; }
   .hote #bImg { display: block; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 50px; padding: 0 20px; font-size: 15px; font-weight: 700; background: var(--primary); color: #1a1205; border-radius: 12px; z-index: 8; }

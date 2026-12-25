@@ -798,3 +798,126 @@ html.qt-plein .qt-bar{display:none!important}
 .pg-forme.off{border-color:var(--border);background:var(--surface2)}
 .pg-forme>div{flex:1 1 220px;min-width:0}.pg-forme b,.pg-forme span,.pg-forme em{display:block}.pg-forme b{color:var(--primary)}.pg-forme.off b{color:var(--text)}.pg-forme em{font-style:normal;color:var(--muted)}
 .pg-forme button{min-height:38px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;width:auto}
+/* ===== TABLETTE : tout tient dans sa colonne, QUELLE QUE SOIT la taille de l'écran (v1.1.205) =====
+   Règle : aucune largeur en pixels imposée dans un formulaire ; un champ trop étroit passe à la ligne. Une liste dont le texte
+   ne tient pas prend toute la largeur (classe .tb-lg, posée par fitSel dans plans-ui.js). Le PC ne change pas. */
+html.qt-plans #plansPanel :is(.tb-side,.pg-sl,.pg-sr,.pm-side,.pg-s,.pg-col,.pg-fields,.pg-cards,.pg-card,.pg-cg,.pg-f){min-width:0}
+html.qt-plans #plansPanel .pg-cards{grid-template-columns:minmax(0,1fr)}
+/* cartes (volumes accolés, extensions, objets) */
+html.qt-plans .pg-card{padding:9px 10px 11px}
+html.qt-plans .pg-card .pg-cr{flex-wrap:wrap;align-items:center;gap:8px}
+html.qt-plans .pg-card .pg-cr>button:last-child{flex:0 0 44px;width:44px;height:42px;padding:0;font-size:15px;margin-left:auto}
+html.qt-plans .pg-card .pg-cg{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+html.qt-plans .pg-card .pg-cg>label{flex:1 1 calc(22% - 2px);min-width:84px;font-size:11.5px;white-space:nowrap}
+html.qt-plans .pg-card .pg-cg>label:has(>select){flex-basis:calc(44% - 4px)}
+html.qt-plans .pg-card .pg-cg>:is(label.pg-span,label.tb-lg,.pg-algn){flex:1 1 100%}
+html.qt-plans .pg-card .pg-cg>label :is(input:not([type=checkbox]),select){width:100%;max-width:none;min-width:0;min-height:42px;font-size:15px}
+html.qt-plans .pg-card .pg-cg>label.pg-ck,html.qt-plans .pg-card .pg-cg>label.pg-ck.pg-span{flex:1 1 100%;flex-direction:row;align-items:center;gap:8px;min-height:40px;padding:0;font-size:13px;color:var(--text);white-space:normal}
+html.qt-plans .pg-card label.pg-ck input{width:20px;height:20px;min-width:20px;min-height:20px;flex:none;margin:0}
+html.qt-plans .pg-vcard .pg-cr>select{flex:1 1 calc(100% - 60px);min-height:42px}
+html.qt-plans .pg-vcard .pg-cr>button:last-child{order:1}
+html.qt-plans .pg-vcard .pg-cr>input{order:2;flex:1 1 150px;min-width:0;min-height:42px}
+html.qt-plans .pg-vcard .pg-cr>label.pg-ck{order:2;flex:0 0 auto;display:flex;align-items:center;gap:7px;min-height:42px;font-size:13px;color:var(--text);white-space:nowrap}
+html.qt-plans .pg-vcard .pg-algn .pg-algb{display:flex;width:100%;gap:5px}
+html.qt-plans .pg-vcard .pg-algn .pg-algb button{flex:1 1 auto;min-width:0;min-height:42px;padding:0 6px}
+/* rangées « libellé … valeur » */
+html.qt-plans .pg-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+html.qt-plans .pg-f{flex-wrap:wrap}
+html.qt-plans .pg-f>span{flex:1 1 130px;min-width:0}
+html.qt-plans .pg-f>div{max-width:100%;min-width:0}
+html.qt-plans .pg-f>div:has(>select){flex:0 1 56%}
+html.qt-plans .pg-f>div>select{flex:1 1 auto;width:100%;min-width:0;max-width:none;min-height:40px}
+html.qt-plans .pg-f.tb-lg>span,html.qt-plans .pg-f.tb-lg>div{flex:1 1 100%}
+html.qt-plans .pg-fins{display:block}
+/* ③ lignes des niveaux : libellé et hauteur obtenue à gauche, valeur et ✕ à droite */
+html.qt-plans .pg-fields.pg-hm{grid-template-columns:minmax(0,1fr)}
+html.qt-plans .pg-ets .pg-et{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:0 10px;justify-content:stretch;padding:4px 0}
+html.qt-plans .pg-ets .pg-et>span{grid-area:1/1}
+html.qt-plans .pg-ets .pg-et>.pg-etl{grid-area:2/1;font-weight:600;font-size:12px;color:var(--muted)}
+html.qt-plans .pg-ets .pg-et>div{grid-area:1/2/3/3}
+html.qt-plans .pg-ets .pg-et>button{grid-area:1/3/3/4;width:44px;height:42px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text)}
+/* ② sous-sol : partie visible */
+html.qt-plans .pg-ssp{margin-left:28px;font-size:12.5px;gap:8px}
+html.qt-plans .pg-ssp>span{flex:1 1 100%}
+html.qt-plans .pg-ssp :is(select,input){min-height:40px;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font:15px Inter,system-ui,sans-serif;padding:4px 8px}
+html.qt-plans .pg-ssp select{flex:1 1 100%;max-width:none;min-width:0}
+html.qt-plans .pg-ssp input{width:78px}
+html.qt-plans .pg-ssf>.pg-ck{min-height:40px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+/* ② parties de la façade, ③ appui, ⑤ surfaces */
+html.qt-plans .pg-pact button{min-width:42px;min-height:40px}
+html.qt-plans .pg-pcard{padding:8px 10px}
+html.qt-plans .pg-apb{min-width:40px;min-height:40px}
+html.qt-plans .pg-apd label{flex:1 1 100%;justify-content:space-between}
+html.qt-plans .pg-apd label select{max-width:62%}
+html.qt-plans .pg-c-surf table{width:100%}
+html.qt-plans .pg-c-surf :is(th,td){padding-left:3px;padding-right:3px;font-size:11.5px}
+html.qt-plans .pg-c-surf th{white-space:normal;vertical-align:bottom}
+/* ① tableau des traits */
+html.qt-plans .pm-tab select{width:100%;max-width:none;min-width:0;padding:4px 2px 4px 6px}
+html.qt-plans .pm-cut{min-width:38px}
+@media (max-width:560px),(min-width:860px) and (max-width:1100px){html.qt-plans #plansPanel .pm-tab select{font-size:13.5px;padding-left:4px;padding-right:0}html.qt-plans .pm-tab input[data-pc]{width:64px;padding-left:5px;padding-right:3px}html.qt-plans .pm-cut{min-width:34px}html.qt-plans .pm-tab :is(th,td){padding-left:2px;padding-right:2px}}
+/* le pavé change le type des cases de valeur : celles qui n'ont pas d'habillage à elles gardent les couleurs du thème */
+:where(html.qt-plans #plansPanel input[data-qtn]){background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font:15px Inter,system-ui,sans-serif;box-sizing:border-box}
+html.qt-plans .pg-pcard label{flex:0 1 auto;white-space:nowrap}
+html.qt-plans .pg-pcard input[data-qtn]{width:92px;min-height:40px;background:var(--bg,#0D1117)}
+html.qt-plans .pg-card .pg-cr:has(.pg-x2v)>select{flex:1 1 100%;min-height:42px}
+html.qt-plans .pg-card .pg-cr>.pg-x2v{flex:1 1 auto;min-height:42px}
+html.qt-plans .tbm-list tr.pg-mc.tb-msel>td:has(.pg-apc){grid-column:span 2}
+/* ⑤ pompe à chaleur et autres équipements : une carte par équipement */
+html.qt-plans .pg-objs,html.qt-plans .pg-objs tbody{display:block;width:100%;min-width:0;border:0}
+html.qt-plans .pg-objs thead{display:none}
+html.qt-plans .pg-objs tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 8px;margin:8px 0;padding:8px 10px 10px;border:1px solid var(--border);border-left:4px solid var(--c,#5EC8F2);border-radius:10px;background:var(--surface)}
+html.qt-plans .pg-objs tr>td{grid-column:span 2;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-width:0;padding:0;border:0;background:none}
+html.qt-plans .pg-objs tr>td[data-l]::before{content:attr(data-l);font-size:11px;color:var(--muted);white-space:nowrap}
+html.qt-plans .pg-objs tr>td.pg-ref{grid-column:1/6;flex-direction:row;justify-content:flex-start;align-items:center;gap:6px;font-size:14px}
+html.qt-plans .pg-objs tr>td:last-child{grid-column:6;grid-row:1;align-items:flex-end}
+html.qt-plans .pg-objs tr>td:last-child button{width:44px;height:42px}
+html.qt-plans .pg-objs tr>td:has(select){grid-column:span 3}
+html.qt-plans .pg-objs tr>td:nth-child(n+7):nth-child(-n+8){grid-column:span 3}
+html.qt-plans .pg-objs tr>td :is(input,select){width:100%;min-width:0;max-width:none;min-height:42px;box-sizing:border-box;font-size:15px}
+/* petite tablette couchée : onglets et tableau des traits un peu plus serrés */
+@media (orientation:landscape) and (min-width:860px) and (max-width:1000px){
+  html.qt-plans .tb-tnav button{padding:0 2px;gap:3px;font-size:12px}
+  html.qt-plans .tb-tnav:has(>button:nth-child(5):last-child) button{font-size:11.5px;padding:0 1px;gap:2px}
+}
+/* TABLETTE DEBOUT (ou écran partagé) : le plan en haut, le formulaire dessous sur toute la largeur — deux colonnes y seraient trop étroites */
+@media (orientation:portrait),(max-width:859px){
+  html.qt-plans .pm-grid,html.qt-plans .tb-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  html.qt-plans .pm-side{order:1}
+  html.qt-plans .pm-map{position:static}
+  html.qt-plans .pm-svgw:not(.pm-fullw)>.pm-svg{height:auto;max-height:44dvh}
+  html.qt-plans .tb-grid>.pg-c-masse{order:-1;z-index:6;padding-top:8px;padding-bottom:8px;background-image:linear-gradient(var(--bg,#0D1117),var(--bg,#0D1117));background-blend-mode:normal}
+  html.qt-plans .tb-grid>.pg-c-masse:has(details[open]){position:static}
+  html.qt-plans .tb-grid>.pg-c-masse .pm-svgw:not(.pm-fullw)>.pm-svg{max-height:34dvh}
+  html.qt-plans .tb-grid .pg-shw{max-width:min(100%,calc(34dvh * var(--ar,1.4)))}
+  html.qt-plans .tb-grid>.pg-c-masse>h3{margin-bottom:6px}
+  html.qt-plans .pg-split{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px}
+  html.qt-plans .pg-split>.pg-sr{order:-1;overflow:visible;padding-right:0}
+  html.qt-plans .pg-split>.pg-sr>.pg-s{margin:0;padding-top:4px;padding-bottom:4px}
+  html.qt-plans .pg-split .pg-shw{max-width:min(100%,calc(36dvh * var(--ar,1.4)))}
+  html.qt-plans .pg-objsplit>.pg-sr{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
+  html.qt-plans .pg-objsplit>.pg-sr>.pg-s{min-width:0}
+  html.qt-plans .pg-objsplit .pg-shw{max-width:min(100%,calc(30dvh * var(--ar,1.4)))}
+  html.qt-plans .pg-objsplit .pg-osvg{max-height:26dvh}
+  html.qt-plans .pg-objsplit .pg-c-osk>h3>small{display:none}
+  html.qt-kp-open #plansPanel .pg-sr{padding-bottom:0!important}
+  html.qt-kp-open #plansPanel .pg-sl{padding-bottom:max(260px,60dvh)}
+  /* pavé ouvert : le plan se réduit, pour que la case en cours de saisie reste visible entre les deux */
+  html.qt-kp-open.qt-plans .tb-grid>.pg-c-masse .pm-svgw:not(.pm-fullw)>.pm-svg{max-height:24dvh}
+  html.qt-kp-open.qt-plans .tb-grid .pg-shw{max-width:min(100%,calc(24dvh * var(--ar,1.4)))}
+  html.qt-kp-open.qt-plans .pg-split .pg-shw{max-width:min(100%,calc(24dvh * var(--ar,1.4)))}
+  html.qt-kp-open.qt-plans .pg-objsplit .pg-shw{max-width:min(100%,calc(20dvh * var(--ar,1.4)))}
+  html.qt-kp-open.qt-plans .pg-objsplit .pg-osvg{max-height:18dvh}
+  html.qt-plans .qt-kp{left:10px;right:10px;margin:0 auto;width:auto;max-width:640px}
+  html.qt-plans .pm-map:has(.pm-fullw)>.pm-card,html.qt-plans .pm-map:has(.pm-fullw)>.pm-card.vide{width:auto;max-width:none;right:max(10px,env(safe-area-inset-right,0px))}
+}
+/* très étroit (écran partagé) : la barre des étapes et les cartes se resserrent */
+@media (max-width:560px){
+  html.qt-plans .pg-head.tb-bar{gap:4px;padding-left:6px;padding-right:6px}
+  html.qt-plans .tb-bar .tb-steps{gap:3px;min-width:0}
+  html.qt-plans .tb-bar .tb-steps button{min-width:36px;padding-left:6px;padding-right:6px}
+  html.qt-plans .tb-bar .tb-steps button .tb-sl{font-size:11.5px}
+  html.qt-plans .tb-bar .pg-undo button{min-width:34px;width:34px;padding:0}
+  html.qt-plans .tb-bar [data-a="open3d"]{white-space:nowrap;font-size:12px;padding-left:7px;padding-right:7px}
+  html.qt-plans .tb-bar .pg-undo{gap:2px}
+}

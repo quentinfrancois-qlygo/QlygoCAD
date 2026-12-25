@@ -736,3 +736,22 @@ html.qt-plans .pg-ogrid .pg-add{height:auto;min-height:44px;white-space:normal;l
 html.qt-plans .tb-fintabs>section{margin-top:0}
 html.qt-plans .pg-c-surf>div:has(>table){overflow-x:auto;-webkit-overflow-scrolling:touch}
 html.qt-plans .tb-tnav.tb-n6 button{flex-basis:calc(33.3% - 4px)}
+/* ===== MODE INTÉGRÉ (html.qt-hote) : affiché dans la fiche QLYGO « mode avancé » — la fiche a déjà les étapes, l'enregistrement et la sortie ===== */
+html.qt-hote #plansPanel [data-a="tbSave"],html.qt-hote #plansPanel [data-a="tbQuit"],html.qt-hote #plansPanel [data-a="tbFull"],html.qt-hote #plansPanel [data-a="rep"],html.qt-hote #plansPanel [data-step="pret"],html.qt-hote #plansPanel .pg-valid{display:none!important}
+html.qt-hote[data-etape="masse"] #plansPanel .tb-steps [data-step]:not([data-step="masse"]){display:none!important}
+html.qt-hote:not([data-etape="masse"]) #plansPanel .tb-steps [data-step="masse"]{display:none!important}
+html.qt-hote[data-etape="3d"] .pg3dOvB{display:none!important}
+/* plans figés (en attente de validation) : on regarde, on ne change rien */
+html.qt-gele #plansPanel :is(input,select,textarea){pointer-events:none;opacity:.7}
+html.qt-gele #plansPanel button:not([data-step]):not([data-tab]):not([data-a="open3d"]):not(.pm-zoom):not(.pg-fsb):not(.tb-tnav button):not(.tb-more){pointer-events:none;opacity:.45}
+html.qt-gele #plansPanel .pg-shw>:not(img),html.qt-gele #plansPanel .pm-svg *{pointer-events:none}
+/* dans la fiche : la barre du haut porte déjà le trait orange de la charte */
+html.qt-hote #plansPanel.pg-x,html.qt-hote.qt-plans .pg-head.tb-bar{border-top:none}
+/* tablette : boutons de fin du plan masse sur deux lignes (le bouton principal prend toute la largeur) ; cinq onglets sans texte coupé */
+html.qt-plans .pm-btns{flex-wrap:wrap}
+html.qt-plans .pm-btns .pg-add{flex:1 1 auto;min-height:46px;height:auto}
+html.qt-plans .pm-btns .pm-go{flex:1 1 100%;min-height:50px;order:-1}
+html.qt-plans .tb-tnav:has(>button:nth-child(5):last-child) button{font-size:12px;padding:0 2px;gap:3px}
+html.qt-plans .tb-tnav:has(>button:nth-child(5):last-child) button i{width:16px;height:16px;font-size:10px}
+/* dans la fiche il n'y a pas de zone de dessin à montrer */
+html.qt-hote #plansPanel [data-a="pmFocus"]{display:none!important}

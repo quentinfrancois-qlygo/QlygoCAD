@@ -55,6 +55,30 @@
   .poprow span { min-width: 60px; color: #8892B0; }
   .poprow input[type=color] { width: 34px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
   .poprow select { background: #1E2535; color: #F0F0F0; border: 1px solid #2A3348; border-radius: 6px; padding: 3px 6px; }
+  /* affichée dans la fiche QLYGO (mode avancé) */
+  #bCmp, #bImg, #bPlus, #cmp { display: none; }
+  .hote #bCmp { display: inline-block; }
+  .hote .bar > .grp:first-child, .hote #info { display: none; }
+  .hote .bar > .grp:nth-of-type(n+5) { display: none; }
+  .hote.plus .bar > .grp:nth-of-type(n+5) { display: flex; }
+  .hote .bar { right: 64px; z-index: 6; }
+  .hote .qt-bar { display: none !important; }
+  .hote .pop { z-index: 30; }
+  .hote #bPlus { z-index: 7; }
+  .hote .bar button { min-height: 40px; padding: 6px 12px; }
+  .hote .bar .mini { padding: 2px 8px !important; }
+  .hote .tnt input { width: 36px; height: 34px; }
+  .hote #bPlus { display: block; position: fixed; right: 10px; top: 10px; width: 48px; height: 48px; font-size: 22px; background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; }
+  .hote.plus #bPlus { background: var(--primary); color: #1a1205; }
+  .hote #bImg { display: block; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 50px; padding: 0 20px; font-size: 15px; font-weight: 700; background: var(--primary); color: #1a1205; border-radius: 12px; z-index: 8; }
+  .hote #bImg.ok { background: #16A34A; color: #fff; }
+  .hote.cmp #cmp { display: block; }
+  #cmp { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+  #cmpC { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #cmpK { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; pointer-events: auto; touch-action: none; cursor: ew-resize; background: linear-gradient(90deg, transparent 20px, var(--primary) 20px, var(--primary) 24px, transparent 24px); }
+  #cmpK b { position: absolute; top: 50%; left: -4px; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%; background: var(--primary); color: #1a1205; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  #cmp i { position: absolute; bottom: 20px; font-style: normal; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: rgba(13,17,23,.85); color: #F0F0F0; }
+  #cmpA { left: 14px; } #cmpB { left: 50%; margin-left: 40px; }
   #err { position: fixed; right: 10px; bottom: 10px; max-width: 420px; background: #3a1d1d; border: 1px solid #a33; color: #fbb; border-radius: 10px; padding: 8px 12px; display: none; }
 </style>
 </head>
@@ -63,7 +87,7 @@
 <div id="wait">🧊 Vue 3D — en attente de QlygoCAD…<br><br>Ouvre la <b>Création de plans</b> dans QlygoCAD : la maison s'affiche ici et suit chaque changement.</div>
 <div class="bar">
   <div class="grp"><span class="ttl">🧊 Vue 3D<small id="nom"></small></span></div>
-  <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button></div>
+  <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button><button id="bCmp" title="Comparer avant et après : glisser le curseur orange">↔ Comparer</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
   <div class="grp"><button class="tnt tntB" id="bTeinte" title="Teinte de l'enduit après travaux : celle de la page Renseignements du dossier. Clic = nuancier (STO, Parex, PRB…) pour ESSAYER d'autres teintes sur la maquette"><i id="tSw"></i><span id="tNom">teinte</span></button><button id="tRet" class="mini" style="display:none" title="Revenir à la teinte des plans (celle du dossier)">↺</button><button id="tKeep" class="mini" style="display:none" title="Garder cette teinte dans les plans (à la place de celle du dossier)">📌</button><label class="tnt" title="Couleur de la TOITURE (avant = après travaux). Par défaut : celle du toit actuel lue sur la photo aérienne IGN. La changer ici l'enregistre dans le plan ; ↺ = revenir à la photo aérienne"><input type="color" id="toitC" list="toitL" value="#c45a3c"><span id="toitN">toiture</span></label><button id="toitR" class="mini" title="Toiture : revenir à la couleur de la photo aérienne">↺</button><label class="tnt" title="Couleur des MENUISERIES après travaux (coloris de la page Renseignements du dossier QLYGO si les menuiseries sont changées). La changer ici l'enregistre dans le plan"><input type="color" id="menuC" list="menuL" value="#f5f5f3"><span id="menuN">menuiseries</span></label></div>
   <datalist id="toitL"><option value="#c45a3c"><option value="#9a5a3e"><option value="#7d4a33"><option value="#5d5f63"><option value="#4a5058"><option value="#2e3034"><option value="#b08a63"></datalist>
@@ -76,6 +100,8 @@
 Retenue d’une fois sur l’autre. Si la vue rame, elle baisse d’un cran toute seule.">✨ Normale</button></div>
   <div class="grp"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE, distances aux limites, altitudes NGF — ▾ = choisir lesquelles">Cotes</button><button id="bDimM" class="mini" title="Choisir les cotes affichées, type par type">▾</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
+<div id="cmp"><canvas id="cmpC"></canvas><i id="cmpA">Avant</i><i id="cmpB">Après</i><div id="cmpK"><b>↔</b></div></div>
+<button id="bImg" title="Garder cette vue, avant et après travaux, dans le dossier">📷 Ajouter l'image au dossier</button><button id="bPlus" title="Autres réglages de la 3D">⋯</button>
 <div id="qMsg"></div>
 <div id="dimMenu" class="pop"><b>Cotes affichées</b>
   <label><input type="checkbox" data-dt="dim"> Dimensions de la maison <small>(largeur, profondeur)</small></label>
@@ -115,9 +141,11 @@ const $ = id => document.getElementById(id);
 window.addEventListener('error', e => { const b = $('err'); b.style.display = 'block'; b.textContent = '⚠ ' + (e.message || e); });
 
 // ---------------------------------------------------------------- liaison avec QlygoCAD
-let ch = null; try { ch = new BroadcastChannel('qlygocad-3d'); } catch (e) { }
+const HOTE = /[?&]hote=1(&|$)/.test(location.search);   // affichée dans la fiche QLYGO (mode avancé) : canal à part, barre allégée, comparaison avant / après, image pour le dossier
+if (HOTE) document.documentElement.classList.add('hote');
+let ch = null; try { ch = new BroadcastChannel(HOTE ? 'qlygocad-3d-hote' : 'qlygocad-3d'); } catch (e) { }
 const seen = {};
-function send(m) { m.from = 'v3d'; m.mid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { ch && ch.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.3dWin', JSON.stringify(m)); } catch (e) { } }
+function send(m) { m.from = 'v3d'; m.mid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { ch && ch.postMessage(m); } catch (e) { } if (HOTE) return; try { localStorage.setItem('qlygocad.3dWin', JSON.stringify(m)); } catch (e) { } }
 let data = null, got = false;
 function onMsg(m) {
   if (!m || m.from !== 'main') return; if (m.mid) { if (seen[m.mid]) return; seen[m.mid] = 1; }
@@ -127,7 +155,7 @@ function onMsg(m) {
   if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
 }
 if (ch) ch.onmessage = e => onMsg(e.data);
-window.addEventListener('storage', e => { if (e.key === 'qlygocad.3dMain' && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (_) { } } });
+window.addEventListener('storage', e => { if (!HOTE && e.key === 'qlygocad.3dMain' && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (_) { } } });
 const hello = () => { if (!got) { send({ t: 'hello' }); setTimeout(hello, 800); } }; hello();
 window.addEventListener('beforeunload', () => send({ t: 'bye' }));
 
@@ -1679,7 +1707,7 @@ let anim = null, dirty = true;
 function applyCam() { if (SV.on && SV.mesh) { svCam(); return; } const { th, ph, r, tgt } = cam; camera.position.set(tgt.x + r * Math.sin(ph) * Math.sin(th), tgt.y + r * Math.cos(ph), tgt.z + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(tgt); dirty = true; }
 const PRESET = { iso: [-0.62, 1.2], isoar: [Math.PI - 0.62, 1.2], avant: [0, 1.45], arriere: [Math.PI, 1.45], 'pignon-g': [-Math.PI / 2, 1.45], 'pignon-d': [Math.PI / 2, 1.45], top: [0, 0.02] };
 function camTo(k, now) {
-  const wide = centerP && (k === 'iso' || k === 'isoar' || k === 'top'), p = PRESET[k] || PRESET.iso, to = { th: p[0], ph: p[1], r: (wide ? radiusP : radius0) * (k === 'top' ? 1.05 : 1), tgt: (wide ? centerP : center).clone() };   // 3/4 et dessus : toute la parcelle
+  const wide = centerP && (k === 'top' || !HOTE && (k === 'iso' || k === 'isoar')), p = PRESET[k] || PRESET.iso, to = { th: p[0], ph: p[1], r: (wide ? radiusP : radius0) * (k === 'top' ? 1.05 : 1), tgt: (wide ? centerP : center).clone() };   // 3/4 et dessus : toute la parcelle (dans la fiche QLYGO, le 3/4 cadre la maison : c'est l'image du dossier)
   let d = to.th - cam.th; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; to.th = cam.th + d;
   if (now) { Object.assign(cam, to); applyCam(); return; }
   const from = { th: cam.th, ph: cam.ph, r: cam.r, tgt: cam.tgt.clone() }, t0 = performance.now();
@@ -1832,10 +1860,33 @@ $('svPickSkip').onclick = () => { if (SV.pick) { SV.pick.i++; svPickShow(); } };
 $('svPickOk').onclick = () => svPickEnd(true);
 $('svPickNo').onclick = () => svPickEnd(false);
 
+// COMPARER (fiche QLYGO) : l'APRÈS est la 3D vivante ; l'AVANT est une image de la même vue, posée par-dessus à gauche du curseur, refaite dès que la vue s'arrête
+const CMP = { on: false, x: 0.5, t: 0, lock: false, sig: '', frais: false, n: 0 };   // frais : l'image suivante montre déjà la comparaison à jour (sinon elle se referait sans fin) ; n : nombre de fois refaite
+const cmpPos = () => { const k = $('cmpK'); k.style.left = (CMP.x * 100) + '%'; $('cmpC').style.clipPath = 'inset(0 ' + ((1 - CMP.x) * 100) + '% 0 0)'; };
+const camSig = () => [cam.th, cam.ph, cam.r, cam.tgt.x, cam.tgt.y, cam.tgt.z, innerWidth, innerHeight].map(v => Math.round(v * 1e4)).join();
+function vueImage(m) {   // la vue du moment en « avant » ou « après », sans repère ni sélection
+  const m0 = mode, l0 = showLbl, d0 = showDim, s0 = selKey; CMP.lock = true; mode = m; showLbl = false; showDim = false; selKey = null; build(); updateGhosts(); labels.forEach(l => { l.visible = false; }); renderer.render(scene, camera);
+  const c = document.createElement('canvas'), k = Math.min(1, 1600 / cv.width); c.width = Math.round(cv.width * k); c.height = Math.round(cv.height * k); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+  mode = m0; showLbl = l0; showDim = d0; selKey = s0; build(); CMP.lock = false; return c;
+}
+function cmpRefait() { if (!CMP.on || !data) return; const c = vueImage('avant'), t = $('cmpC'); t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c, 0, 0); t.style.visibility = 'visible'; CMP.sig = camSig(); CMP.frais = true; CMP.n++; dirty = true; }
+function cmpSale() { if (!CMP.on || CMP.lock) return; if (camSig() !== CMP.sig) $('cmpC').style.visibility = 'hidden'; clearTimeout(CMP.t); CMP.t = setTimeout(() => { if (anim || drag) cmpSale(); else cmpRefait(); }, 220); }
+function cmpSet(on) { CMP.on = !!on; document.documentElement.classList.toggle('cmp', CMP.on); $('bCmp').classList.toggle('on', CMP.on); clearTimeout(CMP.t);
+  if (CMP.on) { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.remove('on')); build(); cmpPos(); cmpRefait(); } }
+if (HOTE) {
+  showLbl = false; showDim = false; $('bLbl').classList.remove('on'); $('bDim').classList.remove('on');
+  $('bCmp').onclick = () => { if (CMP.on) { cmpSet(false); document.querySelector('[data-mode="apres"]').click(); } else cmpSet(true); };
+  $('gMode').addEventListener('click', e => { if (e.target.dataset.mode && CMP.on) { CMP.on = false; document.documentElement.classList.remove('cmp'); $('bCmp').classList.remove('on'); } }, true);
+  let kd = false; const K = $('cmpK'); K.addEventListener('pointerdown', e => { kd = true; K.setPointerCapture(e.pointerId); e.preventDefault(); });
+  K.addEventListener('pointermove', e => { if (kd) { CMP.x = Math.max(0.03, Math.min(0.97, e.clientX / innerWidth)); cmpPos(); } }); ['pointerup', 'pointercancel'].forEach(t => K.addEventListener(t, () => { kd = false; }));
+  $('bPlus').onclick = () => document.documentElement.classList.toggle('plus');
+  $('bImg').onclick = () => { if (!data) return; const a = vueImage('avant').toDataURL('image/jpeg', 0.86), b = vueImage('apres').toDataURL('image/jpeg', 0.86); if (CMP.on) cmpRefait();
+    try { window.parent.postMessage({ qc: 1, t: 'image3d', avant: a, apres: b }, location.origin); } catch (e) { } const B = $('bImg'); B.textContent = '✓ Image ajoutée'; B.classList.add('ok'); setTimeout(() => { B.textContent = '📷 Ajouter l’image au dossier'; B.classList.remove('ok'); }, 2200); };
+}
 resize(); applyCam();
 let qPrev = false;
-(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); const qR = dirty; const svOn = SV.on && !!SV.mesh; if (G3D.tiles && G3D.on && !svOn) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = !svOn && camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); if (svOn) svHideAll(); renderer.render(scene, camera); dirty = false; } qFrame(t, qR, qPrev); qPrev = qR; })(performance.now());
-window.QCAD_3D = { get data() { return data; }, TER, PARC_U, PARC_MAT, renderer, G3D, SV, svStart, svOnKey, svStop, svNudge, svPlace, svPose, svPickStart, svPickPts, svSolve, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, get root() { return root; }, objMeshes, get selObj() { return selObj; }, get selKey() { return selKey; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene };
+(function loop(t) { requestAnimationFrame(loop); if (anim) anim(t); const qR = dirty; const svOn = SV.on && !!SV.mesh; if (G3D.tiles && G3D.on && !svOn) { camera.updateMatrixWorld(); G3D.tiles.update(); } if (dirty) { updateGhosts(); labels.forEach(l => { l.visible = !svOn && camera.position.clone().sub(l.userData.p || l.position).dot(l.userData.n) > 0; }); if (svOn) svHideAll(); renderer.render(scene, camera); dirty = false; if (HOTE) { if (CMP.frais) CMP.frais = false; else cmpSale(); } } qFrame(t, qR, qPrev); qPrev = qR; })(performance.now());
+window.QCAD_3D = { get data() { return data; }, CMP, TER, PARC_U, PARC_MAT, renderer, G3D, SV, svStart, svOnKey, svStop, svNudge, svPlace, svPose, svPickStart, svPickPts, svSolve, g3dStart, g3dCalib, g3dMatrix, l93ToWgs, wgsToEcef, get picks() { return picks; }, get root() { return root; }, objMeshes, get selObj() { return selObj; }, get selKey() { return selKey; }, camTo, setMode: m => { mode = m; build(); }, camera, cam, applyCam, renderer, scene, CMP, cmpSet, vueImage };
 </script>
 </body>
 </html>

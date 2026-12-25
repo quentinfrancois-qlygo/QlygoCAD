@@ -10,6 +10,8 @@
   const dyn = $('dyn'), dynread = $('dynread'), dynedit = $('dynedit'), dyninput = $('dyninput');
   const cmd = $('cmd'), cmdhist = $('cmdhist');
 
+  // MODE INTÉGRÉ (?hote=1) : QlygoCAD affiché DANS la fiche QLYGO (mode avancé), piloté par la page qui l'affiche — voir « MODE INTÉGRÉ »
+  var HOTE = null; try { if (/[?&]hote=1(&|$)/.test(location.search) && window.parent !== window) HOTE = { pd: null, etape: 'masse', gele: false, ouvert: false, occupe: 0 }; } catch (e) { }
   const scene = G.createScene();
   let ltOnSel = false;
   let empHover = null, empPicks = [], empMode = null, empDrag = null, _empHit = null, _empHoverT = 0;   // emprise au sol (voir « EMPRISE AU SOL »)   // type de trait réglé pour une sélection (voir resetLinetypeAfterSel)
@@ -2070,6 +2072,7 @@
       ['🔻 Fenêtre triangulaire / 〽 Lambrequins (④ Objets › Avancées)', 'Fenêtre triangulaire : dans un PIGNON, sa pente suit celle du toit (ou la pente tapée) ; « Base à » depuis le sol. Lambrequins : planche de bois découpée (dents ou festons) sous le bord du toit — sous l’égout au bout du débord, ou sous les rampants sur un pignon ; hauteur et largeur du motif réglables.'],
       ['👆 Tablette / écran tactile', 'Dans les plans (zone de dessin, plans de façade de la Création de plans, plan masse) : 1 doigt qui glisse = clic gauche maintenu (déplacer une menuiserie, un objet, une poignée, ou glisser un bouton ＋ sur le plan) ; toucher bref = clic ; deux touchers rapides = double-clic ; APPUI LONG = clic droit ; 2 doigts = déplacer la vue ; pincer / écarter = zoom. Sur le plan de façade, glisser le FOND (pas sur une menuiserie / un objet) fait défiler la page ; sur le plan masse, il déplace la vue. Bouton ＋ (objet, menuiserie) : un toucher l’ajoute sur la façade affichée, à placer ensuite au doigt. En 3D : 1 doigt = tourner (ou glisser l’objet touché), 2 doigts = déplacer, pincer = zoom, double toucher = vue 3/4. Les listes et panneaux défilent normalement.'],
       ['📱 Mode tablette (QlygoCAD en ligne)', 'Sur une tablette (iPad…), QlygoCAD en ligne (qlygo.fr/qlygocad, ou le bouton « Ouvrir dans QlygoCAD » de la fiche dossier) s’ouvre directement sur la Création de plans, en PLEIN ÉCRAN (Android : dès le premier toucher, bouton ⛶ pour basculer ; iPad : Safari quitte le plein écran à chaque saisie, donc ouvrir QLYGO depuis son icône sur l’écran d’accueil, le ⛶ l’explique), sans bandeau QlygoCAD : UNE seule barre en haut = les étapes ① à ⑤ (en chiffres, l’étape ouverte en clair) et 🚦 Validation, ↶ ↷, 🧊 Vue 3D, 💾 Enregistrer et ⋯ (menu : 📥 Repérage travaux, ⇄ Miroir de façade, 🚪 Quitter = retour à la fiche du dossier QLYGO, en proposant d’enregistrer). Le choix de la façade (Avant, Arrière, Pignon G, Pignon D) est en tête de la colonne de gauche. Pas de dessin classique, ni ruban ni ligne de commande. ① Plan masse = des ONGLETS à gauche (Cotes · Épaisseurs · Voirie · Position · Validation : une seule étape affichée, « Valider cette étape » passe à l’onglet suivant, ✓ = faite ; l’explication se déplie en la touchant), le plan masse à droite : PINCER à 2 doigts = zoom (le plan suit les doigts), glisser = déplacer la vue ; bouton ⛶ Plein écran (en haut du plan) = le plan sur TOUT l’écran, ✕ Réduire pour revenir ; toucher un trait du plan (même en plein écran) ouvre sa cote dans le pavé, prête à taper. ② Maison & toiture = mêmes ONGLETS (Style · Dimensions · Sous-sol · Toiture · Annexes · Parties · Extensions · Fin, puis ③ ; toucher un autre onglet que Style = choisir le style plus tard), le plan (vue de dessus ou façade DP4) à droite ; les onglets par façade (Parties, Extensions) affichent la façade. ③ Menuiseries = onglets Menuiseries · Niveaux (lignes RDC, étages, soubassement) · Terminé ; l’onglet Menuiseries = une LISTE COURTE (une ligne par menuiserie : M2 · Fenêtre · 1,2 × 1,25 · RDC) et UNE fiche ouverte : toucher une ligne ouvre sa fiche ; les cotes sont sur une rangée, le type, le niveau, les vantaux et le volet se choisissent en touchant un bouton ; une menuiserie ajoutée ouvre sa fiche ; toucher une menuiserie sur le plan ouvre aussi sa fiche (la glisser la déplace toujours) ; « Façade suivante » passe à l’onglet suivant, puis à ④. ④ Objets = un ONGLET par catégorie à ajouter (Façade · Avancées · Toiture · Eaux pluv. · Terrain), les objets posés restent listés dessous. ⑤ Isolation & finitions = une section par ONGLET (Teinte · Après travaux · Surfaces · Matériau · ITE · Enduit D3), l’onglet choisi reste quand on change de façade. PLEIN ÉCRAN PARTOUT : chaque façade (③ Menuiseries, ④ Objets, ⑤ Isolation & finitions, vue façade de ②) a son bouton ⛶ Plein écran (en bas à droite du plan) = la façade sur TOUT l’écran, ✕ Réduire pour revenir ; pincer à 2 doigts = zoom fluide (le plan suit les doigts), ⟲ = revenir au plan entier ; en plein écran, toucher une menuiserie / un objet le sélectionne et le glisser le déplace (sa fiche se voit en réduisant). Le choix reste d’une étape à l’autre. Sur ordinateur, rien ne change.'],
+      ['📋 Plans dans la fiche QLYGO (mode avancé)', 'Dans QLYGO, un dossier créé en mode « Avancé » affiche QlygoCAD directement dans ses étapes Plan masse, Façades et 3D : mêmes écrans que le mode tablette, sans Quitter ni Enregistrer (le plan part tout seul dans le brouillon, toutes les secondes et demie). Le repérage (façades, menuiseries entourées sur la photo, isolant, teintes) arrive tout seul : une façade modifiée dans la fiche est mise à jour dans le plan, les autres ne bougent pas. « Plan masse validé » passe aux façades ; la 1re ouverture des façades commence par ② (hauteurs et toit). Vue 3D dans la fiche : « Avant travaux », « Après travaux », « ↔ Comparer » (glisser la poignée ronde ↔ : avant à gauche, après à droite), 3/4 = la maison en gros plan, « 📷 Ajouter l’image au dossier » = la vue affichée, avant et après, rangée dans la DP6 ; ⋯ = les autres réglages (terrain, Google, mesures…). Plans envoyés en validation = figés : on regarde, on ne change rien, jusqu’à « Modifier les plans » dans l’étape Finaliser.'],
       ['🔢 Cotes au pavé numérique (tablette)', 'Sur tablette, toucher une cote ouvre le PAVÉ QlygoCAD en bas à DROITE, sous le plan (le clavier de l’iPad ne s’ouvre plus et le formulaire n’est jamais caché) : 0-9, virgule, ⌫ = effacer le dernier chiffre, C = tout effacer, − = valeur négative, ▶ / ◀ = valide et passe au champ suivant / précédent, OK ✓ = valide et ferme ; toucher ailleurs valide aussi. Le 1er chiffre tapé remplace la valeur affichée (surlignée). La virgule s’affiche, les calculs lisent un point.'],
       ['⌨ Barre de touches (tablette)', 'Sur un appareil tactile, une barre flottante remplace le clavier : Échap, ↩ Entrée, ⌫ Suppr, ↶ Annuler, ↷ Rétablir, et ⇧ Maj / Alt / Ctrl qui restent enfoncées jusqu’au toucher suivant (Alt = glisser sans accroche). ⠿ = la déplacer, ▾ = la replier. Dans le dessin, ⌨ ouvre le clavier de l’écran sur la ligne de commande (taper une commande, une longueur…) et ☰ affiche les commandes courantes (Ligne, Déplacer, Décaler, Cote…) à lancer d’un toucher. Sur tablette, le ruban garde des boutons à taille du doigt et défile en le glissant ; dans le navigateur, la Vue 3D s’ouvre par-dessus le dessin (✕ Fermer la 3D pour revenir).'],
       ['↔ Glisser une avancée (plan de façade)', 'Clic sur l’avancée = sélection ; glisser = déplacer (gauche / droite, haut / bas ; les lambrequins restent sous le toit) ; points ORANGE gauche / droit = largeur.'],
@@ -2362,6 +2365,7 @@
     const d = document.createElement('div'); d.innerHTML = html; cmdhist.appendChild(d);
     while (cmdhist.children.length > 60) cmdhist.removeChild(cmdhist.firstChild);
     cmdhist.scrollTop = cmdhist.scrollHeight;
+    if (HOTE && /^\s*(⚠|⛔)/.test(d.textContent) && !/base enregistrée|Teinte :/i.test(d.textContent) && typeof qtToast === 'function') qtToast(d.textContent.slice(0, 220), 6000);   // mode intégré : pas de console visible
   }
   cmd.addEventListener('input', acUpdate);
   cmd.addEventListener('blur', () => setTimeout(acHide, 120));
@@ -4180,7 +4184,7 @@
   // Cadre résolu d'une case : depuis le rectangle lié s'il existe, sinon le vp stocké.
   function resolvedVp(page, i, w) {
     const vps = ensureViewports(page, QCAD.layouts[page.template]);
-    const rect = mepRectFor(page.template, page.scaleDenom, page.facade || '', i);
+    const rect = page.seul ? null : mepRectFor(page.template, page.scaleDenom, page.facade || '', i);
     if (rect) {
       const bb = R._bbox(rect), rw = Math.max(1, bb[2] - bb[0]);
       // Ajustement à la LARGEUR de la case : toutes les cases d'une page ont la même
@@ -4398,7 +4402,7 @@
     const st = (stOverride !== undefined) ? stOverride : (scaleStyles[String(nominal || '')] || scaleStyles[String(Math.round(sdEff))] || null);
     const a = R.screenToWorld(vw, clip.x, clip.y + clip.h), b = R.screenToWorld(vw, clip.x + clip.w, clip.y);
     const mx0 = Math.min(a.x, b.x), my0 = Math.min(a.y, b.y), mx1 = Math.max(a.x, b.x), my1 = Math.max(a.y, b.y);
-    const pad = Math.max(1, (mx1 - mx0) * 0.03), cand = queryIndex(mx0 - pad, my0 - pad, mx1 + pad, my1 + pad);
+    const pad = Math.max(1, (mx1 - mx0) * 0.03), cand = queryIndex(mx0 - pad, my0 - pad, mx1 + pad, my1 + pad).filter(e => !(page && page.seul) || page.seul(e, zi));
     const m = {}; for (const l of scene.layers) m[l.id] = l.visible && !l.frozen && (printMode ? !l.noPrint : true);
     const vis = e => { const bb = R._bbox(e); return !(bb[2] < mx0 || bb[0] > mx1 || bb[3] < my0 || bb[1] > my1); };
     const ok = e => m[e.layer] && !e._lib && !e.noPrint && !e.mepTarget && vis(e);
@@ -4436,7 +4440,7 @@
     const a = R.screenToWorld(vw, clip.x, clip.y + clip.h), b = R.screenToWorld(vw, clip.x + clip.w, clip.y);
     const mx0 = Math.min(a.x, b.x), my0 = Math.min(a.y, b.y), mx1 = Math.max(a.x, b.x), my1 = Math.max(a.y, b.y);
     const pad = Math.max(1, (mx1 - mx0) * 0.03);
-    const cand = queryIndex(mx0 - pad, my0 - pad, mx1 + pad, my1 + pad);
+    const cand = queryIndex(mx0 - pad, my0 - pad, mx1 + pad, my1 + pad).filter(e => !(page && page.seul) || page.seul(e, zi));
     // À l'écran : on affiche les calques guides (noPrint). À l'IMPRESSION (printMode) : on les retire.
     const m = {}; for (const l of scene.layers) m[l.id] = l.visible && !l.frozen && (printMode ? !l.noPrint : true);
     const lc = id => layerById(id).color, lp = id => { const l = layerById(id); return l.penMm != null ? l.penMm : 0.25; };
@@ -6109,6 +6113,7 @@
     try { return c.toDataURL('image/jpeg', 0.55); } catch (e) { return ''; }
   }
   function saveCurrent(ask) {
+    if (HOTE) { hoteEnvoi(true); return true; }
     // Plan lié à un dossier QLYGO -> on enregistre DANS le dossier (pas dans le navigateur).
     if (currentDossier) { if (editingBase) setBaseMode(false); saveDossierPlan(); return true; }
     if (editingBase) return ask ? saveAsBaseConfirm() : false;   // plan de base : jamais d'enregistrement « silencieux »
@@ -8204,14 +8209,14 @@
     const zm = Math.max(...top.slice(1, -1).map(q => q[1])), um = top.slice(1, -1).filter(q => q[1] > zm - 1).map(q => q[0]);
     return { W, D, DL, DR, top: pts, zmax: zm, umax: (Math.min(...um) + Math.max(...um)) / 2, zw: [z0, zW], He, Hf: k(RF.Hf), Hs: Math.max(0, k(M.Hs)), lv, flat, sides, ite: k(M.ite) > 0 ? k(M.ite) : 140, d3: Math.max(10, k(M.d3 == null ? 0.01 : M.d3)) };
   }
-  function dp3Place(G0) {
+  function dp3Place(G0, F0) {   // F0 : cadres imposés (pièces du mode intégré)
     pgSpace();
     scene.entities = scene.entities.filter(e => !e.dp3); selected = selected.filter(e => !e.dp3);
     const dir0 = dp3Dir(G0), g0 = dp3Geom(G0, dir0); if (!g0 || !(g0.W > 500)) return 0;
     const M = G0.maison || {}, main = pgBoxes(M, v => Math.round((+v || 0) * 1000)).find(b => b.main), finOf = vk => main ? pgFin(pgEff(vk), main) : '';
     const wTot = Math.max(g0.W, k1(M.L), k1(M.P)) + 2 * g0.D + 9000, hTot = g0.Hs + Math.max(g0.Hf, g0.He) + 5500;
-    let F = dpFrames(3), own = false;
-    if (F.length) {   // colonne de chaque cadre : le titre (FAÇADE AVANT, PIGNON GAUCHE…) au-dessus, dans la largeur du cadre
+    let F = F0 || dpFrames(3), own = false;
+    if (F.length && !F0) {   // colonne de chaque cadre : le titre (FAÇADE AVANT, PIGNON GAUCHE…) au-dessus, dans la largeur du cadre
       const T = scene.entities.filter(e => e.type === 'text' && !e.dp3 && e.points && e.points[0]);
       F.forEach(f => { let best = null, bd = Infinity; PG_VIEWS.forEach(([vk]) => T.forEach(e => { if (!PG_LABEL[vk].test(e.text || '')) return; const q = e.points[0]; if (q.y < f.b[3] || q.x < f.b[0] - 8000 || q.x > f.b[2] + 8000) return; const d = q.y - f.b[3]; if (d < bd) { bd = d; best = vk; } })); f.vk = best || dir0; }); }
     if (!F.length) { own = true;   // pas de tableau DPC03 : 2 cadres à nous, au-dessus du DP2 / du tableau DPC04, sinon à droite du dessin
@@ -8267,9 +8272,9 @@
     return F.length;
   }
   let pm2Own = false;
-  function pm2Place(G0) {
+  function pm2Place(G0, F0) {
     pgSpace();
-    const pm = G0.pm; if (!pm) return 0; let F = pm2Frames();
+    const pm = G0.pm; if (!pm) return 0; let F = F0 || pm2Frames();
     scene.entities = scene.entities.filter(e => !e.pm2); selected = selected.filter(e => !e.pm2);
     pm2Own = !F.length; if (!F.length) F = pm2OwnFrames(pm);
     if (!F.length) { markSceneDirty(); return 0; }
@@ -8643,8 +8648,10 @@
   function pgShotPaint(ents, v, W, H, lx, k) {
     const th = (sceneOpts().theme || {}), c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.fillStyle = th.bg || '#1b1f28'; cx.fillRect(0, 0, W, H);
     const lc = id => (layerById(id) || {}).color || '#e8ebf2', lp = id => { const l = layerById(id); return l && l.penMm != null ? l.penMm : 0.25; };
-    ents.forEach(e => { if (e.type === 'hatch') R.drawHatch(cx, v, e, e.color || lc(e.layer)); });
-    ents.forEach(e => { if (e.type === 'hatch' || e.type === 'image') return; const col = e.color || lc(e.layer); if (e.type === 'dim') R.drawDim(cx, v, e, false, col); else if (e.type === 'text') R.drawText(cx, v, e, col); else R.drawEntity(cx, v, e, col, lp(e.layer)); });
+    // tablette, dehors : les traits noirs (murs, toit) sont éclaircis DANS L'APERÇU seulement — le plan, lui, reste en noir
+    const ink = c => { if (!HOTE || !/^#[0-9a-f]{6}$/i.test(c)) return c; const n = parseInt(c.slice(1), 16); return Math.max(n >> 16, n >> 8 & 255, n & 255) < 70 ? '#a9b2c4' : c; };
+    ents.forEach(e => { if (e.type === 'hatch') R.drawHatch(cx, v, e, ink(e.color || lc(e.layer))); });
+    ents.forEach(e => { if (e.type === 'hatch' || e.type === 'image') return; const col = ink(e.color || lc(e.layer)); if (e.type === 'dim') R.drawDim(cx, v, e, false, col); else if (e.type === 'text') R.drawText(cx, v, e, col); else R.drawEntity(cx, v, e, col, lp(e.layer)); });
     ents.filter(e => e.pgHm && e.points && e.points[0]).forEach(e => { const p0 = R.worldToScreen(v, Math.max(e.points[0].x, lx), e.points[0].y);
       cx.save(); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = '700 ' + Math.round(22 * k) + 'px Inter,system-ui,sans-serif'; cx.fillText(e.pgHm === 'sb' ? 'Soubassement' : e.pgHm === 1 ? 'RDC' : 'Étage ' + (e.pgHm - 1), p0.x + 4 * k, p0.y - 6 * k); cx.restore(); });
     return c;
@@ -8951,7 +8958,7 @@
     const prev = libVolet; libVolet = m.vol || 'vierge'; try { libDrawThumb(c1, it); } finally { libVolet = prev; }
     return { url: c1.toDataURL('image/png'), label: (FAC_TYPES[m.type] || '') + ' ' + (it.w / 10) + '×' + (it.h / 10) + ' cm' + (it.v > 1 ? ' · ' + it.v + ' vantaux' : it.v === 1 && (m.type === 'fenetre' || m.type === 'pf') ? ' · 1 vantail' : '') + (m.vol && m.vol !== 'vierge' ? ' · volet ' + m.vol : '') };
   }
-  let pgChan = null; try { pgChan = new BroadcastChannel('qlygocad-plans'); } catch (e) { }
+  let pgChan = null; try { if (!HOTE) pgChan = new BroadcastChannel('qlygocad-plans'); } catch (e) { }
   function pgSend(m) { m.from = 'main'; m.mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { pgChan && pgChan.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.plansMsg', JSON.stringify(m)); } catch (e) { } }
   // NUANCIER : les teintes viennent du serveur QLYGO (lecture seule : /api/teintes et /api/teintes-societe), pour l'éditeur et les fenêtres séparées
   function pgApi(path) {
@@ -9000,7 +9007,7 @@
     else if (m.t === 'bye') { pgWinOpen = false; pgModeSync(); }
   }
   if (pgChan) pgChan.onmessage = e => pgOnMsg(e.data);
-  window.addEventListener('storage', e => { if (e.key === 'qlygocad.plansMsg' && e.newValue) { try { pgOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
+  window.addEventListener('storage', e => { if (!HOTE && e.key === 'qlygocad.plansMsg' && e.newValue) { try { pgOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
   function pgNotify() { const pan = $('plansPanel'); if (pan && pan.classList.contains('open') && PUI.refreshNotes) PUI.refreshNotes(pan, pgLocalBridge); if (pgWinOpen) pgSend({ t: 'notes', notes: pgNotes() }); }
   const pgLocalBridge = {
     data: () => pgData(),
@@ -9047,11 +9054,12 @@
   // TABLETTE (navigateur tactile, qlygo.fr/qlygocad) : MODE SIMPLIFIÉ = la Création de plans SEULE, plein écran, jamais le dessin
   // classique (ruban, ligne de commande…). Ouvrir un dossier / un plan ouvre directement ① Plan masse. ?classique=1 pour l'éviter.
   try { const H = document.documentElement; if (H.classList.contains('qt-touch') && H.classList.contains('qt-web') && !/[?&]classique=1/.test(location.search)) H.classList.add('qt-plans'); } catch (e) { }
+  if (HOTE) document.documentElement.classList.add('qt-plans', 'qt-hote');   // intégré : la Création de plans seule, sans barre de titre ni bouton quitter
   function qtPlansOnly() { return document.documentElement.classList.contains('qt-plans'); }
   // tablette : messages visibles (la console est cachée) · enregistrer · plein écran · quitter vers le dossier QLYGO
   function qtToast(msg, ms) { let t = $('qtToast'); if (!t) { t = document.createElement('div'); t.id = 'qtToast'; t.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,640px);padding:11px 16px;border-radius:10px;background:rgba(22,27,39,.97);border:1px solid #2a3348;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.5);transition:opacity .25s;pointer-events:none'; document.body.appendChild(t); }
     t.textContent = msg; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, ms || 3200); }
-  async function qtSave() { qtToast('⏳ Enregistrement…', 20000); let ok; try { ok = await saveAnyway(); } catch (e) { ok = false; }
+  async function qtSave() { if (HOTE) { hoteEnvoi(true); return true; } qtToast('⏳ Enregistrement…', 20000); let ok; try { ok = await saveAnyway(); } catch (e) { ok = false; }
     qtToast(ok === false ? '⚠ Enregistrement impossible — vérifie la connexion, puis réessaie.' : currentDossier ? '✅ Plan enregistré dans le dossier ' + currentDossier : '✅ Plan enregistré', ok === false ? 6000 : 3200); return ok !== false; }
   // iPad / iPhone : WebKit QUITTE le plein écran (API Fullscreen) dès qu'un champ prend le focus (clavier) ou au moindre glissé — on ne l'utilise
   //   donc PAS sur iOS. Le seul vrai plein écran y est le mode application : QLYGO ouvert depuis son icône sur l'écran d'accueil (standalone).
@@ -9061,10 +9069,10 @@
   function qtFullIOS() { qtToast(qtStandalone() ? '✅ Déjà en plein écran (appli QLYGO ou écran d’accueil)' : '📱 Sur iPad, Safari ne garde pas le plein écran pendant la saisie. Pour cacher la barre de Safari : ouvre QLYGO depuis son icône sur l’écran d’accueil (bouton Partager ⬆ → « Sur l’écran d’accueil »).', 7000); }
   function qtFull(toggle) { if (qtIOS()) { if (toggle) qtFullIOS(); return; } const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
     try { if (on && toggle) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (!on) { const r = el.requestFullscreen || el.webkitRequestFullscreen; if (r) { const pr = r.call(el); if (pr && pr.catch) pr.catch(() => { }); } else if (toggle) qtToast('Plein écran non disponible dans ce navigateur : Partager → « Sur l’écran d’accueil » pour l’ouvrir comme une application.', 6000); } } catch (e) { } }
-  async function qtQuit() { if (isDirty()) { if (confirm('Enregistrer le plan avant de quitter ?')) { if (!(await qtSave())) return; } else if (!confirm('Quitter SANS enregistrer ? Les modifications seront perdues.')) return; }
+  async function qtQuit() { if (HOTE) { hoteEnvoi(true); hotePost({ t: 'quitter' }); return; } if (isDirty()) { if (confirm('Enregistrer le plan avant de quitter ?')) { if (!(await qtSave())) return; } else if (!confirm('Quitter SANS enregistrer ? Les modifications seront perdues.')) return; }
     markClean(); location.href = currentDossier ? '/dossier?numero=' + encodeURIComponent(currentDossier) : '/app'; }
   // plein écran INTÉGRAL dès le premier toucher (le navigateur exige un geste de l'utilisateur)
-  if (qtPlansOnly() && !qtIOS()) document.addEventListener('touchend', function fs1() { document.removeEventListener('touchend', fs1, true); qtFull(false); }, true);
+  if (qtPlansOnly() && !HOTE && !qtIOS()) document.addEventListener('touchend', function fs1() { document.removeEventListener('touchend', fs1, true); qtFull(false); }, true);
   async function openPlansPanel() {
     await ensureLibData();
     let pan = $('plansPanel'); if (!pan) { pan = document.createElement('div'); pan.id = 'plansPanel'; document.body.appendChild(pan); }
@@ -9074,7 +9082,7 @@
     // 1re ouverture sur un dossier QLYGO : on reprend AUTOMATIQUEMENT le repérage travaux (cotes, menuiseries, ITE)
     const G1 = pgData(), hadPlans = scene.entities.some(e => e.pg);
     let imported = false;
-    if (currentDossier && !G1.rep && !Object.keys(G1.vues || {}).some(k2 => ((G1.vues[k2] || {}).menus || []).length)) imported = await pgImportReperage(true);
+    if ((currentDossier || (HOTE && HOTE.pd)) && !G1.rep && !Object.keys(G1.vues || {}).some(k2 => ((G1.vues[k2] || {}).menus || []).length)) imported = await pgImportReperage(true);
     if (!imported && !scene.entities.some(e => e.pg)) { await pgGenerate(true); echo('🏗 Création de plans : les 4 vues (avant + après) sont dessinées dans le tableau « DPC04 - PLANS FACADES » — modifie les réponses, tout suit en direct.'); }
     // ① plan masse : copie de la maison du cadastre (si chargé) — un dossier déjà dessiné garde l'accès direct aux façades
     if (pmInit(false)) { if (hadPlans) pgData().pm.free = true; pgRender(); }
@@ -9254,6 +9262,7 @@
     return { patch: out, map, notes: notes.map((t, i) => [t, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(x => x[0]), nb: Object.keys(per).length };
   }
   async function pgFetchReperage(numero) {
+    if (HOTE) return HOTE.pd;
     const url = '/api/dossiers/' + encodeURIComponent(numero);
     let res = await qlygoNative('GET', url + '?reperage=1'), pd = res && res.json && res.json.prepa_data;
     if (typeof pd === 'string') { try { pd = JSON.parse(pd); } catch (e) { pd = null; } }
@@ -9273,7 +9282,7 @@
     return out;
   }
   async function pgImportReperage(auto) {
-    if (!currentDossier) { if (!auto) echo('⚠ Repérage travaux : aucun dossier QLYGO ouvert (ouvre QlygoCAD depuis le dossier).'); return false; }
+    if (!currentDossier && !(HOTE && HOTE.pd)) { if (!auto) echo('⚠ Repérage travaux : aucun dossier QLYGO ouvert (ouvre QlygoCAD depuis le dossier).'); return false; }
     let pd = null; try { pd = await pgFetchReperage(currentDossier); } catch (e) { echo('⚠ Repérage travaux illisible : ' + (e && e.message || e)); return false; }
     if (!pd) { echo('⚠ Dossier ' + currentDossier + ' : pas de repérage travaux à reprendre.'); return false; }
     const r = pgFromReperage(pd); if (!r.nb) { echo('ℹ Dossier ' + currentDossier + ' : repérage travaux vide (aucune façade renseignée).'); return false; }
@@ -9384,9 +9393,9 @@
   // (ITE / D3 par vue et par volume) et menuiseries (positions relevées pendant pgGenerate). Envoyée à
   // chaque régénération ; un clic sur une menuiserie en 3D l'entoure sur le plan.
   var pg3dMenus = [], pg3dObjs = [], pg3dOpen = false, pg3dChan = null;
-  try { pg3dChan = new BroadcastChannel('qlygocad-3d'); } catch (e) { }
+  try { pg3dChan = new BroadcastChannel(HOTE ? 'qlygocad-3d-hote' : 'qlygocad-3d'); } catch (e) { }
   const pg3dSeen = {};
-  function pg3dSend(m) { m.from = 'main'; m.mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { pg3dChan && pg3dChan.postMessage(m); } catch (e) { } try { localStorage.setItem('qlygocad.3dMain', JSON.stringify(m)); } catch (e) { } }
+  function pg3dSend(m) { m.from = 'main'; m.mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { pg3dChan && pg3dChan.postMessage(m); } catch (e) { } if (HOTE) return; try { localStorage.setItem('qlygocad.3dMain', JSON.stringify(m)); } catch (e) { } }
   function pg3dScene() {
     const G0 = pgData(), M = G0.maison, k = v => Math.round((+v || 0) * 1000), B = pgBoxes(M, k).map(b => Object.assign({}, b)), fin = {};
     PG_VIEWS.forEach(([vk]) => { const V = pgEff(vk); fin[vk] = B.map(b => pgFin(V, b)); });
@@ -9462,7 +9471,7 @@
     if (r.ok && !sv) echo('🛰 Vue 3D Google : ouverture ' + (r.n || '?') + '/' + (r.plafond || '?') + ' aujourd’hui (plafond commun, sous les 1 000 gratuites par mois).');
   }
   if (pg3dChan) pg3dChan.onmessage = e => pg3dOnMsg(e.data);
-  window.addEventListener('storage', e => { if (e.key === 'qlygocad.3dWin' && e.newValue) { try { pg3dOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
+  window.addEventListener('storage', e => { if (!HOTE && e.key === 'qlygocad.3dWin' && e.newValue) { try { pg3dOnMsg(JSON.parse(e.newValue)); } catch (_) { } } });
   async function pg3dOpenWin() {
     const url = 'engine/vue3d.html';
     if (!scene.plansGen) { echo('🧊 Vue 3D : ouvre d’abord la Création de plans (bouton 🏗) — la 3D est construite sur la même maison.'); return; }
@@ -9472,16 +9481,17 @@
         const ex = WW.getByLabel ? await WW.getByLabel('qlygocad-3d') : null;
         if (ex) { try { await ex.setFocus(); } catch (e) { } }
         else { const w = new WW('qlygocad-3d', { url, title: 'QlygoCAD — Vue 3D', width: 1200, height: 820, resizable: true, focus: true }); w.once && w.once('tauri://error', ev => echo('⚠ Vue 3D : ' + ((ev && ev.payload) || 'fenêtre refusée'))); }
-      } else if (document.documentElement.classList.contains('qt-touch')) { pg3dOverlay(url); echo('🧊 Vue 3D ouverte par-dessus le dessin : 1 doigt = tourner, 2 doigts = déplacer, pincer = zoom. ✕ en haut pour revenir.'); return; }
+      } else if (HOTE || document.documentElement.classList.contains('qt-touch')) { pg3dOverlay(url); echo('🧊 Vue 3D ouverte par-dessus le dessin : 1 doigt = tourner, 2 doigts = déplacer, pincer = zoom. ✕ en haut pour revenir.'); return; }
       else { const w = window.open(url, 'qlygocad3d', 'width=1200,height=820'); if (!w) { echo('⚠ Vue 3D : fenêtre bloquée par le navigateur.'); return; } }
       echo('🧊 Vue 3D ouverte dans une fenêtre à côté : clic-glisser = tourner, clic droit (ou Maj) = déplacer, molette = zoom. Elle suit en direct tout ce que tu changes.');
     } catch (e) { echo('⚠ Vue 3D impossible (' + (e && e.message || e) + ').'); }
   }
   // TABLETTE (navigateur, pas de 2e fenêtre pratique) : la Vue 3D s'ouvre PAR-DESSUS l'éditeur, dans un cadre ; même canal en direct que la fenêtre séparée
   function pg3dOverlay(url) {
+    if (HOTE) url = 'engine/vue3d.html?hote=1';
     let ov = $('pg3dOv'); const bar = document.querySelector('body > .qt-bar');
     if (!ov) { ov = document.createElement('div'); ov.id = 'pg3dOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:#0d1117;display:flex;flex-direction:column';
-      ov.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:#161b27;border-bottom:1px solid #2a3348;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif"><span style="flex:1">🧊 Vue 3D</span><button id="pg3dOvX" style="min-width:110px;height:38px;border-radius:8px;border:1px solid #2a3348;background:#1e2535;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif">✕ Fermer la 3D</button></div><iframe src="' + url + '" style="flex:1;border:0;width:100%" allow="fullscreen"></iframe>';
+      ov.innerHTML = '<div class="pg3dOvB" style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:#161b27;border-bottom:1px solid #2a3348;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif"><span style="flex:1">🧊 Vue 3D</span><button id="pg3dOvX" style="min-width:110px;height:38px;border-radius:8px;border:1px solid #2a3348;background:#1e2535;color:#e8ebf2;font:600 14px Inter,system-ui,sans-serif">✕ Fermer la 3D</button></div><iframe src="' + url + '" style="flex:1;border:0;width:100%" allow="fullscreen"></iframe>';
       document.body.appendChild(ov);
       $('pg3dOvX').onclick = () => { try { pg3dSend({ t: 'close' }); } catch (e) { } ov.remove(); if (bar) bar.style.display = ''; }; }
     if (bar) bar.style.display = 'none';   // la 3D a sa propre barre de touches
@@ -9944,7 +9954,7 @@
   // allowRetry : réessai réseau léger (démarrage à froid seulement).
   // guardDirty : si le plan courant a des modifs NON enregistrées, demander avant de basculer.
   async function consumeServerPending(allowRetry, guardDirty) {
-    if (_pendingBusy) return false; _pendingBusy = true;
+    if (HOTE || _pendingBusy) return false; _pendingBusy = true;
     try {
       // IMPORTANT (anti-surcharge serveur) : on NE réessaie JAMAIS sur une réponse HTTP,
       // même une erreur (502/500/401). Réessayer pendant un hoquet du serveur ne ferait que
@@ -10040,7 +10050,7 @@
     consumeServerPending(false, true);
   });
   // Enregistre le plan courant là où il doit aller (dossier lié, sinon navigateur).
-  async function saveAnyway() { if (currentDossier) return await saveDossierPlan(); return saveCurrent(false); }
+  async function saveAnyway() { if (HOTE) { hoteEnvoi(true); return true; } if (currentDossier) return await saveDossierPlan(); return saveCurrent(false); }
   // Dialogue de fermeture : « Enregistrer et fermer » / « Fermer sans enregistrer » / « Annuler ».
   function showCloseConfirm(onChoice) {
     if (document.getElementById('closeConfirm')) return;
@@ -10095,7 +10105,134 @@
       });
     }
   } catch (e) { }
+  // ======================= MODE INTÉGRÉ (?hote=1) =======================
+  // QlygoCAD affiché dans la fiche QLYGO « mode avancé » (même site, dans un cadre). La fiche envoie le client, les parcelles et le
+  // repérage ; elle reçoit le plan à chaque changement et le garde dans SON brouillon : ici rien n'est enregistré, aucun n° de dossier.
+  //   fiche -> QlygoCAD : ouvrir {doc, data, etape, gele} · etape {etape} · fiche {data} · reperage {data} · cadastre · gele {gele} · pieces {rid}
+  //   QlygoCAD -> fiche : pret · ouvert {etat} · doc {doc, etat} · etat {etat} · pieces {rid, bloc, avert, fichiers} · image3d {avant, apres} · quitter
+  function hotePost(m, tr) { m.qc = 1; try { window.parent.postMessage(m, location.origin, tr || []); } catch (e) { } }
+  const HOTE_FAC = { avant: 'avant', arriere: 'arriere', 'pignon-g': 'pignon_gauche', 'pignon-d': 'pignon_droit' };
+  function hoteEtat() {
+    const G0 = scene.plansGen; if (!G0 || !G0.maison) return { pm: false, cadastre: !!scene.cadastre };
+    const M = G0.maison, k = v => Math.round((+v || 0) * 1000), o = { cadastre: !!scene.cadastre, pmFait: !!G0.pm, pm: !!(G0.pm && G0.pm.ok), step: PUI.step(), He: +M.He || 0, Hf: +M.Hf || 0, D: M.D == null ? null : +M.D, ite: +M.ite || 0, teinte: M.teinte || '', teinteNom: M.teinteNom || '', larg: {}, deb: {}, menus: {}, emprise: G0.emp ? { avant: G0.emp.avant, apres: G0.emp.apres } : null };
+    try { const X = PUI.objExt(pgBoxes(M, k)), Dz = pgDs(M, k), w = { avant: X.X1 - X.X0, arriere: X.X1 - X.X0, 'pignon-g': X.Y1 - X.Y0, 'pignon-d': X.Y1 - X.Y0 }; PG_VIEWS.forEach(([v]) => { o.larg[HOTE_FAC[v]] = Math.round(w[v]) / 1000; o.deb[HOTE_FAC[v]] = Dz && Dz[v] != null ? Dz[v] / 1000 : +M.D || 0; }); } catch (e) { }
+    PG_VIEWS.forEach(([v]) => { o.menus[HOTE_FAC[v]] = (((G0.vues || {})[v] || {}).menus || []).length; });
+    try { const L = PUI.dpCheck(G0); o.bloc = L.filter(x => x.k === 'bloc').map(x => ({ step: x.step, txt: x.txt, vk: x.vk })); o.avert = L.filter(x => x.k !== 'bloc').map(x => ({ step: x.step, txt: x.txt, vk: x.vk })); } catch (e) { }
+    return o;
+  }
+  let hoteT = 0, hoteDer = '';
+  function hoteEnvoi(now) {   // le plan part vers la fiche (au plus une fois par seconde et demie) ; plans figés : rien ne part
+    if (!HOTE || !HOTE.ouvert) return;
+    if (!now) { if (!hoteT) hoteT = setTimeout(() => hoteEnvoi(true), 1500); return; } clearTimeout(hoteT); hoteT = 0;   // pas repoussé à chaque changement : sinon rien ne part tant qu'on dessine
+    if (HOTE.gele) return; if (pgTL.busy || HOTE.occupe) { hoteT = setTimeout(() => hoteEnvoi(true), 800); return; }
+    if (!hoteDoc()) hotePost({ t: 'etat', etat: hoteEtat() });
+  }
+  function hoteDoc() {   // le plan tel qu'il est, s'il a changé depuis le dernier envoi
+    if (HOTE.gele) return false; let doc; try { doc = JSON.stringify(serializeScene()); } catch (e) { return false; }
+    markClean(); if (doc === hoteDer) return false; hoteDer = doc; hotePost({ t: 'doc', doc, etat: hoteEtat() }); return true;
+  }
+  async function hoteVide() { clearTimeout(hoteT); hoteT = 0; for (let i = 0; pgTL.busy && i < 30; i++) await new Promise(ok => setTimeout(ok, 100)); hoteDoc(); }   // tout de suite, sans attendre la seconde et demie
+  function hoteEtape(k, vue) {
+    HOTE.etape = k; document.documentElement.dataset.etape = k; const V = Object.keys(HOTE_FAC).find(v => HOTE_FAC[v] === vue);
+    if (k === '3d') { pg3dOverlay('engine/vue3d.html?hote=1'); return; }
+    const ov = $('pg3dOv'); if (ov) { try { pg3dSend({ t: 'close' }); } catch (e) { } ov.remove(); pg3dOpen = false; }
+    if (V) PUI.goView(V);
+    PUI.goStep(k === 'masse' ? 'masse' : k === 'pret' ? 'pret' : PUI.step() !== 'masse' && PUI.step() !== 'pret' ? PUI.step() : 'maison');
+    // 1re fois : on commence par les hauteurs et le toit (②), jamais mesurés sur la photo ; ensuite, droit aux menuiseries (③)
+    if (k === 'facades' && vue && scene.plansGen) { if (scene.plansGen.hoteVu) PUI.goStep('menu'); else { scene.plansGen.hoteVu = 1; dirtySinceSave = true; PUI.goStep('maison'); } }
+    pgRender();
+  }
+  // repérage de la fiche -> plan : seules les façades CHANGÉES depuis la dernière fois ; les réglages faits dans le plan (volets, place…) restent
+  async function hoteReperage(data) {
+    HOTE.pd = (data && data.prepa_data) || HOTE.pd; const G0 = scene.plansGen, pd = HOTE.pd; if (!G0 || !pd || !pd.facades) return false;
+    const sigs = {}, S = G0.hoteSig || {}, h = t => { let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
+    Object.keys(PG_REP_FAC).forEach(f => { const F = pd.facades[f] || {}; sigs[f] = h(JSON.stringify([F.menuiseries || [], F.annotations || [], (pd.dossier || {})['ite_' + (f.indexOf('pignon') ? 'facade_' : '') + f]])); });
+    if (!G0.rep) { HOTE.occupe++; try { await pgImportReperage(true); } finally { HOTE.occupe--; } G0.hoteSig = sigs; const r0 = pgFromReperage(pd); G0.hoteM = r0.patch.maison; return true; }
+    const r = pgFromReperage(pd), A = G0.hoteM || {}, B = r.patch.maison, chg = Object.keys(PG_REP_FAC).filter(f => S[f] !== sigs[f]); let mod = false;
+    ['ite', 'menuCol', 'menuColNom', 'rail'].forEach(k => { if (B[k] != null && B[k] !== A[k]) { G0.maison[k] = B[k]; mod = true; } });
+    chg.forEach(f => { const vk = PG_REP_FAC[f], N = r.patch.vues[vk], V = G0.vues[vk] || (G0.vues[vk] = { ite: true, menus: [], ext: [] }); if (!N) return; mod = true;
+      const old = V.menus || [], refs = N.menus.map(m => m.ref), out = [];
+      N.menus.forEach(m => { const o = old.find(q => q.ref === m.ref); if (o) { const l = Object.assign({}, o, { w: m.w, h: m.h, type: m.type }); if (m.x !== '') l.x = m.x; if (m.all != null && !o.allLibre) l.all = m.all; out.push(l); } else out.push(m); });
+      old.forEach(q => { if (!q.ref && refs.indexOf(q.ref) < 0) out.push(q); });   // ajoutées à la main dans le plan : gardées
+      V.menus = out; if (N.objs) V.objs = (V.objs || []).filter(o => !o.rep).concat(N.objs); if (N.ite !== V.ite) { V.ite = N.ite; if (V.fin) delete V.fin.m; } });
+    G0.rep.notes = r.notes; G0.rep.map = Object.assign({}, G0.rep.map, r.map); G0.hoteSig = sigs; G0.hoteM = B;
+    if (mod) { if (B.hm != null && G0.maison.hm == null) G0.maison.hm = B.hm; dirtySinceSave = true; HOTE.occupe++; try { await pgGenerate(false); } finally { HOTE.occupe--; } pgRender(); hoteEnvoi(); }
+    return mod;
+  }
+  async function hoteOuvrir(m) {
+    HOTE.ouvert = false; HOTE.occupe++; _bootOverlay('Préparation du plan…');
+    try {
+      HOTE.pd = (m.data && m.data.prepa_data) || null; HOTE.gele = !!m.gele; document.documentElement.classList.toggle('qt-gele', HOTE.gele);
+      let d = null; if (m.doc) { try { d = JSON.parse(m.doc); } catch (e) { } if (!d || !d.ents) { hotePost({ t: 'erreur', txt: 'Le plan enregistré n’a pas pu être relu.' }); _bootOverlay('⚠ Le plan enregistré n’a pas pu être relu.', true); return; } }
+      if (d) { setBaseMode(false); applyDoc(d); renderLayerSelect(); renderPageTabs(); $('home').classList.remove('show'); activePage = 'model'; setTool('select'); resize(); } else await loadBasePlan();
+      currentDossier = null; currentDossierPlanId = null; currentDocId = null; setBaseMode(false); $('home').classList.remove('show');
+      const drp = (HOTE.pd && HOTE.pd.dossier) || {}, cad = scene.cadastre; if (!cad) scene.cadastre = { attente: 1 };   // le cadastre est chargé juste après, en l'attendant
+      applyDossierInfo(m.data || {}); if (!cad) scene.cadastre = null;
+      if (!cad) { _bootOverlay('Chargement du cadastre…'); await loadCadastre(drp, true); }
+      _bootOverlay('Préparation du plan…'); await openPlansPanel(); const avant = d ? JSON.stringify(serializeScene()) : ''; if (d) await hoteReperage(m.data); else if (scene.plansGen && scene.plansGen.rep && !scene.plansGen.hoteSig) { const g = scene.plansGen, rep = g.rep; g.rep = null; await hoteReperage(m.data); if (!g.rep) g.rep = rep; }
+      hoteDer = avant; markClean();   // le repérage a pu changer le plan pendant l'ouverture : la fiche doit le recevoir
+      hoteEtape(m.etape || 'masse', m.vue); HOTE.ouvert = true; hotePost({ t: 'ouvert', etat: hoteEtat() });
+      if (d || scene.cadastre) hoteEnvoi(); _bootOverlay(false);
+    } catch (e) { hotePost({ t: 'erreur', txt: String(e && e.message || e) }); _bootOverlay('⚠ Ouverture impossible : ' + (e && e.message || e), true); }
+    finally { HOTE.occupe--; }
+  }
+  // PIÈCES : une feuille par plan (DP2, DP3, DP4 × 4 façades), à la plus grande échelle normalisée où tout tient, chaque case centrée sur SON dessin
+  async function hotePieces() {
+    const G0 = scene.plansGen; if (!G0 || !G0.vues) return { bloc: [{ step: 'masse', txt: 'Plans pas encore créés' }], avert: [], fichiers: [] };
+    const CK = PUI.dpCheck(G0), pick = k => CK.filter(x => (x.k === 'bloc') === k).map(x => ({ step: x.step, txt: x.txt, vk: x.vk })), res = { bloc: pick(true), avert: pick(false), fichiers: [] };
+    if (res.bloc.length) return res;
+    if (!pages.some(p => p.template)) ensureDpPages();
+    pgSpace(); await pgGenerate(false);
+    const keep = scene.entities, W = QCAD.layouts.dp02.planWindows, bb = L => { let a = 1e18, b = 1e18, c = -1e18, d = -1e18; L.forEach(e => { const q = R._bbox(e); if (q[0] < -1e16) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); d = Math.max(d, q[3]); }); return [a, b, c, d]; };
+    const ech = (L, w, h) => L.find(s => w <= W[0].w * s && h <= Math.min(W[0].h, W[1].h) * s) || L[L.length - 1], noP = e => { const l = layerById(e.layer); return e.noPrint || (l && (l.noPrint || l.visible === false)); };
+    const page = (tpl, sc, fac, vps, seul, extra) => { const src = pages.find(p => p.template === tpl && pageScale(p) === sc) || pages.find(p => p.template === tpl) || { layoutData: QCAD.layouts[tpl].defaults };
+      const ld = Object.assign({}, QCAD.layouts[tpl].defaults, src.layoutData, { scaleDenom: sc, vpSync: false, viewports: vps.map(v => ({ cx: v[0], cy: v[1], sd: sc })) }, extra || {}); delete ld.dimOv;
+      return { id: 'hote-' + tpl + '-' + sc + '-' + (fac || ''), name: tpl.toUpperCase() + ' 1-' + sc, paper: 'A4', orientation: 'portrait', scaleDenom: sc, offX: 0, offY: 0, template: tpl, facade: fac || undefined, layoutData: ld, seul }; };
+    const cadres = (sc, c, extra) => [0, 1].map(i => { const w = W[i].w * sc, h = W[i].h * sc, x = 9e6 + i * (w + 4e5), y = 9e6; return Object.assign({ b: [x, y, x + w, y + h], apres: i === 1, own: false, c }, extra || {}); }), mil = F => F.map(f => [(f.b[0] + f.b[2]) / 2, (f.b[1] + f.b[3]) / 2]);
+    const sheets = [];
+    const feuille = (code, titre, pg, prep) => sheets.push({ code, titre, pg, prep });
+    {   // DP2 : toute la parcelle, puis la maison de près si la parcelle demande une petite échelle
+      const pm = G0.pm, pts = ((pm.ctx || {}).mine || []).reduce((a, b) => a.concat(b), []).concat(pm.poly), box = L => [Math.min(...L.map(q => q[0])), Math.min(...L.map(q => q[1])), Math.max(...L.map(q => q[0])), Math.max(...L.map(q => q[1]))];
+      const un = (L, scs, code) => { const b = box(L), sc = ech(scs, b[2] - b[0] + 3000, b[3] - b[1] + 3000), F = cadres(sc, { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 }); feuille(code, 'Plan de masse 1/' + sc, page('dp02', sc, '', mil(F), (e, i) => e.pm2 === (i ? 'apres' : 'avant')), () => pm2Place(G0, F)); return sc; };
+      const s1 = un(pts, [200, 250, 500, 1000, 2000], 'dp2'); if (s1 > 250) un(pm.poly.map(q => q.slice()), [200, 250], 'dp2b');
+    }
+    {   // DP3 : la coupe
+      const vk = dp3Dir(G0), g = dp3Geom(G0, vk); if (g && g.W > 500) { const sc = ech([100, 150, 200, 250], g.W + g.DL + g.DR + 7000, g.Hs + Math.max(g.Hf, g.He, g.zmax) + 3600), F = cadres(sc, null, { vk }); feuille('dp3', 'Plan de coupe 1/' + sc, page('dp03', sc, vk, mil(F), (e, i) => e.dp3 === (i ? 'apres' : 'avant')), () => dp3Place(G0, F)); }
+    }
+    {   // DP4 : les 4 façades à la même échelle
+      const V = PG_VIEWS.map(([vk]) => ({ vk, b: [0, 1].map(i => bb(keep.filter(e => e.pg === vk + ':' + i && !noP(e)))) })).filter(v => v.b.every(b => b[0] < b[2])), w = Math.max(...V.map(v => Math.max(...v.b.map(b => b[2] - b[0])))), h = Math.max(...V.map(v => Math.max(...v.b.map(b => b[3] - b[1])))), sc = ech([50, 75, 100, 150, 200, 250], w + 600, h + 900);
+      V.forEach(v => feuille('dp4_' + HOTE_FAC[v.vk], PG_VNAME[v.vk] + ' 1/' + sc, page('dp04', sc, v.vk, v.b.map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]), (e, i) => e.pg === v.vk + ':' + i), null));
+    }
+    const logos = new Set(); sheets.forEach(s => ['logoLeft', 'logoRight'].forEach(k => { if (s.pg.layoutData[k]) logos.add(s.pg.layoutData[k]); }));
+    try { drawTemplatePage(document.createElement('canvas').getContext('2d'), sheets[0].pg, 0, 0, 1, 297, -1, true); } catch (e) { }   // lance le chargement des logos du cartouche
+    await Promise.all([...logos].map(u => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => ok(); im.src = u; setTimeout(ok, 6000); }))); await new Promise(ok => setTimeout(ok, 60));
+    try { for (const s of sheets) { scene.entities = keep.slice(); if (s.prep) s.prep(); markSceneDirty(); const doc = new QCAD.pdf.PdfDoc(U.mmToPt(210), U.mmToPt(297)); renderTemplateVector(doc, s.pg, true); res.fichiers.push({ code: s.code, titre: s.titre, echelle: s.pg.scaleDenom, bytes: doc.toBytes() }); } }
+    finally { scene.entities = keep; markSceneDirty(); refreshLayers(); paint(); }
+    G0.pret = { at: new Date().toISOString(), warn: res.avert.length, sig: PUI.pretSig(G0) };
+    return res;
+  }
+  async function hoteMsg(m) {
+    if (m.t === 'ouvrir') return hoteOuvrir(m);
+    if (m.t === 'bonjour') return hotePost({ t: 'pret' });
+    if (!HOTE.ouvert) return;
+    if (m.t === 'etape') hoteEtape(m.etape, m.vue);
+    else if (m.t === 'gele') { HOTE.gele = !!m.gele; document.documentElement.classList.toggle('qt-gele', HOTE.gele); }
+    else if (m.t === 'fiche') { if (HOTE.pd && m.data) HOTE.pd.dossier = (m.data.prepa_data || {}).dossier || HOTE.pd.dossier; applyDossierInfo(m.data || {}); }
+    else if (m.t === 'reperage') { await hoteReperage(m.data); hotePost({ t: 'etat', etat: hoteEtat() }); }
+    else if (m.t === 'envoyer') { if (m.rid) { await hoteVide(); hotePost({ t: 'vide', rid: m.rid }); } else hoteEnvoi(true); }
+    else if (m.t === 'cadastre') {   // adresse ou parcelles changées : nouveau cadastre, plan masse à refaire, façades gardées
+      if (m.data) applyDossierInfo(m.data); _bootOverlay('Chargement du cadastre…'); HOTE.occupe++; try { if (await loadCadastre(lastDossierDrp, false)) await pmReset(); } finally { HOTE.occupe--; _bootOverlay(false); } hoteEtape('masse'); hoteEnvoi(true); }
+    else if (m.t === 'pieces') { let r; HOTE.occupe++; try { await hoteVide(); r = await hotePieces(); } catch (e) { r = { erreur: String(e && e.message || e), bloc: [], avert: [], fichiers: [] }; } finally { HOTE.occupe--; }
+      hotePost(Object.assign({ t: 'pieces', rid: m.rid }, r), r.fichiers.map(f => f.bytes.buffer)); }
+  }
+  function hoteBoot() {
+    _bootOverlay('Préparation du plan…');
+    window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.qc) return; if (e.source === window.parent) hoteMsg(e.data); else if (e.data.t === 'image3d') hotePost({ t: 'image3d', avant: e.data.avant, apres: e.data.apres }); });
+    let pmOk = null; setInterval(() => { if (!HOTE.ouvert) return; if (dirtySinceSave) hoteEnvoi(); const ok = !!(scene.plansGen && scene.plansGen.pm && scene.plansGen.pm.ok); if (pmOk === false && ok) setTimeout(() => hotePost({ t: 'masseOk', etat: hoteEtat() }), 60); pmOk = ok; }, 700);
+    hotePost({ t: 'pret' });
+  }
   (function bootPlan() {
+    if (HOTE) { hoteBoot(); return; }   // affiché dans la fiche QLYGO : c'est elle qui dit quoi ouvrir
     // Veille éditeur : l'éditeur surveille lui-même le serveur (quand il n'a pas le focus) pour
     // capter les clics « Ouvrir dans QlygoCAD » suivants -> s'ouvre à TOUS les coups, pas qu'une
     // fois. Démarrée quel que soit le chemin de boot ci-dessous.

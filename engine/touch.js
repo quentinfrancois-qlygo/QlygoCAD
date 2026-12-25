@@ -53,6 +53,7 @@
     t.addEventListener('touchmove', onMove, { passive: false }); t.addEventListener('touchend', onEnd, { passive: false }); t.addEventListener('touchcancel', onEnd, { passive: false }); };
   const unbind = () => { bound.forEach(t => { t.removeEventListener('touchmove', onMove); t.removeEventListener('touchend', onEnd); t.removeEventListener('touchcancel', onEnd); }); bound.clear(); };
   doc.addEventListener('touchstart', e => {
+    if (e.touches.length === 1 && (dead || g)) { if (g) fire(under(g.x, g.y, g.el), 'mouseup', g.x, g.y, 1, 0); dead = false; g = null; clearLong(); st = null; }   // UN seul doigt posé : le geste précédent est fini, même si l'iPad n'a pas dit que l'autre doigt était parti
     if (zoneOf(e.target)) bindT(e.target);
     if (dead) { if (e.touches.length >= 2 && g) e.preventDefault(); return; }
     if (e.touches.length === 1) {
@@ -153,7 +154,7 @@
   let kp = null, kpEl = null, kpFresh = false, kpOrig = '', kpT = 0;
   const kpFields = () => { numPads(doc.querySelector('#plansPanel')); return [...doc.querySelectorAll(KP_SEL)].filter(e => e.offsetParent && !e.disabled); };   // (le panneau vient peut-être d'être redessiné)
   function kpLabel(el) {
-    const lb = el.closest('label'); if (lb) { const sp = lb.querySelector('span'); return (sp || lb).textContent.replace(/ⓘ/g, '').trim(); }
+    const cd = el.closest('.pm-card'), ct = cd && cd.querySelector('.pm-ch b'), lb = el.closest('label'); if (cd && el.dataset.pc) return (ct ? ct.firstChild.textContent + ' · ' : '') + 'Vraie longueur'; if (lb) { const sp = lb.querySelector('span'); return (sp || lb).textContent.replace(/ⓘ/g, '').trim(); }
     const td = el.closest('td'), tr = el.closest('tr'), tb = el.closest('table'); if (td && tr) { const n = [...tr.children].indexOf(td), th = tb && tb.querySelectorAll('thead th')[n], c0 = tr.children[0];
       return ((c0 && c0 !== td ? [...c0.childNodes].filter(n => !(n.classList && n.classList.contains('tbm-sum'))).map(n => n.textContent).join('').trim() + ' · ' : '') + (td.dataset.l || (th && th.textContent.trim()) || '')).trim(); }
     return el.placeholder || el.title || 'Valeur'; }
@@ -172,7 +173,9 @@
       kpFresh = false; VD.set.call(kpEl, t); kpShow(); };
     // un toucher ne compte qu'UNE fois (le navigateur peut envoyer ensuite un mousedown / click « de compatibilité ») ; ce clic FANTÔME,
     //   qui tomberait sur ce qui est sous le pavé après un changement de champ (titre d'étape…), est avalé
-    ['click', 'mousedown'].forEach(ty => doc.addEventListener(ty, e => { if (Date.now() - kpT < 500 && !(e.target.closest && e.target.closest('.qt-kp'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true));
+    //   (un clic qui suit un NOUVEAU toucher, lui, est voulu : taper « OK » puis aussitôt un bouton doit marcher du premier coup)
+    let neuf = 0; doc.addEventListener('touchstart', e => { if (!(e.target.closest && e.target.closest('.qt-kp'))) neuf = Date.now(); }, { capture: true, passive: true });
+    ['click', 'mousedown'].forEach(ty => doc.addEventListener(ty, e => { if (Date.now() - kpT < 500 && neuf <= kpT && !(e.target.closest && e.target.closest('.qt-kp'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true));
     const hit = e => { const b = e.target.closest && e.target.closest('[data-kp]'); e.preventDefault(); e.stopPropagation(); const now = Date.now();
       if (e.type !== 'touchstart' && now - kpT < 800) return; kpT = now; if (b) { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); act(b.dataset.kp); } };
     kp.addEventListener('touchstart', hit, { passive: false }); kp.addEventListener('mousedown', hit);
@@ -189,7 +192,8 @@
     setTimeout(() => { if (kpEl === el && el.isConnected) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30); }
   function kpClose(commit) { if (commit) kpCommit(); if (kpEl) { kpEl.classList.remove('qt-kp-on'); try { kpEl.blur(); } catch (e) { } } kpEl = null;
     if (kp) kp.classList.remove('open'); doc.documentElement.classList.remove('qt-kp-open'); }
-  function kpMove(d) { let L = kpFields(), i = L.indexOf(kpEl); if (kpCommit()) L = kpFields(); const t = L[i + d]; kpEl && kpEl.classList.remove('qt-kp-on'); kpEl = null;
+  function kpMove(d) { const pc = kpEl && kpEl.closest('.pm-card') && kpEl.dataset.pc, tw = () => pc ? L.findIndex(x => x.dataset.pc === pc && !x.closest('.pm-card')) : -1;   // depuis la fiche d'un trait : trait suivant du tableau
+    let L = kpFields(), i = L.indexOf(kpEl); if (tw() >= 0) i = tw(); if (kpCommit()) L = kpFields(); const t = L[i + d]; kpEl && kpEl.classList.remove('qt-kp-on'); kpEl = null;
     if (t) kpOpen(t); else kpClose(false); }   // (pas de focus() : il rouvrirait le clavier de l'iPad)
   if (TOUCH) {
     // un TAP sur une cote ouvre le pavé SANS donner le focus au champ (touchend annulé = ni focus, ni clavier système, ni clic fantôme) ;

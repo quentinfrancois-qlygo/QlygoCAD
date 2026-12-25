@@ -755,3 +755,46 @@ html.qt-plans .tb-tnav:has(>button:nth-child(5):last-child) button{font-size:12p
 html.qt-plans .tb-tnav:has(>button:nth-child(5):last-child) button i{width:16px;height:16px;font-size:10px}
 /* dans la fiche il n'y a pas de zone de dessin à montrer */
 html.qt-hote #plansPanel [data-a="pmFocus"]{display:none!important}
+/* FICHE DU TRAIT (tablette) : sous le plan masse ; en plein écran, posée en bas à gauche */
+.pm-svg{background:#10141d}
+.pm-svg .pm-edh{cursor:grab}
+.pm-card{margin-top:8px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;color:var(--text)}
+.pm-card.ed{border-color:var(--primary)}
+.pm-card.vide{color:var(--muted);line-height:1.45}
+.pm-card p{margin:5px 0 7px;color:var(--muted);line-height:1.4}
+.pm-card .ko{color:#ff8a8a}.pm-card b.fait{color:#4ade80}
+.pm-ch{display:flex;align-items:center;gap:8px}
+.pm-ch>b{font-size:17px;color:var(--primary);min-width:30px;text-align:center;line-height:1.1}
+.pm-ch>b small{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
+.pm-card.ed .pm-ch>b{text-align:left;flex:1;font-size:15px}
+.pm-cl{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;align-items:flex-end}
+html.qt-plans .pm-card button{min-height:42px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font:600 13px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+html.qt-plans .pm-card button:disabled{opacity:.35}
+html.qt-plans .pm-card button.ok{background:var(--primary);border-color:var(--primary);color:#111;font-weight:800;flex:1}
+.pm-cl.act>button{flex:1 1 auto}
+.pm-seg{display:inline-flex;flex:1 1 auto}
+html.qt-plans .pm-card .pm-seg button{border-radius:0;margin-left:-1px;padding:0 9px;flex:1}
+html.qt-plans .pm-card .pm-seg button:first-child{border-radius:8px 0 0 8px;margin-left:0}
+html.qt-plans .pm-card .pm-seg button:last-child{border-radius:0 8px 8px 0}
+html.qt-plans .pm-card .pm-seg button.on{background:var(--primary);border-color:var(--primary);color:#111;font-weight:800}
+html.qt-plans .pm-card .pm-seg button.sug{border-style:dashed;border-color:var(--primary);color:var(--primary);z-index:1}
+.pm-ci{display:grid;grid-template-columns:auto auto;align-items:center;gap:1px 5px}
+.pm-ci>span{grid-column:1/3;font-size:11px;color:var(--muted)}
+.pm-ci em{font-style:normal;color:var(--muted)}
+html.qt-plans .pm-card .pm-ci input{width:86px;height:42px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font:800 17px Inter,system-ui,sans-serif;box-sizing:border-box}
+html.qt-plans .pm-card .pm-ci input.fait{border-color:#16a34a}
+.pm-cs{font-size:11.5px;color:var(--muted);line-height:1.45}
+.pm-map:has(.pm-fullw)>.pm-card{position:fixed;z-index:62;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(500px,calc(50vw - 16px));margin:0;box-sizing:border-box;background:rgba(17,21,31,.96);box-shadow:0 10px 34px rgba(0,0,0,.6)}
+.pm-map:has(.pm-fullw)>.pm-card.vide{width:auto;max-width:min(420px,calc(50vw - 16px))}
+html.qt-gele .pm-card .act,html.qt-gele .pm-card .pm-cl{display:none}
+html.qt-gele #plansPanel .pm-card [data-a="cNav"]{pointer-events:auto!important;opacity:1!important}
+/* PLEIN ÉCRAN : la sortie est un bouton de la page elle-même, au-dessus de tout, jamais redessiné */
+#qtPleinX{display:none;position:fixed;z-index:100002;top:max(10px,env(safe-area-inset-top,0px));right:calc(env(safe-area-inset-right,0px) + 92px);min-height:46px;padding:0 18px;border:0;border-radius:10px;background:#EDA020;color:#111;font:800 15px Inter,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.55);touch-action:manipulation}
+html.qt-plein #qtPleinX{display:block}
+html.qt-plein .pm-fullw .pm-fullb,html.qt-plein .pg-fullw .pg-fsb{display:none!important}
+html.qt-plein .qt-bar{display:none!important}
+/* forme de la maison reprise du contour de la photo */
+.pg-forme{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:9px 11px;border:1px solid var(--primary);border-radius:10px;background:rgba(237,160,32,.08);font-size:12.5px;line-height:1.45}
+.pg-forme.off{border-color:var(--border);background:var(--surface2)}
+.pg-forme>div{flex:1 1 220px;min-width:0}.pg-forme b,.pg-forme span,.pg-forme em{display:block}.pg-forme b{color:var(--primary)}.pg-forme.off b{color:var(--text)}.pg-forme em{font-style:normal;color:var(--muted)}
+.pg-forme button{min-height:38px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;width:auto}

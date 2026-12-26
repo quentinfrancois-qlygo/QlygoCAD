@@ -575,29 +575,32 @@
   // CONTOUR DE LA PHOTO -> FORME DE LA FAÇADE. pts : contour du mur sur la photo (%, du bas gauche au bas droit), W : largeur réelle (m), ar : largeur / hauteur de la
   //   photo, ky : m par % de hauteur (cotes de menuiseries validées) si connu. Rend la suite de morceaux vus de gauche à droite :
   //   { t:'fac', a, b, h } mur à hauteur constante · { t:'pig', a, b, hl, hr, pk, xk } pignon qui monte en pointe · { t:'pente', a, b, hl, hr } demi-pente · { t:'croupe', … } silhouette d'un toit 4 pans
-  function murForme(pts, W, ar, ky) {
-    let P = (pts || []).map(q => [+q[0], +q[1]]).filter(q => isFinite(q[0]) && isFinite(q[1])); if (P.length < 4 || !(W > 1)) return null; if (P[0][0] > P[P.length - 1][0]) P = P.reverse();
+  //   mes : hauteurs MESURÉES sur place [{ i: [points du contour], v: mètres }] — ces points prennent leur vraie hauteur, les autres l'échelle de la mesure la plus proche.
+  function murForme(pts, W, ar, ky, mes) {
+    const vm = {}; (mes || []).forEach(m => { if (+m.v > 0) (m.i || []).forEach(i => { vm[i] = +m.v; }); }); const EX = new Set(Object.values(vm).map(v => Math.round(v * 100)));
+    let P = (pts || []).map((q, i) => [+q[0], +q[1], vm[i]]).filter(q => isFinite(q[0]) && isFinite(q[1])); if (P.length < 4 || !(W > 1)) return null; if (P[0][0] > P[P.length - 1][0]) P = P.reverse();
     const A = P[0], B = P[P.length - 1], dx = B[0] - A[0]; if (dx < 5) return null; const kx = W / dx, rp = ar > 0 ? ar : 4 / 3, k = ky > 0 ? ky : kx / rp, fx = rp * k / kx,   // fx : largeur « photo » (pentes et petits morceaux jugés dans la vraie proportion de l'image, même si la largeur du mur est fausse)
-      sol = x => A[1] + (B[1] - A[1]) * (x - A[0]) / dx, r = v => Math.round(v * 20) / 20;
-    let Q = P.slice(1, -1).map(q => [Math.max(0, Math.min(W, (q[0] - A[0]) * kx)), Math.max(0, (sol(q[0]) - q[1]) * k)]); Q = Q.filter((q, i) => !i || Math.hypot(q[0] - Q[i - 1][0], q[1] - Q[i - 1][1]) > 0.2); if (Q.length < 2) return null;
-    if (Q[0][0] * fx < 0.8) Q[0][0] = 0; else Q.unshift([0, Q[0][1]]); if ((W - Q[Q.length - 1][0]) * fx < 0.8) Q[Q.length - 1][0] = W; else Q.push([W, Q[Q.length - 1][1]]);
+      sol = x => A[1] + (B[1] - A[1]) * (x - A[0]) / dx, r = v => EX.has(Math.round(v * 100)) ? Math.round(v * 100) / 100 : Math.round(v * 20) / 20;
+    const KM = P.slice(1, -1).filter(q => q[2] && sol(q[0]) - q[1] > 3).map(q => [q[0], q[2] / (sol(q[0]) - q[1])]), kv = x => KM.length ? KM.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)[1] : k;
+    let Q = P.slice(1, -1).map(q => [Math.max(0, Math.min(W, (q[0] - A[0]) * kx)), q[2] || Math.max(0, (sol(q[0]) - q[1]) * kv(q[0])), q[2] ? 1 : 0]); Q = Q.filter((q, i) => !i || Math.hypot(q[0] - Q[i - 1][0], q[1] - Q[i - 1][1]) > 0.2); if (Q.length < 2) return null;
+    if (Q[0][0] * fx < 0.8) Q[0][0] = 0; else Q.unshift([0, Q[0][1], Q[0][2]]); if ((W - Q[Q.length - 1][0]) * fx < 0.8) Q[Q.length - 1][0] = W; else Q.push([W, Q[Q.length - 1][1], Q[Q.length - 1][2]]);
     const E = []; for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], ex = (b[0] - a[0]) * fx, ey = b[1] - a[1]; if (ex <= 0.05 && Math.abs(ey) < 0.2) continue; const an = Math.atan2(Math.abs(ey), Math.max(0, ex)) * 180 / Math.PI; E.push({ a, b, t: an > 68 || ex <= 0.05 ? 'V' : an < 8 || Math.abs(ey) < 0.3 ? 'H' : ey > 0 ? 'U' : 'D' }); }
     let S = [];
     for (let i = 0; i < E.length; i++) { const e = E[i], n = E[i + 1], n2 = E[i + 2];
       if (e.t === 'V') continue;
-      if (e.t === 'H') { S.push({ t: 'fac', a: e.a[0], b: e.b[0], h: (e.a[1] + e.b[1]) / 2 }); continue; }
+      if (e.t === 'H') { S.push({ t: 'fac', a: e.a[0], b: e.b[0], h: (e.a[1] + e.b[1]) / 2, me: e.a[2] && e.b[2] ? 1 : undefined }); continue; }
       if (e.t === 'U') { let j = i, f = e; while (E[j + 1] && E[j + 1].t === 'U') f = E[++j]; const top = E[j + 1], plat = top && top.t === 'H' && (top.b[0] - top.a[0]) * fx < 0.8 ? 1 : 0, d0 = E[j + 1 + plat];   // montée, petite pointe plate éventuelle, puis descente = pignon
-        if (d0 && d0.t === 'D') { let q = j + 1 + plat; while (E[q + 1] && E[q + 1].t === 'D') q++; S.push({ t: 'pig', a: e.a[0], b: E[q].b[0], hl: e.a[1], hr: E[q].b[1], pk: f.b[1], xk: plat ? (top.a[0] + top.b[0]) / 2 : f.b[0] }); i = q; continue; }
-        S.push({ t: 'pente', a: e.a[0], b: f.b[0], hl: e.a[1], hr: f.b[1] }); i = j; continue; }
-      let j = i; while (E[j + 1] && E[j + 1].t === 'D') j++; S.push({ t: 'pente', a: e.a[0], b: E[j].b[0], hl: e.a[1], hr: E[j].b[1] }); i = j; }
-    if (S.length === 3 && S[0].t === 'pente' && S[1].t === 'fac' && S[2].t === 'pente' && S[0].hr > S[0].hl && S[2].hl > S[2].hr && Math.abs(S[0].hl - S[2].hr) < 0.8) S = [{ t: 'croupe', a: 0, b: W, h: (S[0].hl + S[2].hr) / 2, pk: S[1].h }];
-    for (let i = 0; i + 1 < S.length; i++) { const a = S[i], b = S[i + 1]; if (a.t === 'fac' && b.t === 'fac' && Math.abs(a.h - b.h) < 0.35) { const la = a.b - a.a, lb = b.b - b.a; a.h = (a.h * la + b.h * lb) / Math.max(0.01, la + lb); a.b = b.b; S.splice(i + 1, 1); i--; } }
+        if (d0 && d0.t === 'D') { let q = j + 1 + plat; while (E[q + 1] && E[q + 1].t === 'D') q++; S.push({ t: 'pig', a: e.a[0], b: E[q].b[0], hl: e.a[1], hr: E[q].b[1], pk: f.b[1], me: e.a[2] && E[q].b[2] ? 1 : undefined, mp: f.b[2] ? 1 : undefined, xk: plat ? (top.a[0] + top.b[0]) / 2 : f.b[0] }); i = q; continue; }
+        S.push({ t: 'pente', a: e.a[0], b: f.b[0], hl: e.a[1], hr: f.b[1], me: e.a[2] && f.b[2] ? 1 : undefined }); i = j; continue; }
+      let j = i; while (E[j + 1] && E[j + 1].t === 'D') j++; S.push({ t: 'pente', a: e.a[0], b: E[j].b[0], hl: e.a[1], hr: E[j].b[1], me: e.a[2] && E[j].b[2] ? 1 : undefined }); i = j; }
+    if (S.length === 3 && S[0].t === 'pente' && S[1].t === 'fac' && S[2].t === 'pente' && S[0].hr > S[0].hl && S[2].hl > S[2].hr && Math.abs(S[0].hl - S[2].hr) < 0.8) S = [{ t: 'croupe', a: 0, b: W, h: (S[0].hl + S[2].hr) / 2, pk: S[1].h, mp: S[1].me, me: Math.abs(S[0].hl - S[2].hr) < 0.011 && EX.has(Math.round(S[0].hl * 100)) ? 1 : undefined }];
+    for (let i = 0; i + 1 < S.length; i++) { const a = S[i], b = S[i + 1]; if (a.t === 'fac' && b.t === 'fac' && Math.abs(a.h - b.h) < (a.me && b.me ? 0.05 : 0.35)) { const la = a.b - a.a, lb = b.b - b.a; a.h = a.me && !b.me ? a.h : b.me && !a.me ? b.h : (a.h * la + b.h * lb) / Math.max(0.01, la + lb); a.me = a.me || b.me; a.b = b.b; S.splice(i + 1, 1); i--; } }
     for (let i = 0; i < S.length && S.length > 1; i++) if ((S[i].b - S[i].a) * fx < 0.7) { const g = S[i - 1], d = S[i + 1]; if (g && (!d || g.b - g.a >= d.b - d.a)) g.b = S[i].b; else d.a = S[i].a; S.splice(i, 1); i--; }
     if (!S.length) return null; S[0].a = 0; S[S.length - 1].b = W; S.forEach((q, i) => { if (i) q.a = S[i - 1].b; });
-    return S.map(q => { const o = { t: q.t }; ['a', 'b', 'h', 'hl', 'hr', 'pk', 'xk'].forEach(c => { if (q[c] != null) o[c] = c === 'a' || c === 'b' || c === 'xk' ? Math.round(q[c] * 100) / 100 : r(q[c]); }); return o; });
+    return S.map(q => { const o = { t: q.t }; ['a', 'b', 'h', 'hl', 'hr', 'pk', 'xk'].forEach(c => { if (q[c] != null) o[c] = c === 'a' || c === 'b' || c === 'xk' ? Math.round(q[c] * 100) / 100 : r(q[c]); }); if (q.me) o.me = 1; if (q.mp) o.mp = 1; return o; });
   }
   // hauteur d'égout d'un morceau (le bas de sa pente) et son sommet
-  const secHe = q => q.t === 'fac' || q.t === 'croupe' ? q.h : q.t === 'pente' ? Math.min(q.hl, q.hr) : Math.abs(q.hl - q.hr) < 0.5 ? Math.round((q.hl + q.hr) * 10) / 20 : Math.min(q.hl, q.hr), secHf = q => q.t === 'fac' ? null : q.t === 'pente' ? Math.max(q.hl, q.hr) : q.pk;
+  const secHe = q => q.t === 'fac' || q.t === 'croupe' ? q.h : q.t === 'pente' ? Math.min(q.hl, q.hr) : q.hl === q.hr ? q.hl : Math.abs(q.hl - q.hr) < 0.5 ? Math.round((q.hl + q.hr) * 10) / 20 : Math.min(q.hl, q.hr), secHf = q => q.t === 'fac' ? null : q.t === 'pente' ? Math.max(q.hl, q.hr) : q.pk;
   // PARTIES DE FAÇADE : vues[vk].parts = [{ w, t: 'fac' | 'pig', mat, pid }] de gauche à droite (la dernière prend le reste de la largeur).
   //   Une partie « pignon » = un PIGNON EN FAÇADE (objet fronton) piloté par la partie : même place, même largeur, même pente que le toit.
   function partsOf(V, W) { const P = (V && V.parts) || []; if (P.length < 2) return [{ w: W, t: P[0] && P[0].t === 'pig' ? 'pig' : 'fac', mat: P[0] && P[0].mat, pid: P[0] && P[0].pid }]; let s = 0;
@@ -1607,7 +1610,7 @@
     // FICHE DU TRAIT (tablette) : sous le plan, ou en bas à gauche en plein écran. Trait suivant / précédent, vraie longueur, façade, finition,
     //   et les modifications du contour : couper la maison en deux, ajouter un décroché, retirer un trait.
     const formeBox = G0 => { const F = G0.forme; if (!F || !F.txt) return ''; const on = !!F.av;
-      return '<div class="pg-forme' + (on ? '' : ' off') + '"><div><b>📷 ' + (on ? 'Forme reprise du contour de la photo' : 'Le contour de la photo donne une autre forme') + '</b><span>' + esc(F.txt) + '</span><em>' + (on ? 'Hauteurs lues sur la photo : vérifie-les, tout reste modifiable.' : 'Tes réglages sont gardés tant que tu ne touches pas ce bouton.') + '</em></div>' +
+      return '<div class="pg-forme' + (on ? '' : ' off') + '"><div><b>📷 ' + (on ? 'Forme reprise du contour de la photo' : 'Le contour de la photo donne une autre forme') + '</b><span>' + esc(F.txt) + '</span><em>' + (on ? (F.mes ? 'Hauteurs mesurées reprises de la photo' + (F.mes > 1 ? ', sauf celles non mesurées : vérifie-les' : '') + '. Tout reste modifiable.' : 'Hauteurs lues sur la photo : vérifie-les, tout reste modifiable.') : 'Tes réglages sont gardés tant que tu ne touches pas ce bouton.') + '</em></div>' +
         (on ? '<button data-a="formeOff">Maison simple</button>' : '') + (!on || F.change ? '<button data-a="formeOn" class="pg-add">📷 Reprendre la photo</button>' : '') + '</div>'; };
     const pmDraw = () => pmSvg(G0.pm, pmSel, false, G0.pm.ok && G0.vol && G0.vol.frame ? { fr: G0.vol.frame, G0 } : null);
     const pmCard = () => {

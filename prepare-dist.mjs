@@ -47,6 +47,12 @@ for (const d of ['engine', 'assets']) {
   cpSync(join(root, d), join(dist, d), { recursive: true });
 }
 
+// 3b. même jeton de cache pour le module du rendu réaliste, chargé par la vue 3D
+{
+  const p = join(dist, 'engine', 'vue3d.html');
+  writeFileSync(p, readFileSync(p, 'utf8').replace(/(\.js)\?v=[0-9A-Za-z._-]+/g, '$1?v=' + version));
+}
+
 // 4. ver.txt TOUJOURS régénéré depuis la version RÉELLE du build.
 writeFileSync(join(dist, 'ver.txt'), version);
 

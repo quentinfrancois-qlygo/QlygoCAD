@@ -141,7 +141,7 @@ Retenue d’une fois sur l’autre. Si la vue rame, elle baisse d’un cran tout
 <script src="touch.js"></script>
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
-import { creerRendu } from './rendu3d.js';
+import { creerRendu } from './rendu3d.js?v=122';
 
 const $ = id => document.getElementById(id);
 window.addEventListener('error', e => { const b = $('err'); b.style.display = 'block'; b.textContent = '⚠ ' + (e.message || e); });

@@ -409,6 +409,16 @@ function clipProf(prof, Z) { const o = []; for (let i = 0; i < prof.length; i++)
 // hauteur du haut du mur en u ; au-delà des angles (ITE qui retourne), la pente du toit est PROLONGÉE (pas de bout qui dépasse du toit)
 const topAt = (prof, u) => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], c = prof[i]; if (u <= c[0] + 1e-6 || i === prof.length - 1) return a[1] + (c[1] - a[1]) * (u - a[0]) / Math.max(1e-6, c[0] - a[0]); } return prof[prof.length - 1][1]; };
 
+// BAIE d'un mur : une menuiserie qui en CHEVAUCHE une autre (positions lues sur la photo, à quelques cm près) est rognée du côté où elle dépasse le moins,
+//   au lieu de disparaître ; seule une vraie superposition (il resterait moins de 35 % de la menuiserie) n'est pas dessinée
+function holeAdd(holes, a, b, c, t, m) {
+  const w0 = c - a, h0 = t - b; if (w0 <= 50 || h0 <= 50) return;
+  for (const h of holes) { if (!(a < h.c && c > h.a && b < h.t && t > h.b)) continue;
+    const g = [[h.c - a, 'a'], [c - h.a, 'c'], [h.t - b, 'b'], [t - h.b, 't']].map(([d, k]) => [d / (k === 'a' || k === 'c' ? w0 : h0), k]).sort((x, y) => x[0] - y[0])[0][1];
+    if (g === 'a') a = h.c + 2; else if (g === 'c') c = h.a - 2; else if (g === 'b') b = h.t + 2; else t = h.b - 2;
+    if (c - a < Math.max(50, w0 * 0.35) || t - b < Math.max(50, h0 * 0.35)) return; }
+  if (!holes.some(h => a < h.c && c > h.a && b < h.t && t > h.b)) holes.push({ a, b, c, t, m });
+}
 // mur extrudé (forme du mur percée des menuiseries) ; u0/u1 = étendue (mm), ép = épaisseur (mm)
 function wallMesh(prof, u0, u1, z0, holes, ep, mat) {
   const sh = new THREE.Shape(); const pts = [[u0, z0], [u1, z0], [u1, topAt(prof, u1)]];
@@ -1491,7 +1501,7 @@ function build() {
     SIDES.forEach(s => {
       const sd = sideOf(b, s), prof = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
       const ms = (data.menus || []).filter(m => m.v === s && m.box === key && !m.ss);
-      const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2), bb = Math.max(20, m.z0), t = Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30); if (c - a > 50 && t - bb > 50 && !holes.some(h => a < h.c && c > h.a && bb < h.t && t > h.b)) { holes.push({ a, b: bb, c, t, m }); } });
+      const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2); holeAdd(holes, a, Math.max(20, m.z0), c, Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30), m); });
       if (ver) { const vw = verandaWall(prof, sd.L, Hs); vw.applyMatrix4(sideMatrix(sd, -TH / 2)); root.add(vw); }
       else { const tw = (pr, z0, hs, mat) => { const w = wallMesh(pr, 0, sd.L, z0, hs, TH, mat); w.applyMatrix4(sideMatrix(sd, -TH)); root.add(w); }, mR = !b.indep && (data.matFacR || {})[s], zR = mR ? +mR.z || 0 : 0;   // matériau de la façade existante (pierre, brique…)
         if (mR && zR > 300 && zR < Math.min(...prof.map(p => p[1])) - 50) {   // REZ-DE-CHAUSSÉE d'un autre matériau : 2 morceaux de mur, coupés au plancher de l'étage
@@ -1536,7 +1546,7 @@ function build() {
       root.add(boxM(b.w / 1000, 0.05, b.d / 1000, MAT.murInt, (b.x + b.w / 2) / 1000, SZ / 1000 + 0.025, -(b.y + b.d / 2) / 1000));
       SIDES.forEach(s => {
         const sd = sideOf(b, s), holes = [];
-        (data.menus || []).filter(m => m.v === s && m.box === -1 && m.ss).forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2), bb = Math.max(SZ + 20, m.z0), t = Math.min(m.z0 + m.h, -30); if (c - a > 50 && t - bb > 50 && !holes.some(h => a < h.c && c > h.a && bb < h.t && t > h.b)) holes.push({ a, b: bb, c, t, m }); });
+        (data.menus || []).filter(m => m.v === s && m.box === -1 && m.ss).forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2), bb = Math.max(SZ + 20, m.z0), t = Math.min(m.z0 + m.h, -30); holeAdd(holes, a, bb, c, t, m); });
         const wall = wallMesh([[0, 0], [sd.L, 0]], 0, sd.L, SZ, holes, TH, MAT.mur); wall.applyMatrix4(sideMatrix(sd, -TH)); root.add(wall);
         holes.forEach(h => {
           const m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, 0, apres ? m.volA : m.vol);

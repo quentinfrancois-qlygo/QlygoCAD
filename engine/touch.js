@@ -86,7 +86,9 @@
     if (!st) return;
     e.preventDefault(); clearLong(); const s = st; st = null;
     if (s.long) return;
-    if (s.down) { fire(under(s.lx, s.ly, s.target), 'mouseup', s.lx, s.ly, 0, 0); return; }
+    if (s.down) { fire(under(s.lx, s.ly, s.target), 'mouseup', s.lx, s.ly, 0, 0);
+      const w = s.target && s.target.closest && s.target.closest('.pg-oplace'); if (w && w.isConnected && e.type !== 'touchcancel') fire(w, 'click', s.lx, s.ly, 0, 0);   // pose d'un objet : on GLISSE le doigt pour viser (le repère s'accroche aux traits), on lâche pour poser
+      return; }
     if (e.type === 'touchcancel') return;
     // TOUCHER BREF = clic (et double-clic si deux touchers rapides au même endroit)
     fire(s.target, 'mousemove', s.x, s.y); fire(s.target, 'mousedown', s.x, s.y, 0, 1); fire(s.target, 'mouseup', s.x, s.y, 0, 0); fire(s.target, 'click', s.x, s.y, 0, 0);

@@ -93,12 +93,21 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     #if targetEnvironment(simulator)
     // contrôle à la construction (simulateur seulement, absent de l'appli livrée) : le service worker de QLYGO démarre-t-il dans l'appli ?
+    private let verif = ProcessInfo.processInfo.arguments.contains("-verif")
+    private func note(_ t: String) {   // écrit dans Documents/verif.txt, lu par le workflow
+        let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("verif.txt")
+        let avant = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        try? (avant + t + "\n").write(to: f, atomically: true, encoding: .utf8)
+    }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if verif { note("ouverture \(webView.url?.host ?? "?")") }
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard ProcessInfo.processInfo.arguments.contains("-verif") else { return }
-        let js = "if (!('serviceWorker' in navigator)) return 'absent'; await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready; return r.active ? 'pret' : 'inactif';"
+        guard verif else { return }
+        note("page \(webView.url?.absoluteString ?? "?")")
+        let js = "if (!('serviceWorker' in navigator)) return 'absent'; const r = await navigator.serviceWorker.register('/sw.js'); for (let i = 0; i < 80; i++) { if (r.active) return 'pret'; await new Promise(x => setTimeout(x, 500)); } return 'inactif';"
         webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
-            switch r { case .success(let v): print("VERIF_SW=\(v)"); case .failure(let e): print("VERIF_SW=erreur \(e)") }
-            fflush(stdout); exit(0)
+            switch r { case .success(let v): self.note("VERIF_SW=\(v)"); case .failure(let e): self.note("VERIF_SW=erreur \(e)") }
         }
     }
     #endif
@@ -112,6 +121,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private func horsLigne(_ error: Error) {
         let e = error as NSError
         if e.code == NSURLErrorCancelled || e.code == 102 /* chargement remplacé par un téléchargement */ { return }
+        #if targetEnvironment(simulator)
+        if verif { note("echec \(e.domain) \(e.code)") }
+        #endif
         let msg = e.localizedDescription.replacingOccurrences(of: "<", with: "&lt;")
         let html = """
         <html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>

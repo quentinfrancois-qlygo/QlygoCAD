@@ -909,7 +909,7 @@ html.qt-plans .pg-objs tr>td :is(input,select){width:100%;min-width:0;max-width:
   html.qt-kp-open.qt-plans .pg-split .pg-shw{max-width:min(100%,calc(24dvh * var(--ar,1.4)))}
   html.qt-kp-open.qt-plans .pg-objsplit .pg-shw{max-width:min(100%,calc(20dvh * var(--ar,1.4)))}
   html.qt-kp-open.qt-plans .pg-objsplit .pg-osvg{max-height:18dvh}
-  html.qt-plans .qt-kp{left:10px;right:10px;margin:0 auto;width:auto;max-width:640px}
+  html.qt-plans .qt-kp{left:10px;right:10px;margin:0 auto;width:auto;max-width:560px}
   html.qt-plans .pm-map:has(.pm-fullw)>.pm-card,html.qt-plans .pm-map:has(.pm-fullw)>.pm-card.vide{width:auto;max-width:none;right:max(10px,env(safe-area-inset-right,0px))}
 }
 /* très étroit (écran partagé) : la barre des étapes et les cartes se resserrent */

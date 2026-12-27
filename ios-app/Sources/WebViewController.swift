@@ -4,7 +4,8 @@
 //   • alertes / confirmations JavaScript (« Enregistrer avant de quitter ? »…) en vraies fenêtres iOS ;
 //   • fichiers téléchargés (PDF, ZIP…) proposés au partage (Enregistrer dans Fichiers, AirDrop…) ;
 //   • liens externes (tél., mail, autres sites) ouverts dans l'appli du système ;
-//   • sans réseau : page « Pas de connexion » avec un bouton Réessayer ;
+//   • sans réseau : QLYGO marche avec ce que la page a gardé (service worker, permis à une appli seulement si elle se limite
+//     à ses propres sites : WKAppBoundDomains dans Info.plist + limitsNavigationsToAppBoundDomains) ; rien de gardé : page « Pas de connexion » ;
 //   • glisser 3 doigts vers le bas = recharger la page.
 import UIKit
 import WebKit
@@ -23,6 +24,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     override func loadView() {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .default()
+        cfg.limitsNavigationsToAppBoundDomains = true   // sans ça, pas de service worker : la fiche ne se rouvre pas sans réseau
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.applicationNameForUserAgent = "QlygoIPad/1.0"
@@ -59,6 +61,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.allow) }
         if #available(iOS 14.5, *), navigationAction.shouldPerformDownload { return decisionHandler(.download) }
+        // un autre site dans toute la fenêtre (paiement, mairie…) : l'appli est limitée à qlygo.fr, il s'ouvre dans Safari
+        if ["http", "https"].contains(scheme), navigationAction.targetFrame?.isMainFrame == true, !hosts.contains(url.host?.lowercased() ?? "") {
+            UIApplication.shared.open(url)
+            return decisionHandler(.cancel)
+        }
         if ["http", "https", "about", "blob", "data"].contains(scheme) { return decisionHandler(.allow) }
         UIApplication.shared.open(url)   // tel:, mailto:, maps:… -> l'appli du système
         decisionHandler(.cancel)
@@ -83,6 +90,18 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
         return nil
     }
+
+    #if targetEnvironment(simulator)
+    // contrôle à la construction (simulateur seulement, absent de l'appli livrée) : le service worker de QLYGO démarre-t-il dans l'appli ?
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard ProcessInfo.processInfo.arguments.contains("-verif") else { return }
+        let js = "if (!('serviceWorker' in navigator)) return 'absent'; await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready; return r.active ? 'pret' : 'inactif';"
+        webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
+            switch r { case .success(let v): print("VERIF_SW=\(v)"); case .failure(let e): print("VERIF_SW=erreur \(e)") }
+            fflush(stdout); exit(0)
+        }
+    }
+    #endif
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { horsLigne(error) }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

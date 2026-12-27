@@ -27,6 +27,18 @@ jobs:
           xcodebuild -project QLYGO.xcodeproj -scheme QLYGO -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
+      - name: Vérifier le « sans réseau » (iPad simulé)
+        working-directory: ios-app
+        run: |
+          set -o pipefail
+          xcodebuild -project QLYGO.xcodeproj -scheme QLYGO -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO build | tail -5
+          ID=$(xcrun simctl list devices available | grep -E 'iPad' | head -1 | grep -oE '[0-9A-F-]{36}')
+          test -n "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$(find build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)"
+          ( xcrun simctl launch --console-pty "$ID" fr.qlygo.ipad -verif > verif.txt 2>&1 & echo $! > pid ); for i in $(seq 90); do grep -q VERIF_SW verif.txt && break; sleep 1; done
+          kill "$(cat pid)" 2>/dev/null || true; tail -20 verif.txt; xcrun simctl shutdown "$ID" || true
+          grep -q 'VERIF_SW=pret' verif.txt
       - name: Empaqueter l'IPA
         run: |
           APP=$(find ios-app/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)

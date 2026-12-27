@@ -13,6 +13,11 @@
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key><true/>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>qlygo.fr</string>
+		<string>www.qlygo.fr</string>
+	</array>
 	<key>UILaunchScreen</key><dict/>
 	<key>UIRequiresFullScreen</key><true/>
 	<key>UIStatusBarHidden</key><true/>

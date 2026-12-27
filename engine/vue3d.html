@@ -159,6 +159,7 @@ function onMsg(m) {
   if (m.t === 'apiR') { if (apiPend[m.rid]) { apiPend[m.rid](m.json); delete apiPend[m.rid]; } return; }
   if (m.t === 'g3dKey') { if (m.kind === 'sv') svOnKey(m); else g3dOnKey(m); return; }
   if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
+  if (m.t === 'image' && HOTE) imgSuivre(m.vue);
 }
 if (ch) ch.onmessage = e => onMsg(e.data);
 window.addEventListener('storage', e => { if (!HOTE && e.key === 'qlygocad.3dMain' && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (_) { } } });
@@ -1492,8 +1493,9 @@ function faites(r, b, Hs, D, B) {
     const A = rx ? [Math.min(xm, b.x + h), ym] : [xm, Math.min(ym, b.y + h)], Z = rx ? [Math.max(xm, b.x + b.w - h), ym] : [xm, Math.max(ym, b.y + b.d - h)], V = (x, y, z) => P3(x, y, z - 25), L = [[V(...A, hf), V(...Z, hf)], [V(x0, y0, ze), V(...A, hf)], [V(x1, y1, ze), V(...Z, hf)], [V(rx ? x0 : x1, rx ? y1 : y0, ze), V(...A, hf)], [V(rx ? x1 : x0, rx ? y0 : y1, ze), V(...Z, hf)]];
     L.forEach(([p, q]) => { const m = RR.faitiere(p, q); if (m) r.add(m); }); }
 }
+let tBuild = 0;   // dernière reconstruction : l'image du dossier attend que la maison et son terrain soient posés
 function build() {
-  if (!data) return;
+  if (!data) return; tBuild = performance.now();
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root = new THREE.Group(); scene.add(root); picks = []; labels = [];
   const apres = mode === 'apres', B = (data.boxes || []).filter(b => apres || !b.projet), Hs = +data.Hs || 0, D = +data.D || 0, TH = 250, SB = 10, RAIL = Math.max(0, +data.rail || 0);
   $('nom').textContent = data.nom ? ' · ' + data.nom : '';
@@ -1764,12 +1766,12 @@ function rrLieu(B) {
 }
 // ---------------------------------------------------------------- caméra orbitale
 const cam = { th: -0.6, ph: 1.15, r: 20, tgt: new THREE.Vector3() };
-let anim = null, dirty = true;
+let anim = null, dirty = true, lumiere = null;   // lumiere : dernier réglage du soleil (rendu réaliste), gardé avec l'image du dossier
 function applyCam() { if (SV.on && SV.mesh) { svCam(); return; } const { th, ph, r, tgt } = cam; camera.position.set(tgt.x + r * Math.sin(ph) * Math.sin(th), tgt.y + r * Math.cos(ph), tgt.z + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(tgt); dirty = true; }
 const PRESET = { iso: [-0.62, 1.2], isoar: [Math.PI - 0.62, 1.2], avant: [0, 1.45], arriere: [Math.PI, 1.45], 'pignon-g': [-Math.PI / 2, 1.45], 'pignon-d': [Math.PI / 2, 1.45], top: [0, 0.02], pres: [-0.8, 1.42], pied: [-0.5, 1.55] };
 function camTo(k, now) {
   const wide = centerP && (k === 'top' || !HOTE && (k === 'iso' || k === 'isoar')), p = PRESET[k] || PRESET.iso, to = { th: p[0], ph: p[1], r: (wide ? radiusP : radius0) * (k === 'top' ? 1.05 : 1), tgt: (wide ? centerP : center).clone() };   // 3/4 et dessus : toute la parcelle (dans la fiche QLYGO, le 3/4 cadre la maison : c'est l'image du dossier)
-  if (RR.on && k !== 'top') { RR.orienter(p[0], k === 'pres'); if (k === 'iso' || k === 'isoar') to.ph = 1.36; }   // la lumière vient toujours de côté sur la face regardée
+  if (RR.on && k !== 'top') { lumiere = [p[0], k === 'pres']; RR.orienter(p[0], k === 'pres'); if (k === 'iso' || k === 'isoar') to.ph = 1.36; }   // la lumière vient toujours de côté sur la face regardée
   if (k === 'pied') { to.r = Math.max(9, radius0 * 0.92); const x = to.tgt.x + to.r * Math.sin(to.th), z = to.tgt.z + to.r * Math.cos(to.th), T = TER.on && data.geo && TER.grid && TER.hAt; let h = T ? TER.hAt(x, -z) : 0; if (!isFinite(h)) h = 0; to.ph = Math.acos(Math.max(-0.35, Math.min(0.35, (h + 1.65 - to.tgt.y) / to.r))); }   // debout devant la maison
   if (k === 'pres') { const g = picks.find(q => q.userData.side === 'avant' && q.userData.m.type === 'fenetre') || picks.find(q => q.userData.side === 'avant'); if (g) { const v = new THREE.Vector3(-0.32, 0.12, 0.16).applyMatrix4(g.matrix); to.tgt = v; to.r = 2.3; } }
   let d = to.th - cam.th; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; to.th = cam.th + d;
@@ -1937,6 +1939,24 @@ function cmpRefait() { if (!CMP.on || !data) return; const c = vueImage('avant')
 function cmpSale() { if (!CMP.on || CMP.lock) return; if (camSig() !== CMP.sig) $('cmpC').style.visibility = 'hidden'; clearTimeout(CMP.t); CMP.t = setTimeout(() => { if (anim || drag) cmpSale(); else cmpRefait(); }, 220); }
 function cmpSet(on) { CMP.on = !!on; document.documentElement.classList.toggle('cmp', CMP.on); $('bCmp').classList.toggle('on', CMP.on); clearTimeout(CMP.t);
   if (CMP.on) { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.remove('on')); build(); cmpPos(); cmpRefait(); } }
+// IMAGE DU DOSSIER (fiche QLYGO). Touchée : la vue du moment. Le plan a changé depuis : la fiche demande la même vue (caméra gardée avec l'image), refaite sans rien toucher.
+function imgDossier(vue) {
+  const B = $('bImg'); if (!data || B.disabled) return; B.disabled = true; B.textContent = vue ? '⏳ L’image suit le plan…' : '⏳ Image en cours…';
+  setTimeout(() => { let a, b, v; const c0 = { th: cam.th, ph: cam.ph, r: cam.r, tgt: cam.tgt.clone() }, l0 = lumiere;
+    try { if (vue) { Object.assign(cam, { th: +vue.th, ph: +vue.ph, r: +vue.r }); cam.tgt.fromArray(vue.tgt); if (vue.lum && RR.on) RR.orienter(vue.lum[0], vue.lum[1]); applyCam(); }
+      v = vue || { th: cam.th, ph: cam.ph, r: cam.r, tgt: cam.tgt.toArray(), lum: lumiere }; a = vueImage('avant').toDataURL('image/jpeg', 0.86); b = vueImage('apres').toDataURL('image/jpeg', 0.86); }
+    finally { B.disabled = false; if (vue) { Object.assign(cam, c0); if (l0 && RR.on) RR.orienter(l0[0], l0[1]); applyCam(); } }
+    if (CMP.on) cmpRefait(); try { window.parent.postMessage({ qc: 1, t: 'image3d', avant: a, apres: b, vue: v, auto: !!vue }, location.origin); } catch (e) { }
+    B.textContent = vue ? '✓ Image à jour' : '✓ Image ajoutée'; B.classList.add('ok'); setTimeout(() => { B.textContent = '📷 Ajouter l’image au dossier'; B.classList.remove('ok'); }, 2200); }, 60);
+}
+let imgT = 0;
+function imgSuivre(vue) {   // dès que la vue est tranquille : rien en main, maison posée, terrain et voisins arrivés (12 s au plus)
+  if (!vue || !Array.isArray(vue.tgt) || ![vue.th, vue.ph, vue.r].concat(vue.tgt).every(Number.isFinite)) return; clearTimeout(imgT); const t0 = performance.now(); let sig = '', t1 = t0;
+  const essai = () => { const t = performance.now(), s = camSig(); if (s !== sig || drag || anim || TP.size) { sig = s; t1 = t; }
+    const terrain = TER.loading || TER.fineLoading || (data && data.geo && TER.on && (!TER.grid || TER.nbKey !== TER.gridKey));
+    if (!data || CMP.on || SV.on || (G3D.tiles && G3D.on) || t - t1 < 2500 || t - tBuild < 2000 || (terrain && t - t0 < 12000)) { imgT = setTimeout(essai, 500); return; } imgDossier(vue); };
+  imgT = setTimeout(essai, 500);
+}
 if (HOTE) {
   showLbl = false; showDim = false; $('bLbl').classList.remove('on'); $('bDim').classList.remove('on');
   $('bCmp').onclick = () => { if (CMP.on) { cmpSet(false); document.querySelector('[data-mode="apres"]').click(); } else cmpSet(true); };
@@ -1944,8 +1964,7 @@ if (HOTE) {
   let kd = false; const K = $('cmpK'); K.addEventListener('pointerdown', e => { kd = true; K.setPointerCapture(e.pointerId); e.preventDefault(); });
   K.addEventListener('pointermove', e => { if (kd) { CMP.x = Math.max(0.03, Math.min(0.97, e.clientX / innerWidth)); cmpPos(); } }); ['pointerup', 'pointercancel'].forEach(t => K.addEventListener(t, () => { kd = false; }));
   $('bPlus').onclick = () => document.documentElement.classList.toggle('plus');
-  $('bImg').onclick = () => { const B = $('bImg'); if (!data || B.disabled) return; B.disabled = true; B.textContent = '⏳ Image en cours…'; setTimeout(() => { let a, b; try { a = vueImage('avant').toDataURL('image/jpeg', 0.86); b = vueImage('apres').toDataURL('image/jpeg', 0.86); } finally { B.disabled = false; } if (CMP.on) cmpRefait();
-    try { window.parent.postMessage({ qc: 1, t: 'image3d', avant: a, apres: b }, location.origin); } catch (e) { } B.textContent = '✓ Image ajoutée'; B.classList.add('ok'); setTimeout(() => { B.textContent = '📷 Ajouter l’image au dossier'; B.classList.remove('ok'); }, 2200); }, 60); };
+  $('bImg').onclick = () => { clearTimeout(imgT); imgDossier(); };
 }
 resize(); applyCam();
 let qPrev = false;

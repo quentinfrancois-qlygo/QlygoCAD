@@ -425,6 +425,19 @@ tr.pg-mapd td{background:var(--surface2);border-top:none}.pg-apd{display:flex;fl
 .pg-selhint>span{background:rgba(16,20,29,.9);color:#fff;border:1px solid var(--border);border-radius:6px;font:600 11.5px system-ui,sans-serif;padding:3px 8px}
 .pg-selhint button{pointer-events:auto;background:rgba(16,20,29,.9);color:#8892B0;border:1px solid var(--border);border-radius:6px;font:700 11.5px system-ui,sans-serif;padding:3px 8px;cursor:pointer}
 .pg-selhint button.on{color:#3ecf8e;border-color:#3ecf8e}
+/* caler un balcon / un palier sur une porte */
+.pg-cale{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)}
+.pg-cale button{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;font:600 11.5px system-ui,sans-serif;padding:4px 8px;cursor:pointer}
+.pg-cale button:hover{border-color:var(--primary);color:var(--primary)}
+html.qt-plans .pg-cale button{min-height:42px;padding:0 12px;font-size:14px;flex:1 1 40%}
+html.qt-plans .pg-cale{order:-1}
+html.qt-plans .pg-cale>span{flex:1 0 100%;font-size:13px}
+.pg-grip{position:absolute;left:50%;bottom:calc(100% + 40px * var(--iz,1));width:44px;height:44px;margin-left:-22px;transform-origin:50% 100%;scale:var(--iz,1);display:flex;align-items:center;justify-content:center;font:700 22px system-ui,sans-serif;color:#10141d;background:var(--oc,#EDA020);border:2px solid #fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.55);z-index:6;cursor:grab}
+.pg-grip.bas{bottom:auto;top:calc(100% + 40px * var(--iz,1));transform-origin:50% 0}
+.pg-bdrag .pg-grip{opacity:.35}
+.pg-nud{display:flex;gap:6px;align-items:center;pointer-events:auto}
+.pg-nud button{min-width:42px}
+.pg-nud i{font:600 12px system-ui,sans-serif;color:#cfd6e4;background:rgba(16,20,29,.85);border-radius:6px;padding:4px 7px}
 .pg-bdrag .pg-ohd{display:none}
 /* CODE COULEUR des objets (v1.1.176) : la même couleur sur le bouton ＋, la carte et le cadre du plan */
 .pg-addc::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--oc);margin-right:6px;vertical-align:1px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}

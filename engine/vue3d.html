@@ -1752,7 +1752,8 @@ function build() {
   const fs = Math.max(0.7, Math.min(1.6, Math.max(sz.x, sz.z) / 14));
   [['FACE AVANT', center.x, bb.max.z + 1.6 + fs, 0], ['FACE ARRIÈRE', center.x, bb.min.z - 1.6 - fs, Math.PI], ['PIGNON GAUCHE', bb.min.x - 1.6 - fs, center.z, Math.PI / 2], ['PIGNON DROIT', bb.max.x + 1.6 + fs, center.z, -Math.PI / 2]].forEach(([t, x, z, a]) => { if (!(showDim && DT.faces)) return; const m = groundText(t, fs); m.position.x = x; m.position.z = z; m.rotation.z = a; m.userData.gText = true; root.add(m); });
   if (showDim) { const cg = cotes(B, Hs, D, apres, finOf, epOf); cg.userData.cotes = true; root.add(cg); }
-  terrainSync(B); flatSync(B); if (RR.on) rrDecor(B, TER.hb, sz, facMats);
+  terrainSync(B); if (talus) talus.visible = !(TER.hAt && TER.grp);   // vrai terrain affiché : la bande de talus supposée autour de la maison n'a plus lieu d'être
+  flatSync(B); if (RR.on) rrDecor(B, TER.hb, sz, facMats);
   // maquette de la parcelle : distances aux limites + altitudes NGF, cadrage 3/4 et dessus sur TOUTE la parcelle, ombres jusqu'aux clôtures
   if (TER.hAt && TER.grp && data.parc && showDim) { const pc = parcCotes(TER.hAt, TER.h0); pc.userData.cotes = true; pc.userData.parc = true; root.add(pc); }
   if (TER.parcR && TER.hAt && TER.grp) {

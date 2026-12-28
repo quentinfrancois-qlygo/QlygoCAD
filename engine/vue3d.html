@@ -408,6 +408,13 @@ function wallTop(b, s, Hs) {
   }
   return [[0, he], [L, he]];
 }
+// même profil, avec les PETITS PIGNONS de cette façade (lucarne « mur » : le mur monte au-dessus de l'égout) : les baies et l'ITE suivent le mur
+function wallHaut(b, s, Hs) {
+  const pr = wallTop(b, s, Hs); if (!b.main || pr.length !== 2) return pr; const sd = sideOf(b, s), z = u => pr[0][1] + (pr[1][1] - pr[0][1]) * u / sd.L, along = p => (p[0] - sd.O[0]) * sd.e[0] + (p[1] - sd.O[1]) * sd.e[1];
+  const N = ((data && data.objets) || []).filter(q => q.mur && q.face === s && q.pts && q.pts.length === 5).map(q => { const H = q.pts.map(p => [along(p), Hs + p[2]]); return { a: Math.min(H[0][0], H[1][0]), c: Math.max(H[0][0], H[1][0]), t: H[2][1], k: H[3] }; }).filter(n => n.a > -1 && n.c < sd.L + 1 && n.t > z(n.a)).sort((p, q) => p.a - q.a), out = [pr[0]]; let cur = 0;
+  N.forEach(n => { if (n.a < cur - 1) return; const a = Math.max(0, n.a), c = Math.min(sd.L, n.c); if (a > 1) out.push([a, z(a)]); out.push([a + 0.5, n.t], [n.k[0], n.k[1]], [c - 0.5, n.t]); if (c < sd.L - 1) out.push([c, z(c)]); cur = c; });
+  if (!N.length) return pr; if (cur < sd.L - 1) out.push(pr[1]); if (out[1] && out[1][0] < 1) out.shift(); return out;
+}
 // segment [a, b] MOINS des rectangles [x0, x1, y0, y1] (bois des colombages coupés aux menuiseries) — même calcul que pgSegOut
 function segOut(a, b, R) { let iv = [[0, 1]]; const dx = b[0] - a[0], dy = b[1] - a[1];
   R.forEach(([x0, x1, y0, y1]) => { let t0 = 0, t1 = 1; const P = [-dx, dx, -dy, dy], Q = [a[0] - x0, x1 - a[0], a[1] - y0, y1 - a[1]];
@@ -455,17 +462,19 @@ function couvMesh(prof, u0, u1, ep) {
 const boxM = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.001, w), Math.max(0.001, h), Math.max(0.001, d)), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
 
 // ---------------------------------------------------------------- toit : faces planes convexes (pts plan mm + z mm) -> dalle épaisse + tuiles
-function roofSlab(poly, mat, ep, eave) {   // poly = [[x,y,z]...] (mm), sens quelconque ; eave = sens de l'égout (pour les tuiles)
+function roofSlab(poly, mat, ep, eave, cc) {   // poly = [[x,y,z]...] (mm), sens quelconque ; eave = sens de l'égout (pour les tuiles) ; cc : contour ENTAILLÉ (petits pignons, lucarnes passantes)
   const top = poly.map(p => P3(p[0], p[1], p[2])), n = new THREE.Vector3().crossVectors(top[1].clone().sub(top[0]), top[2].clone().sub(top[0])).normalize();
+  if (cc) { n.set(0, 0, 0); top.forEach((p, i) => { const q = top[(i + 1) % top.length]; n.x += (p.y - q.y) * (p.z + q.z); n.y += (p.z - q.z) * (p.x + q.x); n.z += (p.x - q.x) * (p.y + q.y); }); n.normalize(); }
   if (n.y < 0) { top.reverse(); n.negate(); }
   const bot = top.map(p => p.clone().addScaledVector(n, -ep / 1000)), N = top.length, pos = [], uvs = [], idx = [];
   const ea = new THREE.Vector3(eave[0], 0, -eave[1]).normalize(), sl = new THREE.Vector3().crossVectors(n, ea).normalize();
   const add = (p, u, v) => { pos.push(p.x, p.y, p.z); uvs.push(u, v); return pos.length / 3 - 1; };
-  const t0 = top.map(p => add(p, p.dot(ea) / 0.32 / 8, p.dot(sl) / 0.32 / 8)); for (let i = 1; i < N - 1; i++) idx.push(t0[0], t0[i], t0[i + 1]);
+  const t0 = top.map(p => add(p, p.dot(ea) / 0.32 / 8, p.dot(sl) / 0.32 / 8)); const TR = []; if (cc) THREE.ShapeUtils.triangulateShape(top.map(p => new THREE.Vector2(p.dot(ea), p.dot(sl))), []).forEach(([a, b, c]) => { const w = top[b].clone().sub(top[a]).cross(top[c].clone().sub(top[a])).dot(n); TR.push(w < 0 ? [a, c, b] : [a, b, c]); }); else for (let i = 1; i < N - 1; i++) TR.push([0, i, i + 1]);
+  TR.forEach(([a, b, c]) => idx.push(t0[a], t0[b], t0[c]));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
   const grp = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m);
   // dessous + chants (rive / bandeau)
-  const pb = [], ib = []; bot.forEach(p => pb.push(p.x, p.y, p.z)); for (let i = 1; i < N - 1; i++) ib.push(0, i + 1, i);
+  const pb = [], ib = []; bot.forEach(p => pb.push(p.x, p.y, p.z)); TR.forEach(([a, b, c]) => ib.push(a, c, b));
   const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(pb, 3)); gb.setIndex(ib); gb.computeVertexNormals(); const mb = new THREE.Mesh(gb, MAT.toitDessous); mb.receiveShadow = true; grp.add(mb);
   const pe = [], ie = []; for (let i = 0; i < N; i++) { const a = top[i], b = top[(i + 1) % N], c = bot[(i + 1) % N], d = bot[i], k = pe.length / 3; [a, b, c, d].forEach(p => pe.push(p.x, p.y, p.z)); ie.push(k, k + 2, k + 1, k, k + 3, k + 2); }
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pe, 3)); ge.setIndex(ie); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: '#efefec', roughness: 0.7, side: THREE.DoubleSide })); me.castShadow = true; grp.add(me);
@@ -508,8 +517,14 @@ function stepGable(root, mb, sb, sd, Hs) {
 const dSide = (b, D) => b && b.Ds ? b.Ds : { avant: D, arriere: D, 'pignon-g': D, 'pignon-d': D };
 // LUCARNES PASSANTES / GERBIÈRES de ce côté de la boîte : intervalles [a0, a1] (mm, le long de l'égout) où le toit et la gouttière sont coupés
 function notchOf(b, sd) { const ax = sd === 'avant' || sd === 'arriere', w = sd === 'avant' ? b.y : sd === 'arriere' ? b.y + b.d : sd === 'pignon-g' ? b.x : b.x + b.w, lo = ax ? b.x : b.y, hi = ax ? b.x + b.w : b.y + b.d;
-  return ((data && data.objets) || []).filter(q => q.notch && q.face === sd && q.pts && q.pts.length).map(q => { const A = q.pts.map(p => ax ? p[0] : p[1]), C = q.pts.map(p => ax ? p[1] : p[0]); return [Math.min(...A), Math.max(...A), C.reduce((t, c) => t + c, 0) / C.length]; })
-    .filter(n => Math.abs(n[2] - w) < 150 && n[1] > lo && n[0] < hi).map(n => [n[0], n[1]]).sort((p, q) => p[0] - q[0]); }
+  return ((data && data.objets) || []).filter(q => q.notch && q.face === sd && q.pts && q.pts.length).map(q => { const A = q.pts.map(p => ax ? p[0] : p[1]), C = q.pts.map(p => ax ? p[1] : p[0]); return [Math.min(...A), Math.max(...A), C.reduce((t, c) => t + c, 0) / C.length, q.mur ? (+q.nd || 0) * 1000 : 0]; })
+    .filter(n => Math.abs(n[2] - w) < 150 && n[1] > lo && n[0] < hi).map(n => [n[0], n[1], n[3]]).sort((p, q) => p[0] - q[0]); }
+// un PAN DE TOIT de l'égout (A0..A1) au faîtage (RA..RB), entaillé devant chaque lucarne passante (jusqu'au nu du mur) ou petit pignon (jusque sous son petit toit)
+function panEntaille(b, sd, A0, A1, RA, RB, cE, cR, zE, hf, cW, mk, ev, ep) {
+  const zc = c => zE + (hf - zE) * (c - cE) / (cR - cE), sg = Math.sign(cR - cW) || 1, pt = (a, c) => mk(a, c, zc(c)), P = [pt(A0, cE)]; let cur = A0, N = 0;
+  notchOf(b, sd).forEach(([na, nb, nd]) => { na = Math.max(cur + 1, na); nb = Math.min(A1 - 1, nb); if (nb <= na + 1) return; const cn = cW + sg * Math.min(nd || 0, Math.abs(cR - cW) * 0.96); P.push(pt(na, cE), pt(na, cn), pt(nb, cn), pt(nb, cE)); cur = nb; N++; });
+  P.push(pt(A1, cE), pt(RB, cR)); if (Math.abs(RB - RA) > 1) P.push(pt(RA, cR)); return roofSlab(P, MAT.toit, ep, ev, N > 0);
+}
 function roofOf(b, Hs, D, B) {
   const Dz = dSide(b, D), ep = 160, g = new THREE.Group(), x0 = b.x - Dz['pignon-g'], x1 = b.x + b.w + Dz['pignon-d'], y0 = b.y - Dz.avant, y1 = b.y + b.d + Dz.arriere, flat = b.toit === 'plat' || b.hf <= b.he + 1, he = Hs + b.he + (flat ? 0 : ep), hf = Hs + b.hf + (flat ? 0 : ep), rx = b.ridge !== 'y';   // toit posé SUR les murs (dessous = haut du mur)
   if (b.toit === 'maison' && B && stepSide(B.find(o => o.main) || B[0], b)) return g;   // décroché : couvert par le toit de la maison
@@ -552,13 +567,13 @@ function roofOf(b, Hs, D, B) {
     steps.forEach(([o, sd]) => stepRoof(g, b, o, sd, Hs, D, ep, ze, hf, half, four ? ra0 : null, four ? rb0 : null, MAT.toit)); }
   if (b.toit === '4pans') {
     if (rx) { const ym = b.y + b.d / 2, ra = Math.min(b.x + b.w / 2, b.x + half), rb = Math.max(b.x + b.w / 2, b.x + b.w - half);
-      g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [rb, ym, hf], [ra, ym, hf]], MAT.toit, ep, [1, 0]));
-      g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [ra, ym, hf], [rb, ym, hf]], MAT.toit, ep, [-1, 0]));
+      const xy = (a, c, z) => [a, c, z]; g.add(panEntaille(b, 'avant', x0, x1, ra, rb, y0, ym, ze, hf, b.y, xy, [1, 0], ep));
+      g.add(panEntaille(b, 'arriere', x0, x1, ra, rb, y1, ym, ze, hf, b.y + b.d, xy, [-1, 0], ep));
       g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [ra, ym, hf]], MAT.toit, ep, [0, -1]));
       g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [rb, ym, hf]], MAT.toit, ep, [0, 1]));
     } else { const xm = b.x + b.w / 2, ra = Math.min(b.y + b.d / 2, b.y + half), rb = Math.max(b.y + b.d / 2, b.y + b.d - half);
-      g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [xm, ra, hf], [xm, rb, hf]], MAT.toit, ep, [0, -1]));
-      g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [xm, rb, hf], [xm, ra, hf]], MAT.toit, ep, [0, 1]));
+      const yx = (a, c, z) => [c, a, z]; g.add(panEntaille(b, 'pignon-g', y0, y1, ra, rb, x0, xm, ze, hf, b.x, yx, [0, -1], ep));
+      g.add(panEntaille(b, 'pignon-d', y0, y1, ra, rb, x1, xm, ze, hf, b.x + b.w, yx, [0, 1], ep));
       g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [xm, ra, hf]], MAT.toit, ep, [1, 0]));
       g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [xm, rb, hf]], MAT.toit, ep, [-1, 0]));
     }
@@ -568,8 +583,7 @@ function roofOf(b, Hs, D, B) {
   const zA = (sd) => he - s * Dz[sd];   // égout de chaque pan selon SON débord
   let X0 = x0, X1 = x1, Y0 = y0, Y1 = y1; const ex = b.ext; if (ex && ex.len > 0) { if (ex.s === 'arriere') Y1 = b.y + b.d + ex.len; else if (ex.s === 'avant') Y0 = b.y - ex.len; else if (ex.s === 'pignon-d') X1 = b.x + b.w + ex.len; else X0 = b.x - ex.len; }
   // un pan = morceaux le long de l'égout ; devant une lucarne PASSANTE, le pan est coupé au nu du mur (pas de débord ni de gouttière devant elle)
-  const pan = (sd, A0, A1, cE, cR, zE, cW, mk, ev) => { const zc = c => zE + (hf - zE) * (c - cE) / (cR - cE), Q = (a, b, c0) => g.add(roofSlab([mk(a, c0, zc(c0)), mk(b, c0, zc(c0)), mk(b, cR, hf), mk(a, cR, hf)], MAT.toit, ep, ev));
-    let cur = A0; notchOf(b, sd).forEach(([na, nb]) => { na = Math.max(cur, na); nb = Math.min(A1, nb); if (nb <= na) return; if (na > cur + 1) Q(cur, na, cE); Q(na, nb, cW); cur = nb; }); if (A1 > cur + 1) Q(cur, A1, cE); };
+  const pan = (sd, A0, A1, cE, cR, zE, cW, mk, ev) => g.add(panEntaille(b, sd, A0, A1, A0, A1, cE, cR, zE, hf, cW, mk, ev, ep));
   if (rx) { const ym = b.y + b.d / 2, xy = (a, c, z) => [a, c, z]; pan('avant', X0, X1, y0, ym, zA('avant'), b.y, xy, [1, 0]); pan('arriere', X0, X1, y1, ym, zA('arriere'), b.y + b.d, xy, [-1, 0]); g.add(boxM((X1 - X0) / 1000, 0.08, 0.22, MAT.toit, (X0 + X1) / 2000, (hf + 60) / 1000, -ym / 1000)); }
   else { const xm = b.x + b.w / 2, yx = (a, c, z) => [c, a, z]; pan('pignon-g', Y0, Y1, x0, xm, zA('pignon-g'), b.x, yx, [0, -1]); pan('pignon-d', Y0, Y1, x1, xm, zA('pignon-d'), b.x + b.w, yx, [0, 1]); g.add(boxM(0.22, 0.08, (Y1 - Y0) / 1000, MAT.toit, xm / 1000, (hf + 60) / 1000, -(Y0 + Y1) / 2000)); }
   return g;
@@ -593,7 +607,7 @@ function gutterOf(b, Hs, D, B) {
   else { const half = (rx ? b.d : b.w) / 2; sl = (hf - he) / half; sides = b.toit === '4pans' ? ['avant', 'arriere', 'pignon-g', 'pignon-d'] : rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; }
   const m = gtMat();
   const segs = sd => { const ax = sd === 'avant' || sd === 'arriere', A0 = ax ? x0 : y0, A1 = ax ? x1 : y1, out = []; let cur = A0;   // gouttière coupée devant les lucarnes passantes
-    (b.toit === '2pans' ? notchOf(b, sd) : []).forEach(([na, nb]) => { if (na - 20 > cur + 100) out.push([cur, na - 20]); cur = Math.max(cur, nb + 20); }); if (A1 > cur + 100) out.push([cur, A1]); return out; };
+    (b.toit === '2pans' || b.toit === '4pans' ? notchOf(b, sd) : []).forEach(([na, nb]) => { if (na - 20 > cur + 100) out.push([cur, na - 20]); cur = Math.max(cur, nb + 20); }); if (A1 > cur + 100) out.push([cur, A1]); return out; };
   sides.forEach(sd => segs(sd).forEach(([sa, sb]) => { const z = he - (slS[sd] != null ? slS[sd] : sl) * Dz[sd] - ep - r * 0.35;
     const alongX = sd === 'avant' || sd === 'arriere', L = sb - sa, cm = (sa + sb) / 2, c = sd === 'avant' ? [cm, y0 - off] : sd === 'arriere' ? [cm, y1 + off] : sd === 'pignon-g' ? [x0 - off, cm] : [x1 + off, cm];
     const geo = new THREE.CylinderGeometry(r / 1000, r / 1000, L / 1000, 14, 1, true, 0, Math.PI), mesh = new THREE.Mesh(geo, m);
@@ -1527,7 +1541,7 @@ function build() {
       return;
     }
     SIDES.forEach(s => {
-      const sd = sideOf(b, s), prof = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
+      const sd = sideOf(b, s), prof = wallHaut(b, s, Hs), prof0 = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
       const ms = (data.menus || []).filter(m => m.v === s && m.box === key && !m.ss);
       const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2); holeAdd(holes, a, Math.max(20, m.z0), c, Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30), m); });
       if (ver) { const vw = verandaWall(prof, sd.L, Hs); vw.applyMatrix4(sideMatrix(sd, -TH / 2)); root.add(vw); }
@@ -1546,7 +1560,7 @@ function build() {
         const cap = b.main && f === 'ite' ? (data.iteCap || {})[s] : null, profI = cap != null ? clipProf(prof, Math.max(...prof.map(q => q[1])) - cap) : prof;   // pignon sans débord : ITE arrêtée au faîtage − 20 cm (réglable)
         const skin = wallMesh(profI, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
         skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
-        if (dSide(b, Db)[s] - ep < COUV) { const cv = couvMesh(profI, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
+        if (dSide(b, Db)[s] - ep < COUV) { const cv = couvMesh(prof0.length === prof.length ? profI : prof0, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
       }
       const zI = ep > 0 && !ver ? (IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs)) : 1e9;   // l'ITE / le D3 ne commence qu'ici : une baie du soubassement NON isolé n'a ni retours d'isolant, ni appui repris devant l'isolant
       holes.forEach(h => {
@@ -1610,6 +1624,8 @@ function build() {
       m.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; return m; };
     const objOne = q0 => { if (q0.role === 'lib' && q0.apres && !apres) return;
       const dz = (+data.Hs || 0) - (+q0.hg || 0); let q = Object.assign({}, q0); if (dz) { ['z0', 'z1'].forEach(c => { if (q[c] != null) q[c] += dz; }); if (q.a) { q.a = [q.a[0], q.a[1], q.a[2] + dz]; q.b = [q.b[0], q.b[1], q.b[2] + dz]; } if (q.mem) q.mem = q.mem.map(m => [m[0], m[1] + dz, m[2], m[3] + dz]); }   // hauteurs depuis le sol au pied de l'objet
+      if (q.petit && q.pan) { const h = 130; root.add(roofSlab(q.pts.map(p => [p[0], p[1], p[2] + dz + h]), MAT.toit, h - 10, q.face.indexOf('pignon') ? [0, 1] : [1, 0])); return; }   // petit toit : même épaisseur que celui de la maison
+      if (q.mur) return;   // petit pignon : c'est le mur de la maison qui monte (wallHaut)
       if (q.role === 'p3') {   // TOITURE (velux, cheminée, lucarne, pignon en façade) : faces planes, z depuis le niveau 0
         const NOv = { avant: [0, -1], arriere: [0, 1], 'pignon-g': [-1, 0], 'pignon-d': [1, 0] }[q.face] || [0, -1], ins = q.wall || q.fix ? epOf(finOf(0, q.face)) : 0;   // après travaux : le pignon avance de l'épaisseur d'ITE / D3
         const sh = p => ins ? [p[0] + NOv[0] * ins, p[1] + NOv[1] * ins, p[2]] : p, wm = ins && q.wall && !q.win ? MAT.enduit : null;   // retour de lucarne passante (ret) : seul son bord avant suit l'isolant
@@ -1628,7 +1644,7 @@ function build() {
           g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
         const m = new THREE.Mesh(g, mt.clone()); m.material.side = THREE.DoubleSide; m.castShadow = true; m.receiveShadow = true; root.add(m); return; }
       if (q.role === 'gt3') {   // gouttière d'un objet de toiture (chien assis) : demi-ronde le long de a -> b
-        const A = P3(q.a[0], q.a[1], q.a[2]), Bv = P3(q.b[0], q.b[1], q.b[2]), ax = Bv.clone().sub(A), L = ax.length(); if (L < 0.05) return; ax.normalize();
+        const hp = q.petit ? 105 : 0, A = P3(q.a[0], q.a[1], q.a[2] + hp), Bv = P3(q.b[0], q.b[1], q.b[2] + hp), ax = Bv.clone().sub(A), L = ax.length(); if (L < 0.05) return; ax.normalize();
         const dn = new THREE.Vector3(0, -1, 0).addScaledVector(ax, ax.y).normalize(), mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, L, 12, 1, true, 0, Math.PI), gtMat());
         mesh.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); mesh.setRotationFromMatrix(new THREE.Matrix4().makeBasis(dn, ax, dn.clone().cross(ax))); mesh.castShadow = true; root.add(mesh); return; }
       if (q.role === 'dp') {   // DESCENTE EP : tuyau Ø 80 contre le mur (devant l'ITE après travaux), col de cygne jusqu'à la gouttière

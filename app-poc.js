@@ -2045,7 +2045,7 @@
       ['↔ Répartir (③ Menuiseries)', 'Bouton « ↔ Répartir » sous les boutons ＋ : les menuiseries du même niveau que celle sélectionnée (sinon celles du RDC) sont posées à écarts ÉGAUX sur toute la largeur de la façade, bords compris, dans leur ordre actuel. Ctrl+Z pour revenir.'],
       ['🌈 Couleurs (Création de plans)', 'Chaque ÉTAPE a sa couleur (① gris-bleu, ② violet, ③ bleu, ④ orange, ⑤ vert) : bouton d’étape, onglet de façade actif et titres des cartes. Chaque FAMILLE aussi : menuiseries (fenêtre bleue, porte-fenêtre turquoise, porte d’entrée brune, garage grise) sur leur bouton ＋, leur ligne du tableau et leur cadre sur le plan ; objets comme avant. Pastille sur chaque onglet de façade : verte = fait (menuiseries posées / objets / isolation choisie selon l’étape), orange = encore à faire, grise = rien.'],
       ['🏠 Forme du toit en images (② Maison & toiture)', 'Dans Toiture, la liste « Toit » est remplacée par 4 images : 2 pans, 4 pans, 1 pan, Toit plat. Un clic = cette forme (celle en cours est entourée en orange).'],
-      ['🧩 Parties de la façade (② Maison & toiture)', 'Une barre de couleur = la façade affichée. « ▥ 2 parties » / « ▥ 3 parties égales » la coupe ; ✂ coupe une partie en deux, ✕ la fond avec sa voisine, « ↺ Une seule partie » revient au départ. Clic sur une partie (ou ses boutons 🏠 Façade / 🔺 Pignon) = BLEU façade ↔ ORANGE pignon : le mur de cette partie monte en triangle sous son propre petit toit (même pente que la maison), sur les plans, le plan masse et en 3D. Glisse le trait blanc entre deux parties (au 5 cm) ou tape la largeur ; la dernière partie prend le reste. Matière du pignon (enduit, pierre, brique, bardage…) : si elle diffère de la façade, toute la partie, jusqu’au sol, prend cette matière. Possible seulement sur une façade côté pente. Le pignon créé apparaît en ④ (son point ROUGE règle son sommet) ; ✕ sur sa carte = la partie redevient façade.'],
+      ['🧩 Parties de la façade (② Maison & toiture)', 'Une barre de couleur = la façade affichée. « ▥ 2 parties » / « ▥ 3 parties égales » la coupe, « ＋ Une partie » en ajoute autant que tu veux (la plus large est coupée en deux) ; ✂ coupe une partie en deux, ✕ la fond avec sa voisine, « ↺ Une seule partie » revient au départ. Clic sur une partie (ou ses boutons 🏠 Façade / 🔺 Pignon) = BLEU façade ↔ ORANGE pignon : le mur de cette partie monte en triangle sous son propre petit toit (même pente que la maison), sur les plans, le plan masse et en 3D. Glisse le trait blanc entre deux parties (au 5 cm) ou tape la largeur ; la dernière partie prend le reste. Matière du pignon (enduit, pierre, brique, bardage…) : si elle diffère de la façade, toute la partie, jusqu’au sol, prend cette matière. Possible seulement sur une façade côté pente. Le pignon créé apparaît en ④ (son point ROUGE règle son sommet) ; ✕ sur sa carte = la partie redevient façade.'],
       ['🔺 Hauteur et angle d’un pignon de partie (② Maison & toiture)', 'Dans la carte d’une partie en 🔺 Pignon : « Sommet (m) » = hauteur exacte de la pointe depuis le niveau 0, « Angle (°) » = pente des 2 côtés du petit toit (le sommet se recalcule). Sur le plan de façade de ② (bouton 🏠 Façade (DP4)), le point ROUGE au sommet se glisse haut / bas. La hauteur choisie est gardée quand tu changes la largeur de la partie. Elle peut dépasser le faîtage de la maison de 3 m au plus.'],
       ['🏡 Maisons types (② Maison & toiture)', 'À la 1re ouverture de ②, un bandeau propose 27 maisons types en image, rangées par familles (puces en haut) : ⭐ Suggérées (celles qu’on trouve dans le département du chantier, d’après le code postal de la fiche), Formes simples (plain-pied, R+1, 4 pans, longère, toit plat, monopente), Régionales (longère bretonne, néo-bretonne, normande et alsacienne à colombages, mas provençal, bastide, basque, chalet savoyard), Ville et bourgeoises (échoppe bordelaise, maison de maître, meulière, maison de ville du Nord, toit à la Mansart), Pavillons (années 30, sur sous-sol, Phénix, de constructeur), Contemporaines (cubique toit plat, toit papillon, ossature bois), ou Toutes. Un clic pose une maison COMPLÈTE : hauteurs et toiture, matériau des murs des 4 façades (vue Avant travaux), couleur de toiture par défaut (si ni la photo aérienne ni ton choix ne la donnent) et ses éléments (cheminées, chiens assis, génoise, corniche, chaînes d’angle, colombages, bandeau, rez en pierre, perron, balcon). Sont toujours gardés : les cotes du plan masse, les menuiseries, les objets ajoutés à la main, et les éléments ou matériaux du style que tu as retouchés. « Plus tard » ferme le bandeau ; Ctrl+Z annule.'],
       ['ℹ Détails du plan (② Maison & toiture)', 'Sous le plan de droite, « ▸ Détails du plan » est replié par défaut : il contient l’explication du plan et le contrôle des cotes du repérage. Le chiffre ⚠ dit combien de cotes sont à vérifier. Un clic l’ouvre, il reste ouvert tant que tu ne le refermes pas.'],
@@ -2084,7 +2084,7 @@
       ['🧱 Pignons maçonnés (② Maison & toiture)', 'Toit 2 pans : le bouton « Pignons maçonnés » fait monter les murs pignons AU-DESSUS du toit, avec un chaperon le long des rampants et des « pas de moineau » (épaulements) en bas — comme sur les longères bretonnes. Il met le débord de toit des pignons à 0. Re-cliquer l’enlève.'],
       ['🔥 Souche sur le pignon (④ Objets, cheminée)', 'Dans la carte d’une cheminée : « ⬅ Souche sur le pignon » / « Souche sur le pignon ➡ » la place contre le mur pignon de gauche / de droite, à cheval sur le faîtage (cheminée bretonne).'],
       ['📐 Toit en L', 'Une aile 2 pans collée sur le côté gouttière de la maison, faîtage perpendiculaire et assez haute : son toit se prolonge DANS celui de la maison jusqu’au faîtage. Les noues se dessinent toutes seules (plans de façade et 3D), sans toit qui dépasse.'],
-      ['🛖 Formes de lucarne (④ Objets)', 'Dans la carte d’un chien assis, « Forme » : Chien assis (en retrait sur le toit) · À fronton (façade maçonnée en pierre dont le triangle dépasse du petit toit) · Passante (sa façade est dans le plan du mur et descend SOUS l’égout : le toit et la gouttière sont coupés devant elle ; « Descend sous l’égout » règle de combien) · Gerbière (passante avec une porte de grenier en bois). Chaque forme reprend ses tailles courantes.'],
+      ['🛖 Formes de lucarne (④ Objets)', 'Dans la carte d’un chien assis, « Forme » : Chien assis (en retrait sur le toit) · À fronton (façade maçonnée en pierre dont le triangle dépasse du petit toit) · Passante (sa façade est dans le plan du mur et descend SOUS l’égout : le toit et la gouttière sont coupés devant elle ; « Descend sous l’égout » règle de combien) · Gerbière (passante avec une porte de grenier en bois) · Petit pignon (c’est le MUR de la façade qui monte au-dessus de l’égout, sous son petit toit : « Dépasse de l’égout » règle de combien, le point de la pointe règle la pente ; les fenêtres posées dessus sont celles de ③, l’isolant et les surfaces le suivent). Dans la fiche QLYGO (mode avancé), les petits pignons mesurés sur la photo se posent tout seuls. Chaque forme reprend ses tailles courantes.'],
       ['🧱 Objets de toit devant les tuiles', 'Chien assis, cheminée, velux, panneaux solaires… cachent les hachures de tuiles derrière eux (comme les traits d’ITE).'],
       ['🪜 Escalier accroché aux traits (④ Objets)', 'En posant un escalier (ou balcon, palier) sur le plan de façade, le point s’accroche aux bouts des traits de la maison, aux traits horizontaux (sol, niveau du RDC…) et aux seuils de porte : repères bleus + carré. Ex. 1er point sur la ligne du RDC, 2e au sol. Alt enfoncé = pose libre.'],
       ['🪟 Appui / seuil (③ Menuiseries)', 'Colonne « Appui » de chaque menuiserie : Aucun, Béton, Pierre. Fenêtre = appui débordant sous la fenêtre ; porte / porte-fenêtre = seuil. Dessiné sur les plans et en 3D. (Volets : colonne Volet — battant, roulant, et après travaux roulant solaire.)'],
@@ -7221,7 +7221,7 @@
           const fa = n[0] * (a[0] - p[0]) + n[1] * (a[1] - p[1]), fb = n[0] * (b[0] - p[0]) + n[1] * (b[1] - p[1]);
           if (fa < 0 && fb < 0) return null; if (fa < 0) t0 = Math.max(t0, fa / (fa - fb)); else if (fb < 0) t1 = Math.min(t1, fa / (fa - fb)); }
         return t1 - t0 > 1e-6 ? [[a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]] : null; };
-      const LAY = { tuile: 'toit', verre: 'menu', cadre: 'menu', pv: 'menu' }, PAT = { tuile: pgCouv()[0], brique: 'briques', pierre: 'pierre', bardage: 'vert', ardoise: 'horiz', meuliere: 'meuliere', granit: 'pierre', prefa: 'grille' };
+      const OBL = pgData().objets || [], LAY = { tuile: 'toit', verre: 'menu', cadre: 'menu', pv: 'menu' }, PAT = { tuile: pgCouv()[0], brique: 'briques', pierre: 'pierre', bardage: 'vert', ardoise: 'horiz', meuliere: 'meuliere', granit: 'pierre', prefa: 'grille' };
       [...new Set(rparts.map(q => q.oi))].forEach(oi => {
         const F = rparts.filter(q => q.oi === oi).map(q => ({ q, P: q.pts.map(p => [pu(p[0], p[1]), p[2] + H0 + (q.d2 && (q.face === vk || q.face === opp[vk]) ? q.d2 : 0)]), d: q.pts.reduce((s, p) => s + pd(p[0], p[1]), 0) / q.pts.length, dmin: Math.min(...q.pts.map(p => pd(p[0], p[1]))) }));
         const all = F.flatMap(f => f.P), ua = Math.min(...all.map(p => p[0])), ub = Math.max(...all.map(p => p[0])), zlo = Math.min(...all.map(p => p[1])); if (ub - ua < 1) return; const ua0 = ua, ub0 = ub;
@@ -7239,7 +7239,7 @@
           return { pieces: runs.filter(r => r.length >= 2).map(r => r.map(q => [q[0], q[2]]).concat(r.slice().reverse().map(q => [q[0], q[1]]))), pen: pen.filter(l => l.length >= 2) }; };
         F.sort((a, b) => b.d - a.d).forEach((f, n) => {
           const it = { z: 3 + (1e6 - f.d) / 1e9 + n * 1e-9, polys: [], lines: [], hatches: [], obj: oi, olbl: (PUI.OBJ_K || {})[f.q.otype] || 'Objet' }, mat = f.q.mat || 'enduit', lay = LAY[mat] || 'murs', flat = area(f.P) < 2000;
-          const C = cut(f.P), pieces = C.pieces; if (!pieces.length) return;
+          const C = cut(f.P), pieces = C.pieces; if (!pieces.length) return; if (free && f.q.face === vk && (OBL[oi] || {}).forme === 'mur') it.z = 1 + 1e-7 + n * 1e-9;   // petit pignon : morceau du mur, sous les objets posés devant
           if (!flat && !f.q.bas && !f.q.holes) pieces.forEach(p => it.polys.push(p));   // porte-à-faux (holes) : pas de masque, ses menuiseries restent vues
           const wIns = f.q.wall && insul && f.q.face === vk;   // après travaux, façade isolée / enduite : le pignon est en enduit
           if (!flat && PAT[mat] && !f.q.win && !wIns) pieces.forEach(p => it.hatches.push({ pts: p.map(q => q.slice()), pat: PAT[mat], lay: mat === 'tuile' ? 'toit' : 'murs', sp: mat === 'tuile' ? pgCouv()[1] : mat === 'brique' ? 75 : 200, holes0: f.q.bas || f.q.holes ? (holesR || []).map(h => [[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]]) : null }));
@@ -7492,7 +7492,14 @@
   // SURFACES D'ITE / D3 (après travaux) : pour chaque face de chaque volume isolé, aire du mur au-dessus du rail de
   // départ, moins ce que cache un volume plus en avant, moins les menuiseries. Intégration en bandes verticales de 5 mm
   // sur le dessin même (pignons, soubassement, sous-sol apparent compris). Retours = jambages + linteau des baies (ml).
-  function pgSurfaces(vk, V, M, items, faces, holes, Hs) {
+  // PETITS PIGNONS (lucarne « mur ») de cette façade, dans le repère de la vue (mm) : u0..u1, z0 = l'égout, pl = leur mur au-dessus de l'égout
+  function pgLucMurs(vk, M, faces, Hs) {
+    const mf = faces.find(f => f.b.main), OB = (pgData().objets || []).filter(o => o.type === 'lucarne' && o.forme === 'mur' && (o.face || 'avant') === vk); if (!mf || !OB.length) return [];
+    const R = PUI.roofFn(M), F = PUI.roofFrame(pgRoofB(M), vk); if (!R.pan(vk)) return [];
+    return OB.map(o => { const L = Math.max(0.2, +o.L || 2.4), u0 = mf.u0 + ((+o.u || 0) - F.u0) * 1000, u1 = u0 + L * 1000, z0 = Hs + R.He * 1000, zt = z0 + PUI.lucHd(o) * 1000, zk = zt + L * 500 * Math.tan(PUI.lucPt(o) * Math.PI / 180);
+      return u0 < mf.u0 - 1 || u1 > mf.u1 + 1 ? null : { u0, u1, z0, zt, zk, pl: [[u0, z0], [u1, z0], [u1, zt], [(u0 + u1) / 2, zk], [u0, zt]] }; }).filter(Boolean);
+  }
+  function pgSurfaces(vk, V, M, items, faces, holes, Hs, LMU) {
     const k = v => Math.round((+v || 0) * 1000), rail = Math.max(0, k(M.rail)), STEP = 5, out = [], G0 = pgData(), VO = G0.vues[vk] || {}, rdc = VO.iteBas !== 'sol' && Hs > 0, sbD3 = rdc && VO.sbFin === 'd3'; const capT = pgIteTop(M, vk, k);   // pignon sans débord : pas d'ITE au-dessus du faîtage − 20 cm
     const spans = (pl, x) => { const ys = []; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const a = pl[j], b = pl[i]; if ((a[0] <= x) !== (b[0] <= x)) ys.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); } ys.sort((p, q) => p - q); const o = []; for (let i = 0; i + 1 < ys.length; i += 2) o.push([ys[i], ys[i + 1]]); return o; };
     const union = iv => { iv.sort((a, b) => a[0] - b[0]); const o = []; iv.forEach(q => { const l = o[o.length - 1]; if (l && q[0] <= l[1]) l[1] = Math.max(l[1], q[1]); else o.push(q.slice()); }); return o; };
@@ -7506,7 +7513,7 @@
       if (brut > 1e5) { const nom = f.b.main ? 'Maison' : ((((G0.vol || {}).annexes || [])[f.b.ai] || {}).nom || 'Volume ' + (f.b.ai + 2)); out.push({ vol: nom.replace(/\s*\(.*$/, '') + ' — soubassement', fin: 'd3', brut: Math.round(brut / 1e4) / 100, ouv: Math.round((brut - net) / 1e4) / 100, net: Math.round(net / 1e4) / 100, ret: 0, nb: used.size }); } });
     faces.forEach(f => {
       const F = pgFin(V, f.b); if (F !== 'ite' && F !== 'd3') return;
-      const walls = f.it.lines.filter(ln => ln.lay === 'murs' && ln.closed && ln._occl).map(ln => ln.pts);
+      const walls = f.it.lines.filter(ln => ln.lay === 'murs' && ln.closed && ln._occl).map(ln => ln.pts).concat(f.b.main ? (LMU || []).map(l => l.pl) : []);
       const front = items.filter(o => o.z > f.it.z).reduce((a, o) => a.concat(o.polys), []);
       let brut = 0, net = 0, ret = 0; const used = new Set();
       for (let x = f.u0 + STEP / 2; x < f.u1; x += STEP) {
@@ -7593,6 +7600,8 @@
         const murAt = (cx, ym) => { const c = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep), w = c.filter(f => !/^(terrasse|perron|carport|pergola)$/.test(f.b.nature || ''));
           const haut = f => { let h = -1e9; f.it.lines.forEach(ln => { if (ln.lay !== 'murs' || !ln.closed || !ln._occl) return; const p = ln.pts; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i]; if (Math.min(a[0], b[0]) <= cx && Math.max(a[0], b[0]) >= cx) h = Math.max(h, Math.abs(b[0] - a[0]) < 1 ? Math.max(a[1], b[1]) : a[1] + (b[1] - a[1]) * (cx - a[0]) / (b[0] - a[0])); } }); return h; };
           return (ym == null ? null : w.find(f => haut(f) > ym) || w.slice().sort((a, b) => haut(b) - haut(a))[0]) || w[0] || c[0]; };
+        const LMU = pgLucMurs(vk, M, faces, Hs), itLuc = { z: 1 + 2e-7, polys: [], lines: [], hatches: [] }; if (LMU.length) items.push(itLuc);   // PETITS PIGNONS : leurs menuiseries se dessinent devant eux
+        const hostAt = (cx, top) => { const c = faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0]; return c && c.b.main && LMU.some(l => cx > l.u0 && cx < l.u1 && top > l.z0) ? itLuc : (c || {}).it || main; };
         const finAt = (cx, ym) => { const hf = murAt(cx, ym); return hf ? pgFin(V, hf.b) : ''; };
         // ENCADREMENT d'une baie (VO.enc : pierre harpée, brique, enduit lisse) : jambages + linteau, caché après ITE / D3 ; la zone n'est pas hachurée
         const pgEncad = (host, x0, x1, yb, yt, cx, rnd) => { const E = VO.enc; if (!E || (apres && finAt(cx, (yb + yt) / 2))) return;
@@ -7610,7 +7619,7 @@
         // ŒIL-DE-BŒUF : baie ronde (w = diamètre) : dormant, petits bois en croix, encadrement en couronne
         const pgOeil = m => { const D = Math.max(200, Math.round((+m.w || 0.6) * 1000)), SSm = +m.niv < 0 ? pgSS(M) : null, base = SSm ? -SSm.h : Hs;   // allège depuis le RDC (comme une fenêtre réglée à la main)
           const cx = autoS.indexOf(m) >= 0 && ssR ? ssR[0] + (ssR[1] - ssR[0]) * (++aiS) / (autoS.length + 1) : (autoM.indexOf(m) >= 0) ? m0 + W * (++ai) / (autoM.length + 1) : (parseFloat(m.x) * 1000 + D / 2);
-          const host = (faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0] || {}).it || main, top = base + (+m.all || 0) * 1000 + D, cy = top - D / 2, gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const top = base + (+m.all || 0) * 1000 + D, host = hostAt(cx, top), cy = top - D / 2, gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - D / 2, all: +m.all || 0, hs: SSm ? 0 : Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };
           const ring = r => { const P = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return P; }, ri = D / 2 - Math.min(70, D * 0.12);
           [[ring(D / 2), true], [ring(ri), true], [[[cx - ri, cy], [cx + ri, cy]], false], [[[cx, cy - ri], [cx, cy + ri]], false]].forEach(([pts, cl], k2) => host.lines.push({ pts, lay: 'menu', closed: cl, color: null, menu: { gid: gid + win, sig: 'oeil', vol: 'vierge', k: k2, pgm } }));
@@ -7634,12 +7643,11 @@
           const it = facPickLib(m.type, pgR1(m.w), pgR1(m.h), m.vt); if (!it) return;
           const w0 = apres ? PUI.volAfter(m) : m.vol, want = w0 === 'solaire' ? 'roulant' : w0, vol = ((want === 'battant' || want === 'persienne') && it.battant) || (want === 'roulant' && it.roulant) ? want : 'vierge';   // roulant solaire = dessin d'un volet roulant
           const cx = autoS.indexOf(m) >= 0 && ssR ? ssR[0] + (ssR[1] - ssR[0]) * (++aiS) / (autoS.length + 1) : (autoM.indexOf(m) >= 0) ? m0 + W * (++ai) / (autoM.length + 1) : (parseFloat(m.x) * 1000 + it.w / 2);
-          const host = (faces.filter(f => cx >= f.u0 - 1 && cx <= f.u1 + 1).sort((a, b) => a.dep - b.dep)[0] || {}).it || main;
           // fenêtres ALIGNÉES sous la ligne des menuiseries (haut de la menuiserie = la ligne), sauf allège réglée à la main
           const align = !SSm && !SB && hm > 0 && m.type === 'fenetre' && !m.allLibre && ln * 1000 - it.h >= 0;
           if (align) m.all = Math.round((ln * 1000 - it.h) / 10) / 100;
           if (SB && m.type === 'fenetre' && !m.allLibre) m.all = Math.max(0, Math.round((sbLine - it.h) / 10) / 100);
-          const top = align ? Hs + ln * 1000 : base + (+m.all || 0) * 1000 + it.h, Gm = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const top = align ? Hs + ln * 1000 : base + (+m.all || 0) * 1000 + it.h, host = hostAt(cx, top), Gm = variantGeom(it, vol), b0 = variantBase(it, vol), gid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const pgm = { v: vk, i: (VO.menus || []).indexOf(m), left: cx - it.w / 2, all: +m.all || 0, hs: SSm || SB ? 0 : Hs, lbl: m.ref || ('M' + ((VO.menus || []).indexOf(m) + 1)) };   // pour la glisser sur le plan
           const eJ = (vol === 'battant' || vol === 'persienne') && VO.enc && !(apres && finAt(cx, top - it.h / 2)) ? encW(VO.enc) : 0, vxr = eJ ? (() => { let a = 1e9, c = -1e9; it.vierge.forEach(o => { for (let i = 0; i < o.p.length; i += 2) { a = Math.min(a, o.p[i]); c = Math.max(c, o.p[i]); } }); return [a, c]; })() : null;   // volets ouverts : écartés de la largeur de l'encadrement
           const dxOf = o => { if (!eJ) return 0; let a = 1e9, c = -1e9; for (let i = 0; i < o.p.length; i += 2) { a = Math.min(a, o.p[i]); c = Math.max(c, o.p[i]); } return c <= vxr[0] + 1 ? -eJ : a >= vxr[1] - 1 ? eJ : 0; };   // un trait entièrement à gauche / à droite de la fenêtre = un volet
@@ -7658,7 +7666,7 @@
             pg3dMenus.push({ v: vk, i: pgm.i, lbl: pgm.lbl, type: m.type, ss: !!SSm, u: hf ? cx - hf.u0 : cx, z0: top - it.h - (Hs - pgHs3(M)), w: it.w, h: it.h, nv: it.v || 1, vol, volA: ((wA === 'battant' || wA === 'persienne') && it.battant) || (wA === 'roulant' && it.roulant) ? wA : 'vierge', box: hf && !hf.b.main ? hf.b.ai : -1, appui: m.appui || '', apEp: m.apEp, apDl: m.apDl, apSa: m.apSa, apAp: m.apAp || '', enc: VO.enc || '' });
           }
         });
-        if (apres) { G0.surf = G0.surf || {}; G0.surf[vk] = pgSurfaces(vk, V, M, items, faces, holesR, Hs); }
+        if (apres) { G0.surf = G0.surf || {}; G0.surf[vk] = pgSurfaces(vk, V, M, items, faces, holesR, Hs, LMU); }
         // MATÉRIAU DE LA FAÇADE EXISTANTE (pierre, brique, bardage…) : hachuré sur les murs, sauf là où sont les menuiseries ;
         //   rangée APRÈS : seulement si la face n'est ni isolée ni enduite (sinon c'est l'enduit qu'on voit)
         { const PATS = { pierre: ['pierre', 300], meuliere: ['meuliere', 200], granit: ['pierre', 420], brique: ['briques', 75], bardage: ['vert', 150], beton: ['briques', 200], prefa: ['grille', 1200] }, PAT = PATS[(VO.mat || {}).t], PR = VO.matR && VO.matR.t ? PATS[VO.matR.t] || 'enduit' : null;
@@ -8740,7 +8748,7 @@
   // CHIEN ASSIS vu de CÔTÉ : points utiles (m ; z depuis le niveau 0) — avant haut (faîtage de la lucarne), pied avant (sur le toit), arrière du faîtage (sur le toit)
   function pgLucSide(o, M, vk) {
     const B = pgRoofB(M), R = PUI.roofFn(M), F = PUI.roofFrame(B, o.face || 'avant'), L = Math.max(0.2, +o.L || 1.3), uc = (+o.u || 0) + L / 2, s0 = Math.max(0, +o.s || 0);
-    const zb = R.z(...F.pt(uc, s0)); if (!isFinite(zb)) return null; const zt = zb + Math.max(0.4, +o.hd || 1.2), zk = zt + (L / 2) * Math.tan(Math.max(10, Math.min(70, +o.pente || 45)) * Math.PI / 180);
+    const zb = R.z(...F.pt(uc, s0)); if (!isFinite(zb)) return null; const zt = zb + PUI.lucHd(o), zk = zt + (L / 2) * Math.tan(PUI.lucPt(o) * Math.PI / 180);
     let sk = s0, zp = -Infinity; for (let s = s0; s < s0 + 30; s += 0.02) { const z = R.z(...F.pt(uc, s)); if (!isFinite(z) || z < zp - 1e-6) break; sk = s; zp = z; if (z >= zk) break; }   // s'arrête au faîtage de la maison
     const U = s2 => { const q = F.pt(uc, s2); return pgViewU(vk, B, q[0], q[1]); }, su = Math.sign(U(s0 + 1) - U(s0)) || 1, pn = R.pan(o.face || 'avant');
     return { f: [U(s0), zk], b: [U(s0), zb], k: [U(sk), zk], zb, zt, zk, su, tan: pn ? pn.tan : 0, L, Hf: R.Hf };
@@ -8765,7 +8773,7 @@
     OB.forEach((o, oi) => { const P = (u, z) => pgShotAt(tag, u, z), add = (h, u, z, col, lbl, tip) => { const q = P(u, z); if (q) out.push({ oi, h, x: q.x, y: q.y, col, lbl, tip }); };
       const L = Math.max(0.3, +o.L || 1), u = +o.u || 0;
       if ((o.face || 'avant') !== vk) {   // vue de CÔTÉ : chien assis -> 3 points (avant haut, pied, arrière du faîtage)
-        if (o.type !== 'lucarne' || PG_OPP[o.face || 'avant'] === vk) return; const og = pgOrigins[tag], S = og && pgLucSide(o, pgData().maison, vk); if (!S) return;
+        if (o.type !== 'lucarne' || o.forme === 'mur' || PG_OPP[o.face || 'avant'] === vk) return; const og = pgOrigins[tag], S = og && pgLucSide(o, pgData().maison, vk); if (!S) return;
         const A = (h, p, col, lbl, tip) => add(h, p[0], p[1] + (og.Hs - pgGndAt(og, p[0] * 1000)) / 1000, col, lbl, tip);
         A('lf', S.f, HC.mid, f2(+o.hd || 1.2) + ' m', 'AVANT du chien assis : glisse haut / bas = hauteur de sa façade, avant / arrière = avancée sur le toit');
         A('lb', S.b, HC.bot, '', 'PIED du chien assis (sur le toit) : glisse le long de la pente pour le déplacer');
@@ -8792,7 +8800,7 @@
         let zm = R.He + 0.3; if ((o.type === 'velux' || o.type === 'solaire') && pn) zm = zr(uc, (s0 + (+o.h || 0.98) / 2) * pn.cos); else if (o.type === 'cheminee' || o.type === 'lucarne') { const z = zr(uc, s0); if (isFinite(z)) zm = z + 0.3; }
         if (!o.pid) { A('l', u, zm, HC.side, '', 'bord GAUCHE : glisse pour élargir / rétrécir'); A('r', u + L, zm, HC.side, f2(L) + ' m', 'bord DROIT : glisse pour élargir / rétrécir'); }   // pignon d'une PARTIE de façade : sa largeur se règle dans ② « Parties de la façade »
         if (o.type === 'cheminee') { const A2 = Math.max(0.2, +o.A || 0.5), C = [[u, s0], [u + L, s0], [u + L, s0 + A2], [u, s0 + A2]].map(q => zr(...q)).filter(isFinite), zt = (C.length ? Math.max(...C) : R.He) + Math.max(0.1, +o.dep || 0.6); A('h', uc, zt, HC.top, f2(+o.dep || 0.6) + ' m', 'HAUT de la cheminée : glisse haut / bas (dépassement du toit)'); }
-        if (o.type === 'lucarne') { const z = zr(uc, s0); if (isFinite(z)) { const zt = z + Math.max(0.4, +o.hd || 1.2), zk = zt + (L / 2) * Math.tan(Math.max(10, Math.min(70, +o.pente || 45)) * Math.PI / 180);
+        if (o.type === 'lucarne') { const z = zr(uc, PUI.lucMur(o) ? 0 : s0); if (isFinite(z)) { const zt = z + PUI.lucHd(o), zk = zt + (L / 2) * Math.tan(PUI.lucPt(o) * Math.PI / 180);
           A('h', uc - L / 4, zt, HC.mid, f2(+o.hd || 1.2) + ' m', 'HAUT de la façade du chien assis : glisse haut / bas');
           A('k', uc, zk, HC.top, f2(zk) + ' m', 'POINTE du chien assis : glisse haut / bas = pente de son toit — s’aimante sur la hauteur du faîtage de la maison'); } }
         if (o.type === 'fronton') A('h', uc, +o.hf2 || R.Hf, HC.top, f2(+o.hf2 || R.Hf) + ' m', 'SOMMET du pignon (depuis le niveau 0) : glisse haut / bas'); }
@@ -8850,8 +8858,8 @@
       else if ((o.type === 'balcon' || o.type === 'palier') && op.h === 'e') { o.ep = Math.max(0.05, Math.min(0.6, r2((+o.ep || 0.18) - dy))); msg = (PUI.OBJ_K || {})[o.type] + ' : dalle de ' + fmtM(o.ep * 1000) + ' m'; }
       else if ((o.type === 'pierre' || o.type === 'lib') && op.h === 'b') { const z0 = +o.z0 || 0, top = z0 + Math.max(0.1, +o.h || 0.6), nz = Math.max(0, Math.min(top - 0.1, r05(z0 + dy))); o.z0 = nz; o.h = r2(top - nz); msg = (PUI.OBJ_K || {})[o.type] + ' : bas à ' + fmtM(o.z0 * 1000) + ' m, ' + fmtM(o.h * 1000) + ' m de haut'; }
       else if (o.type === 'lucarne' && op.h === 'k') { const R = PUI.roofFn(M), F = PUI.roofFrame(pgRoofB(M), o.face || 'avant'), L = Math.max(0.2, +o.L || 1.3), uc = (+o.u || 0) + L / 2, zb = R.z(...F.pt(uc, Math.max(0, +o.s || 0)));
-        if (isFinite(zb)) { const zt = zb + Math.max(0.4, +o.hd || 1.2), zk0 = zt + (L / 2) * Math.tan(Math.max(10, Math.min(70, +o.pente || 45)) * Math.PI / 180); let zk = Math.min(R.Hf, zk0 + dy); if (Math.abs(zk - R.Hf) < 0.03) zk = R.Hf;
-          o.pente = Math.round(Math.max(10, Math.min(70, Math.atan(Math.max(0.01, zk - zt) / (L / 2)) * 180 / Math.PI)) * 10) / 10; msg = '🛖 Chien assis : pointe à ' + fmtM((zt + (L / 2) * Math.tan(o.pente * Math.PI / 180)) * 1000) + ' m (pente ' + o.pente + '°)' + (zk === R.Hf ? ' — à la hauteur du faîtage' : ''); } }
+        if (isFinite(zb)) { const zt = zb + PUI.lucHd(o), zk0 = zt + (L / 2) * Math.tan(PUI.lucPt(o) * Math.PI / 180); let zk = Math.min(R.Hf, zk0 + dy); if (Math.abs(zk - R.Hf) < 0.03) zk = R.Hf;
+          o.pente = Math.round(Math.max(o.forme === 'mur' ? 3 : 10, Math.min(70, Math.atan(Math.max(0.01, zk - zt) / (L / 2)) * 180 / Math.PI)) * 10) / 10; msg = (o.forme === 'mur' ? '🔺 Petit pignon' : '🛖 Chien assis') + ' : pointe à ' + fmtM((zt + (L / 2) * Math.tan(o.pente * Math.PI / 180)) * 1000) + ' m (pente ' + o.pente + '°)' + (zk === R.Hf ? ' — à la hauteur du faîtage' : ''); } }
       else if ((o.type === 'pierre' || o.type === 'lib') && op.h === 'h') { o.h = Math.max(0.1, r05((+o.h || 0.6) + dy)); msg = (PUI.OBJ_K || {})[o.type] + ' : ' + fmtM(o.h * 1000) + ' m de haut'; }
       else if (o.type === 'balcon' || o.type === 'palier') { let z = Math.max(0.1, (+o.z || 0) + dy); const L = Math.max(0.3, +o.L || 1), sl = pgSill(tag, +o.u || 0, (+o.u || 0) + L, z, 0.12); if (sl) z = sl.z; o.z = r2(z); msg = (PUI.OBJ_K || {})[o.type] + ' : dessus à ' + fmtM(o.z * 1000) + ' m du sol' + (sl ? ' (calé sous ' + sl.lbl + ')' : ''); }
       else if (o.type === 'barriere') { const u = +o.u || 0, L = Math.max(0.3, +o.L || 1);
@@ -8865,7 +8873,7 @@
         else { const t = S.tan, ds = (dx * S.su + dy * t) / (1 + t * t); o.s = r2(Math.max(0, (+o.s || 0) + ds)); msg = '🛖 Chien assis : ' + fmtM(o.s * 1000) + ' m du mur'; } }
       else if (PUI.ROOF_O && PUI.ROOF_O[o.type]) { const u = +o.u || 0, L = Math.max(0.2, +o.L || 1);
         if (op.h === 'l') { const nu = Math.min(u + L - 0.3, r2(u + dx)); o.L = r2(L - (nu - u)); o.u = nu; } else if (op.h === 'r') o.L = Math.max(0.3, r2(L + dx));
-        else if (o.type === 'cheminee') o.dep = Math.max(0.1, r2((+o.dep || 0.6) + dy)); else if (o.type === 'lucarne') o.hd = Math.max(0.4, r2((+o.hd || 1.2) + dy));
+        else if (o.type === 'cheminee') o.dep = Math.max(0.1, r2((+o.dep || 0.6) + dy)); else if (o.type === 'lucarne') o.hd = Math.max(o.forme === 'mur' ? 0.05 : 0.4, r2((+o.hd || 1.2) + dy));
         else if (o.type === 'fronton') { o.hf2 = r2(Math.max((+M.He || 0) + 0.3, Math.min((+M.Hf || 99) + (o.pid ? 3 : 0), (+o.hf2 || +M.Hf || 0) + dy))); o.hfm = 1; }
         msg = (PUI.OBJ_K || {})[o.type] + ' : ' + fmtM(o.L * 1000) + ' m de large' + (o.type === 'cheminee' ? ' · dépasse de ' + fmtM(o.dep * 1000) + ' m' : o.type === 'lucarne' ? ' · façade ' + fmtM(o.hd * 1000) + ' m' : o.type === 'fronton' ? ' · sommet à ' + fmtM(o.hf2 * 1000) + ' m' : ''); } }
     dirtySinceSave = true; await pgGenerate(false);
@@ -9145,7 +9153,7 @@
     const allMenus = {}; Object.keys(F).forEach(fid => ((F[fid] || {}).menuiseries || []).forEach(m => { if (m && m.label) allMenus[fid + '|' + m.label] = m; }));
     const isoFlag = { avant: dos.ite_facade_avant, arriere: dos.ite_facade_arriere, pignon_gauche: dos.ite_pignon_gauche, pignon_droit: dos.ite_pignon_droit };
     const per = {};   // mesures par vue (cm)
-    let rail = null, Dmax = null;
+    let rail = null, Dmax = null; const etg = [];
     Object.keys(PG_REP_FAC).forEach(fid => {
       const f = F[fid]; if (!f) return;
       const vk = PG_REP_FAC[fid], pign = vk.indexOf('pignon') === 0, ar = +f.photo_ratio > 0 ? +f.photo_ratio : 4 / 3, A = f.annotations || [], st = f.structure || {}, tt = f.toiture || {};
@@ -9158,8 +9166,14 @@
       const P = per[vk] = { w: wCm, src: cm(pign ? st.largeur_pignon || st.largeur_facade : st.largeur_facade) ? 'fiche structure' : ref ? 'cote ' + ref.lbl : '', he: cm(st.hauteur_egout, 'h', vk + ' : hauteur à l’égout'), hf: cm(st.hauteur_faitage, 'h', vk + ' : hauteur au faîtage'), vmin: Vs[0] ? Vs[0].c : null, vmax: Vs.length ? Vs[Vs.length - 1].c : null, menus: [], ite: false, isoA: null, isoB: null };
       [tt.debord_gauche, tt.debord_droit, tt.debord_pignon].forEach(v => { const c = cm(v, 'deb', vk + ' : débord'); if (c && (Dmax == null || c > Dmax)) Dmax = c; });
       // échelle verticale de la photo : la cote verticale la plus proche (bas de la flèche = sol)
-      const mP = f.mur || [], mA = mP[0], mB = mP[mP.length - 1], VM = mes.map(h => { const q = h.i.map(i => mP[i]).filter(Boolean)[0]; if (!q || !mA || !mB) return null; const g = mA[1] + (mB[1] - mA[1]) * (q[0] - mA[0]) / ((mB[0] - mA[0]) || 1); return g - q[1] > 3 ? { c: h.v * 100, x1: q[0], x2: q[0], y1: q[1], y2: g } : null; }).filter(Boolean);
+      const mP = f.mur || [], mA = mP[0], mB = mP[mP.length - 1], VM = mes.flatMap(h => h.i.map(i => [h.v, mP[i]])).map(([hv, q]) => { if (!q || !mA || !mB) return null; const g = mA[1] + (mB[1] - mA[1]) * (q[0] - mA[0]) / ((mB[0] - mA[0]) || 1); return g - q[1] > 3 ? { c: hv * 100, x1: q[0], x2: q[0], y1: q[1], y2: g } : null; }).filter(Boolean);
       const vref = x => { let best = null, bd = Infinity; Vs.concat(VM).forEach(a => { const d = Math.abs((a.x1 + a.x2) / 2 - x); if (d < bd) { bd = d; best = a; } }); return best ? { g: Math.max(best.y1, best.y2), k: best.c / Math.max(0.01, Math.abs(best.y2 - best.y1)) } : null; };
+      // ZONES de la façade (murs, pignons, petits pignons) et leurs largeurs mesurées : une menuiserie se place dans SA zone
+      const ZF = Array.isArray(f.zones) && f.zones.length && Array.isArray(f.mur) && ref && PUI.zonesForme, enM = (xa, xb) => { const l = zX.find(q => (xa + xb) / 2 <= q[1]) || zX[zX.length - 1]; return (l[2] + ((xa + xb) / 2 - l[0]) / Math.max(0.1, l[1] - l[0]) * (l[3] - l[2])) * 100; };
+      const kyM = () => { const ks = (f.menuiseries || []).map(m => { const a = A.find(q => q && q.type === 'orange' && q.label === m.label && Array.isArray(q.points_pct)), h = cm(m.hauteur, 'mh'); if (!a || !h) return 0; const ys = a.points_pct.map(q => +q[1]), d = Math.max(...ys) - Math.min(...ys); return d > 3 ? h / 100 / d : 0; }).filter(Boolean).sort((a, b) => a - b);
+        const k0 = ref.c / 100 / Math.max(1, ref.xb - ref.xa) / ar, km = ks.length >= 2 ? ks[Math.floor(ks.length / 2)] : 0, net = km && ks[ks.length - 1] / ks[0] < 1.4;   // hauteurs : d'après les menuiseries cotées (2 au moins, d'accord entre elles), sinon d'après la largeur du mur
+        return km && (net || (km / k0 > 0.75 && km / k0 < 1.35)) ? km : 0; };
+      const zR = ZF ? PUI.zonesForme(f.zones, f.mur, ref.c / 100, ar, kyM(), mes) : null, zX = zR ? zR.X : null;
       // ---- menuiseries ----
       let nPhoto = 0;
       (f.menuiseries || []).forEach(m0 => {
@@ -9176,17 +9190,19 @@
             const meas = (x1 - x0) / (ref.xb - ref.xa) * ref.c, cand = [w, w * 100, w / 10, w * 10, w / 100].filter(c => c >= 30 && c <= 600), lr = c => Math.abs(Math.log(c / meas));
             if (meas > 20 && (w / meas > 4 || meas / w > 4) && cand.length) { const b2 = cand.sort((a2, b3) => lr(a2) - lr(b3))[0]; if (lr(b2) < Math.log(2)) { const f = b2 / w; fixes.push(vk + ' : ' + m0.label + ' largeur ' + fmt(w / 100) + ' m ≠ photo (~' + fmt(meas / 100) + ' m) : unité corrigée → ' + fmt(b2 / 100) + ' m'); w = b2; if (h * f >= 30 && h * f <= 400 && !(h >= 30 && h <= 400 && f !== 1 && Math.abs(Math.log(h / w)) < Math.log(4))) h = h * f; row.w = pgR1(w / 100); row.h = pgR1(h / 100); } }
           }
-          if (ref && ref.xb - ref.xa > 1) { const cx = ((x0 + x1) / 2 - ref.xa) / (ref.xb - ref.xa) * ref.c; row.x = Math.max(0, Math.round(cx - w / 2)) / 100; nPhoto++; }
+          if (ref && ref.xb - ref.xa > 1) { const cx = zX ? enM(x0, x1) : ((x0 + x1) / 2 - ref.xa) / (ref.xb - ref.xa) * ref.c; row.x = Math.max(0, Math.round(cx - w / 2)) / 100; nPhoto++; }
           if (allCm == null) {
             const v = vref((x0 + x1) / 2);
             if (v) allCm = (v.g - y1) * v.k;
             else if (ref && y1 - y0 > 0.5) allCm = (ref.y - y1) * (h / (y1 - y0));
+          } else if (mes.length && type !== 'porte' && type !== 'garage') {   // allège mesurée DEDANS, à l'étage : la photo montre la menuiserie un niveau (ou plus) au-dessus
+            const v = vref((x0 + x1) / 2), d = v ? (v.g - y1) * v.k - allCm : 0; if (d >= 190) { const n = Math.max(1, Math.round(d / 280)); etg.push(d / n); row.etg = n; row.allT = allCm / 100; }
           }
         }
         const allPh = ann && allCm != null && isFinite(allCm) && cm(m.allege, 'all') == null && String(m.allege).trim() !== '0';   // lue sur la photo : comptée depuis le sol
         if (allCm == null || !isFinite(allCm)) allCm = type === 'fenetre' ? Math.max(0, 215 - h) : 0;
         if (type !== 'fenetre' && allCm < 35) allCm = 0;   // portes : au sol
-        row.all = Math.max(0, pgR1(allCm / 100)); if (allPh) row.allPh = 1;
+        row.all = Math.max(0, pgR1(allCm / 100)); if (allPh) row.allPh = 1; else if (mes.length && type === 'fenetre' && cm(m.allege, 'all') != null) { row.all = Math.round(allCm) / 100; row.allMes = 1; }   // allège MESURÉE : gardée telle quelle, pas ramenée à la ligne des menuiseries
         P.menus.push(row);
       });
       // ---- PAC : rectangle VIOLET du repérage (unité extérieure) -> équipement APRÈS travaux, à sa place et à sa taille sur la photo ----
@@ -9194,7 +9210,7 @@
       A.filter(a => a && a.type === 'violet' && a.shape === 'rect' && a.x_pct != null && +a.w_pct > 0 && +a.h_pct > 0).forEach(a => {
         const x0 = +a.x_pct, x1 = x0 + +a.w_pct, y0 = +a.y_pct, y1 = y0 + +a.h_pct, o = { type: 'pac', x: '', obj: '', pose: 'sol', w: 0.9, h: 0.7, all: 0.1, rep: true };
         const kx = ref && ref.xb - ref.xa > 1 ? ref.c / (ref.xb - ref.xa) : null, v = vref((x0 + x1) / 2), ky = v ? v.k : kx ? kx / ar : null;   // cm par % de photo (x : cote de largeur ; y : cote verticale la plus proche)
-        if (kx) { const w = (x1 - x0) * kx; if (w >= 40 && w <= 250) o.w = Math.round(w) / 100; o.x = Math.max(0, Math.round((x0 - ref.xa) * kx)) / 100; }
+        if (kx) { const w = (x1 - x0) * kx; if (w >= 40 && w <= 250) o.w = Math.round(w) / 100; o.x = Math.max(0, Math.round(zX ? enM(x0, x1) - w / 2 : (x0 - ref.xa) * kx)) / 100; }
         if (ky) { const h = (y1 - y0) * ky; if (h >= 30 && h <= 200) o.h = Math.round(h) / 100; const g = v ? v.g : ref ? ref.y : null; if (g != null) { const al = (g - y1) * ky; if (al > -20 && al < 400) o.all = Math.max(0, Math.round(al) / 100); } }
         o.pose = o.all > 0.6 ? 'mur' : o.all > 0.2 ? 'pieds' : 'sol'; if (o.pose === 'sol') o.all = Math.max(0.1, o.all);
         P.objs.push(o); });
@@ -9202,9 +9218,7 @@
       if ((f.menuiseries || []).length) notes.push(vk + ' : ' + P.menus.length + ' menuiserie(s)' + (nPhoto ? ', ' + nPhoto + ' placée(s) d’après la photo (à vérifier)' : '') + (P.menus.length > nPhoto ? ', ' + (P.menus.length - nPhoto) + ' répartie(s) automatiquement (' + (ref ? 'pas de contour sur la photo' : 'pas de cote de largeur sur la photo') + ')' : ''));
       // ---- CONTOUR DU MUR dessiné sur la photo (mode avancé de la fiche) : hauteurs, pignons, marches ----
       if (Array.isArray(f.mur) && f.mur.length >= 4 && ref && PUI.murForme) {
-        const ks = (f.menuiseries || []).map(m => { const a = A.find(q => q && q.type === 'orange' && q.label === m.label && Array.isArray(q.points_pct)), h = cm(m.hauteur, 'mh'); if (!a || !h) return 0; const ys = a.points_pct.map(q => +q[1]), d = Math.max(...ys) - Math.min(...ys); return d > 3 ? h / 100 / d : 0; }).filter(Boolean).sort((a, b) => a - b);
-        const k0 = ref.c / 100 / Math.max(1, ref.xb - ref.xa) / ar, km = ks.length >= 2 ? ks[Math.floor(ks.length / 2)] : 0, net = km && ks[ks.length - 1] / ks[0] < 1.4;   // hauteurs : d'après les menuiseries cotées (2 au moins, d'accord entre elles), sinon d'après la largeur du mur
-        P.forme = PUI.murForme(f.mur, ref.c / 100, ar, km && (net || (km / k0 > 0.75 && km / k0 < 1.35)) ? km : 0, mes);
+        P.forme = zR ? zR.S : PUI.murForme(f.mur, ref.c / 100, ar, kyM(), mes);
       }
       // ---- ITE (zones dessinées sur la photo + cases de la fiche) ----
       const iso = A.filter(a => a && (a.type === 'ite_pse' || a.type === 'ite_ldr') && Array.isArray(a.points_pct) && a.points_pct.length >= 3);
@@ -9271,12 +9285,13 @@
       const allM = Object.keys(per).reduce((a2, k2) => a2.concat(per[k2].menus), []), mxT = t => { const hh = allM.filter(m => m.type === t).map(m => +m.h); return hh.length ? Math.max(...hh) : null; };
       const hm0 = pgR1(mxT('porte') || mxT('pf')); if (hm0) { out.maison.hm = hm0; notes.push('Ligne des menuiseries : ' + fmt(hm0) + ' m (hauteur de la ' + (mxT('porte') ? 'porte d’entrée' : 'porte-fenêtre') + ') — toutes les fenêtres sont posées dessous'); }
     }
+    let et = null; if (etg.length) { const e = etg.sort((a, b) => a - b)[Math.floor(etg.length / 2)] / 100; et = Math.max(2.2, Math.min(3.6, Math.round(e * 20) / 20)); Object.keys(per).forEach(vk => per[vk].menus.forEach(m => { if (m.etg) { m.all = Math.round((m.allT + et * m.etg) * 100) / 100; delete m.etg; delete m.allT; } })); notes.push('Étage à ' + fmt(et) + ' m du sol, d’après les allèges mesurées à l’étage et la photo (à vérifier)'); }
     if (fixes.length) notes.push(...fixes.map(t => t + ' (unité corrigée — à vérifier)'));
     const map = {};
     Object.keys(per).forEach(vk => {
       const P = per[vk];
       out.vues[vk] = { menus: P.menus, ite: P.ite }; if (P.objs && P.objs.length) out.vues[vk].objs = P.objs;
-      map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0, d3: P.d3 || null, d3n: P.d3n || 0, hz: P.hz || null, sp: P.sp || null }; if (P.forme) map[vk].forme = P.forme;
+      map[vk] = { w: P.w, isoA: P.isoA, isoB: P.isoB, off: 0, d3: P.d3 || null, d3n: P.d3n || 0, hz: P.hz || null, sp: P.sp || null }; if (P.forme) map[vk].forme = P.forme; if (et) map[vk].et = et;
       if (P.w) notes.unshift(vk + ' : largeur ' + fmt(P.w / 100) + ' m (' + P.src + ')');
     });
     const ord = ['avant', 'arriere', 'pignon-g', 'pignon-d'], rk = t => { const i = ord.indexOf(t.split(' : ')[0]); return i < 0 ? 9 : i; };
@@ -9373,11 +9388,11 @@
   //   plusieurs hauteurs. Les volumes du plan masse gardent leur place ; le corps principal est coupé là où l'égout change de hauteur.
   //   G0.forme = { sig (contours lus), txt (résumé), av (maison avant, pour revenir), ap (empreinte du résultat), change (contour changé depuis) }
   const pgHsfOn = M => Object.values(M.hsF || {}).some(v => +v > 0);
-  const pgFormeEtat = G0 => { const M = G0.maison, V = G0.vol || {}; return JSON.stringify([M.L, M.P, M.He, M.Hf, M.toit, M.faitage, M.etages || [], (V.annexes || []).map(a => [a.x, a.y, a.w, a.d, a.he, a.hf, a.toit, a.faitage]), ['avant', 'arriere'].map(vk => ((G0.vues[vk] || {}).parts || []).map(p => [p.w, p.t])), (G0.objets || []).filter(o => o.type === 'fronton' && o.pid).map(o => o.hf2)].concat(pgHsfOn(M) ? [M.hsF] : [])); };
+  const pgFormeEtat = G0 => { const M = G0.maison, V = G0.vol || {}; return JSON.stringify([M.L, M.P, M.He, M.Hf, M.toit, M.faitage, M.etages || [], (V.annexes || []).map(a => [a.x, a.y, a.w, a.d, a.he, a.hf, a.toit, a.faitage]), ['avant', 'arriere'].map(vk => ((G0.vues[vk] || {}).parts || []).map(p => [p.w, p.t])), (G0.objets || []).filter(o => o.type === 'fronton' && o.pid).map(o => o.hf2)].concat(pgHsfOn(M) ? [M.hsF] : [], (G0.objets || []).some(o => o.forme === 'mur' && o.lu) ? [(G0.objets || []).filter(o => o.forme === 'mur' && o.lu).map(o => [o.face, o.u, o.L, o.hd, o.pente])] : [])); };
   function pgFormeOff(G0) {   // la maison telle qu'elle était avant
     const F = G0.forme, a = F && F.av; if (!a) return false; const c = JSON.parse(JSON.stringify(a)), M = G0.maison;
     ['L', 'He', 'Hf', 'toit', 'faitage', 'etages'].forEach(k => { if (c.M[k] === undefined) delete M[k]; else M[k] = c.M[k]; }); G0.vol = Object.assign({}, G0.vol, { annexes: c.annexes }); if (c.frame) G0.vol.frame = c.frame; if (c.poly) G0.vol.poly = c.poly;
-    ['avant', 'arriere'].forEach(vk => { const V = G0.vues[vk]; if (V) { V.parts = c.parts[vk] || []; Object.keys(V.fin || {}).forEach(k => { if (/^a\d+$/.test(k) && +k.slice(1) >= c.annexes.length) delete V.fin[k]; }); } }); PUI.partsSyncAll(G0);
+    ['avant', 'arriere'].forEach(vk => { const V = G0.vues[vk]; if (V) { V.parts = c.parts[vk] || []; Object.keys(V.fin || {}).forEach(k => { if (/^a\d+$/.test(k) && +k.slice(1) >= c.annexes.length) delete V.fin[k]; }); } }); PUI.partsSyncAll(G0); pgLucLues(G0, true);
     if (F.hsf) { pgAllPh(G0, F.hsf, 1); if (c.hsF) M.hsF = c.hsF; else delete M.hsF; } ['hsf', 'mes', 'hs', 'hh'].forEach(k => { delete F[k]; }); delete F.av; delete F.ap; return true;
   }
   // allèges lues sur la photo (depuis le SOL) des façades dont le soubassement vient des hauteurs mesurées : ramenées au niveau 0
@@ -9388,10 +9403,20 @@
     if (!d || M.He - d < 1.5) return; M.He = bas(M.He); M.Hf = bas(M.Hf); ((G0.vol || {}).annexes || []).forEach(a => { if (a.forme) { a.he = bas(a.he); a.hf = bas(a.hf); } }); (G0.objets || []).forEach(o => { if (o.type === 'fronton' && o.hfm && /^pf/.test(o.pid || '')) o.hf2 = bas(o.hf2); });
     F.hs = hs; F.hh = M.He + '|' + M.Hf; if (F.av) F.ap = pgFormeEtat(G0);
   }
+  // petits pignons posés d'après la photo (lu = 1) : retirés avant d'être refaits
+  function pgLucLues(G0, ote) { const OB = G0.objets || []; if (ote) for (let i = OB.length - 1; i >= 0; i--) if (OB[i].type === 'lucarne' && OB[i].lu) PUI.objSplice(OB, i); return OB.filter(o => o.lu).length; }
+  // morceaux d'une façade SANS ses petits pignons (le mur sous la gouttière est continu) + la liste de ces petits pignons ; g : la gouttière d'à côté
+  function pgSansLuc(L) {
+    if (!L || !L.some(q => q.t === 'luc')) return { S: L, N: [] }; const N = [], cote = (q, d) => q.t === 'fac' || q.t === 'croupe' ? q.h : d ? q.hl : q.hr, S = L.map((q, i) => { if (q.t !== 'luc') return Object.assign({}, q);
+      const v = []; for (let j = i - 1; j >= 0; j--) if (L[j].t !== 'luc') { v.push({ h: cote(L[j], 0), me: L[j].me, w: L[j].b - L[j].a }); break; } for (let j = i + 1; j < L.length; j++) if (L[j].t !== 'luc') { v.push({ h: cote(L[j], 1), me: L[j].me, w: L[j].b - L[j].a }); break; }
+      const m = v.filter(x => x.me), c = (m.length ? m : v).sort((a, b) => b.w - a.w)[0], h = Math.min(q.hl, q.hr), g = c && c.h < h ? c.h : Math.round((h - 0.6) * 20) / 20; N.push({ a: q.a, b: q.b, h: Math.round((q.hl + q.hr) * 50) / 100, pk: q.pk, g, me: q.me && (!c || c.me) ? 1 : undefined }); return { t: 'fac', a: q.a, b: q.b, h: g, me: c && c.me }; });
+    for (let i = 0; i + 1 < S.length; i++) { const a = S[i], b = S[i + 1]; if (a.t !== 'fac' || b.t !== 'fac' || Math.abs(a.h - b.h) >= (a.me && b.me ? 0.05 : 0.35)) continue; const la = a.b - a.a, lb = b.b - b.a; a.h = a.me && !b.me ? a.h : b.me && !a.me ? b.h : Math.round((a.h * la + b.h * lb) / Math.max(0.01, la + lb) * 100) / 100; a.me = a.me || b.me; a.b = b.b; S.splice(i + 1, 1); i--; }
+    return { S, N };
+  }
   function pgForme(G0, force) {
     const mp = G0.rep && G0.rep.map, M = G0.maison; if (!mp || !G0.pm || !G0.pm.ok || !PUI.murForme || (HOTE && HOTE.gele)) return false;   // plans figés (en validation, validés) : rien ne bouge
-    const lu = vk => (mp[vk] && mp[vk].forme) || null, mesu = vk => (lu(vk) || []).some(q => q.me || q.mp), src = lu('avant') && (mesu('avant') || !mesu('arriere')) ? 'avant' : lu('arriere') ? 'arriere' : null, pigs = ['pignon-g', 'pignon-d'].filter(lu).sort((a, b) => mesu(b) - mesu(a)).map(lu), nMes = ['avant', 'arriere', 'pignon-g', 'pignon-d'].reduce((n, vk) => n + (lu(vk) || []).filter(q => q.me || q.mp).length, 0); if (!src && !pigs.length) { if (G0.forme && !G0.forme.av) delete G0.forme; return false; }
-    const sig = JSON.stringify([lu('avant'), lu('arriere'), pigs]), F0 = G0.forme || {}, r2 = v => Math.round(v * 100) / 100, r5 = v => Math.round(v * 20) / 20, fm = v => fmtM(v * 1000);
+    const SL = {}, brut = vk => (mp[vk] && mp[vk].forme) || null, sl = vk => SL[vk] || (SL[vk] = pgSansLuc(brut(vk))), lu = vk => sl(vk).S || null, mesu = vk => (lu(vk) || []).some(q => q.me || q.mp), src = lu('avant') && (mesu('avant') || !mesu('arriere')) ? 'avant' : lu('arriere') ? 'arriere' : null, pigs = ['pignon-g', 'pignon-d'].filter(lu).sort((a, b) => mesu(b) - mesu(a)).map(lu), nMes = ['avant', 'arriere', 'pignon-g', 'pignon-d'].reduce((n, vk) => n + (lu(vk) || []).filter(q => q.me || q.mp).length, 0); if (!src && !pigs.length) { if (G0.forme && !G0.forme.av) delete G0.forme; return false; }
+    const sig = JSON.stringify([brut('avant'), brut('arriere'), ['pignon-g', 'pignon-d'].some(vk => sl(vk).N.length) ? ['pignon-g', 'pignon-d'].filter(brut).sort((a, b) => mesu(b) - mesu(a)).map(brut) : pigs]), F0 = G0.forme || {}, r2 = v => Math.round(v * 100) / 100, r5 = v => Math.round(v * 20) / 20, fm = v => fmtM(v * 1000);
     if (F0.sig === sig && !force) return false;
     const D0 = pgDefault().maison, vierge = G0.forme ? !!F0.av && F0.ap === pgFormeEtat(G0) : M.mtype == null && (G0.haut0 || D0.He + '|' + D0.Hf) === M.He + '|' + M.Hf && !['avant', 'arriere'].some(vk => ((G0.vues[vk] || {}).parts || []).length);   // on ne remplace jamais ce qui a été réglé à la main
     const go = force || vierge; if (go && F0.av) pgFormeOff(G0);
@@ -9401,6 +9426,7 @@
     S = S.filter(q => PUI.secHe(q) >= 1.6 && PUI.secHe(q) <= 16);
     const dH = Math.max(1, (+M.Hf || 0) - (+M.He || 0)), plat = M.toit === 'plat', txt = [], nomH = q => q.t === 'fac' ? 'mur de ' + fm(PUI.secHe(q)) + ' m' : q.t === 'pig' ? 'pignon à ' + fm(q.pk) + ' m' : q.t === 'croupe' ? 'toit 4 pans, égout ' + fm(q.h) + ' m, faîtage ' + fm(q.pk) + ' m' : 'pente de ' + fm(q.hl) + ' à ' + fm(q.hr) + ' m';
     if (S.length) txt.push((src === 'avant' ? 'Face avant' : 'Face arrière') + ' : ' + (src === 'avant' ? S : S.slice().reverse()).map(nomH).join(' · '));
+    ['avant', 'arriere'].forEach(vk => { const N = sl(vk).N; const nom = vk === 'avant' ? 'Face avant' : 'Face arrière', t0 = txt.findIndex(t => t.indexOf(nom + ' : ') === 0); if (N.length) txt.splice(t0 < 0 ? txt.length : t0, t0 < 0 ? 0 : 1, (t0 < 0 ? nom + ' : ' : txt[t0] + ' · ') + (N.length > 1 ? N.length + ' petits pignons' : 'petit pignon') + ' à ' + [...new Set(N.map(q => fm(q.pk)))].join(' et ') + ' m'); });
     const pp = pigs.map(L => L.filter(q => q.t === 'pig').sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]).filter(q => q && q.pk <= 20)[0]; if (pp) txt.push('Pignon : égout ' + fm(PUI.secHe(pp)) + ' m, faîtage ' + fm(pp.pk) + ' m');
     if (!txt.length) return false;
     if (!go) { G0.forme = Object.assign({}, F0, { sig, txt: txt.join(' — '), change: 1 }); return false; }
@@ -9434,6 +9460,9 @@
         const part = (vk, L) => { const V = G0.vues[vk]; if (!V) return; V.parts = L.length > 1 ? L.map((q, i) => ({ w: r2(q.b - q.a), t: q.t === 'pig' ? 'pig' : 'fac', pid: q.t === 'pig' ? 'pf' + vk.slice(0, 2) + i : undefined })) : []; };
         const ps = !entier && pg0.length ? mg.q : []; part('avant', src === 'avant' ? ps : []); if (src === 'arriere') part('arriere', ps.slice().reverse()); PUI.partsSyncAll(G0);
         ps.forEach((q, i) => { if (q.t !== 'pig') return; const id = 'pf' + src.slice(0, 2) + (src === 'avant' ? i : ps.length - 1 - i), fo = (G0.objets || []).find(z => z.type === 'fronton' && z.pid === id); if (fo) { fo.hf2 = lo(q.pk); fo.hfm = 1; } });
+        // l'AUTRE face a ses propres pignons (même gouttière) : ses parties sont reprises aussi
+        { const op = src === 'avant' ? 'arriere' : 'avant', Lo = lu(op); if (Lo && Lo.length > 1 && !entier && G1.length === 1 && Lo.some(q => q.t === 'pig') && Lo.every(q => q.t === 'fac' || q.t === 'pig') && Math.max(...Lo.map(PUI.secHe)) - Math.min(...Lo.map(PUI.secHe)) < 0.4 && PUI.roofFn(M).pan(op)) { const k = tot / Lo[Lo.length - 1].b, H = Lo.map(q => Object.assign({}, q, { a: q.a * k, b: q.b * k })); part(op, H); PUI.partsSyncAll(G0);
+          H.forEach((q, i) => { const fo = q.t === 'pig' && (G0.objets || []).find(z => z.type === 'fronton' && z.pid === 'pf' + op.slice(0, 2) + i); if (fo) { fo.hf2 = r2(M.He + q.pk - PUI.secHe(q)); fo.hfm = 1; M.Hf = Math.max(M.Hf, fo.hf2); } }); } }
         // les deux gouttières mesurées, l'autre côté plus haut ou plus bas : la maison est droite, c'est le TERRAIN qui descend
         const op = src === 'avant' ? 'arriere' : 'avant', qo = (lu(op) || []).filter(q => q.t === 'fac').sort((a, b) => (b.b - b.a) - (a.b - a.a))[0], dz = qo && qo.me && mg.me && G1.length === 1 && mg.q.every(q => q.t === 'fac') && !pigs.some(L => L.some(q => q.t === 'pente')) && M.toit !== '1pan' && !pgHsfOn(M) ? r2(qo.h - mg.he) : 0;
         if (Math.abs(dz) >= 0.15 && Math.abs(dz) <= 4) { hsf = {}; if (dz > 0) hsf[op] = r2(hs + dz); else { M.He = r2(M.He + dz); M.Hf = r2(M.Hf + dz); hsf[src] = r2(hs - dz); } M.hsF = Object.assign({}, M.hsF, hsf); pgAllPh(G0, hsf, -1); txt.push('Terrain plus bas de ' + fm(Math.abs(dz)) + ' m côté ' + ((dz > 0 ? op : src) === 'avant' ? 'avant' : 'arrière')); }
@@ -9441,8 +9470,12 @@
         PG_VIEWS.forEach(([vk]) => { const V = G0.vues[vk]; if (V && V.fin && V.fin.m) A.forEach((a, j) => { if (a.forme) V.fin['a' + j] = V.fin.m; }); });
       }
     } else if (pp) { M.He = lo(PUI.secHe(pp)); M.Hf = Math.max(rm(M.He + 0.3, 1), lo(pp.pk)); }
-    if (M.He >= 4.9 && !(M.etages || []).length) M.etages = [2.7];   // assez haut pour un étage : sa ligne est prête en ③ Niveaux
-    G0.forme = { sig, txt: txt.join(' — '), av, neuf: 1 }; if (nMes) Object.assign(G0.forme, { mes: [lu('avant'), lu('arriere')].concat(pigs).every(L => !L || L.every(q => q.me && (q.mp || q.t !== 'pig' && q.t !== 'croupe'))) ? 1 : 2, hs, hh: M.He + '|' + M.Hf }); if (hsf) G0.forme.hsf = hsf; G0.mtypeSeen = 1; G0.forme.ap = pgFormeEtat(G0); return true;
+    if (M.He >= 4.9 && !(M.etages || []).length) M.etages = [(Object.values(mp).find(q => q && q.et) || {}).et || 2.7];   // assez haut pour un étage : sa ligne est prête en ③ Niveaux
+    // PETITS PIGNONS des deux faces : le mur monte au-dessus de la gouttière, sous un petit toit
+    { const OB = G0.objets || (G0.objets = []), B = pgRoofB(M), hors = []; pgLucLues(G0, true); ['avant', 'arriere'].forEach(vk => { const N = sl(vk).N; if (!N.length) return; const L = brut(vk), F = PUI.roofFrame(B, vk), k = tot / L[L.length - 1].b, R0 = PUI.roofFn(M);
+        N.forEach(q => { const u = r2(q.a * k), w = r2((q.b - q.a) * k); if (!R0.pan(vk) || u < F.u0 - 0.05 || u + w > F.u0 + F.W + 0.05) { hors.push(q); return; } if (OB.some(o => o.type === 'lucarne' && (o.face || 'avant') === vk && (+o.u || 0) < u + w - 0.2 && (+o.u || 0) + (+o.L || 0) > u + 0.2)) return;
+          const hd = Math.max(0.05, r2(q.h - q.g)); OB.push({ type: 'lucarne', forme: 'mur', face: vk, lu: 1, u, L: w, s: 0, hd, pente: Math.round(Math.max(3, Math.min(70, Math.atan((q.pk - q.h) / (w / 2)) * 180 / Math.PI)) * 10) / 10, mat: 'enduit' }); if (!(pp && pp.me)) M.Hf = Math.max(M.Hf, r5(M.He + q.pk - q.g + 0.3)); }); }); if (hors.length) txt.push((hors.length > 1 ? hors.length + ' petits pignons' : 'Un petit pignon') + ' pas posé' + (hors.length > 1 ? 's' : '') + ' : à ajouter en ④ (Chien assis › Petit pignon)'); }
+    G0.forme = { sig, txt: txt.join(' — '), av, neuf: 1 }; if (nMes) Object.assign(G0.forme, { mes: [brut('avant'), brut('arriere')].concat(pigs).every(L => !L || L.every(q => q.me && (q.mp || q.t !== 'pig' && q.t !== 'croupe' && q.t !== 'luc'))) ? 1 : 2, hs, hh: M.He + '|' + M.Hf }); if (hsf) G0.forme.hsf = hsf; G0.mtypeSeen = 1; G0.forme.ap = pgFormeEtat(G0); return true;
   }
   // Recale le repérage sur les VOLUMES : la cote de largeur de la photo (ex. C1 = 15,20 m) = la face (ou suite de faces)
   // de même largeur dans la vue -> les menuiseries sont décalées d'autant ; un volume hors de la zone ITE dessinée
@@ -10249,16 +10282,16 @@
   async function hoteReperage(data) {
     HOTE.pd = (data && data.prepa_data) || HOTE.pd; const G0 = scene.plansGen, pd = HOTE.pd; if (!G0 || !pd || !pd.facades) return false;
     const sigs = {}, S = G0.hoteSig || {}, h = t => { let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
-    Object.keys(PG_REP_FAC).forEach(f => { const F = pd.facades[f] || {}; sigs[f] = h(JSON.stringify([F.menuiseries || [], F.annotations || [], (pd.dossier || {})['ite_' + (f.indexOf('pignon') ? 'facade_' : '') + f]].concat((F.hauteurs || []).length ? [F.hauteurs] : []))); });
+    Object.keys(PG_REP_FAC).forEach(f => { const F = pd.facades[f] || {}; sigs[f] = h(JSON.stringify([F.menuiseries || [], F.annotations || [], (pd.dossier || {})['ite_' + (f.indexOf('pignon') ? 'facade_' : '') + f]].concat((F.hauteurs || []).length ? [F.hauteurs] : [], (F.zones || []).some(z => z.v || z.t !== 'fac') ? [F.zones] : []))); });
     if (G0.haut0 == null && !G0.hoteVu) G0.haut0 = G0.maison.He + '|' + G0.maison.Hf;
-    const niveau = m => { if (m.allLibre || (m.type !== 'fenetre' && !(+m.all > 1))) return; const L = pgHmLines(G0.maison, +G0.maison.hm || 0), top = (+m.all || 0) + (+m.h || 0); if (!L.length) return; let k = 0; L.forEach((v, i) => { if (Math.abs(v - top) < Math.abs(L[k] - top)) k = i; });   // menuiserie venue de la photo : posée sur la ligne du niveau le plus proche, sinon laissée à sa hauteur
-      if (Math.abs(L[k] - top) <= 0.6) { if (k) m.niv = k; } else m.allLibre = true; };
-    if (!G0.rep) { HOTE.occupe++; try { await pgImportReperage(true); } finally { HOTE.occupe--; } G0.hoteSig = sigs; const r0 = pgFromReperage(pd); G0.hoteM = r0.patch.maison; if (pgForme(G0)) { HOTE.occupe++; try { await pgGenerate(false); } finally { HOTE.occupe--; } pgRender(); } return true; }
+    const niveau = m => { if (m.allMes) m.allM = m.all; if (m.allLibre || (m.type !== 'fenetre' && !(+m.all > 1))) return; const L = pgHmLines(G0.maison, +G0.maison.hm || 0), top = (+m.all || 0) + (+m.h || 0); if (!L.length) return; let k = 0; L.forEach((v, i) => { if (Math.abs(v - top) < Math.abs(L[k] - top)) k = i; });   // menuiserie venue de la photo : posée sur la ligne du niveau le plus proche, sinon laissée à sa hauteur
+      if (Math.abs(L[k] - top) <= 0.6) { if (k) m.niv = k; if (m.allMes && Math.abs(L[k] - top) > 0.05) m.allLibre = true; } else m.allLibre = true; };   // allège mesurée : la menuiserie reste à SA hauteur
+    if (!G0.rep) { HOTE.occupe++; try { await pgImportReperage(true); } finally { HOTE.occupe--; } Object.values(G0.vues).forEach(V => (V.menus || []).forEach(niveau)); G0.hoteSig = sigs; const r0 = pgFromReperage(pd); G0.hoteM = r0.patch.maison; if (pgForme(G0)) { HOTE.occupe++; try { await pgGenerate(false); } finally { HOTE.occupe--; } pgRender(); } return true; }
     const r = pgFromReperage(pd), A = G0.hoteM || {}, B = r.patch.maison, chg = Object.keys(PG_REP_FAC).filter(f => S[f] !== sigs[f]); let mod = false;
     ['ite', 'menuCol', 'menuColNom', 'rail'].forEach(k => { if (B[k] != null && B[k] !== A[k]) { G0.maison[k] = B[k]; mod = true; } });
     chg.forEach(f => { const vk = PG_REP_FAC[f], N = r.patch.vues[vk], V = G0.vues[vk] || (G0.vues[vk] = { ite: true, menus: [], ext: [] }); if (!N) return; mod = true;
       const old = V.menus || [], refs = N.menus.map(m => m.ref), out = [];
-      N.menus.forEach(m => { const o = old.find(q => q.ref === m.ref); if (o) { const l = Object.assign({}, o, { w: m.w, h: m.h, type: m.type }); if (m.x !== '') l.x = m.x; if (m.all != null && !o.allLibre) l.all = m.allPh && G0.forme && G0.forme.hsf && G0.forme.hsf[vk] ? Math.max(0, Math.round((m.all - G0.forme.hsf[vk]) * 100) / 100) : m.all; if (m.allPh) l.allPh = 1; else delete l.allPh; out.push(l); } else { niveau(m); out.push(m); } });
+      N.menus.forEach(m => { const o = old.find(q => q.ref === m.ref); if (o) { const l = Object.assign({}, o, { w: m.w, h: m.h, type: m.type }); if (m.x !== '') l.x = m.x; if (m.all != null && !o.allLibre) l.all = m.allPh && G0.forme && G0.forme.hsf && G0.forme.hsf[vk] ? Math.max(0, Math.round((m.all - G0.forme.hsf[vk]) * 100) / 100) : m.all; if (m.allPh) l.allPh = 1; else delete l.allPh; if (m.allMes) { l.allMes = 1; if (m.all !== o.allM) { l.all = m.all; delete l.allLibre; delete l.niv; niveau(l); } } else delete l.allMes; out.push(l); } else { niveau(m); out.push(m); } });
       old.forEach(q => { if (!q.ref && refs.indexOf(q.ref) < 0) out.push(q); });   // ajoutées à la main dans le plan : gardées
       V.menus = out; if (N.objs) V.objs = (V.objs || []).filter(o => !o.rep).concat(N.objs); if (N.ite !== V.ite) { V.ite = N.ite; if (V.fin) delete V.fin.m; } });
     G0.rep.notes = r.notes; G0.rep.map = Object.assign({}, G0.rep.map, r.map); G0.hoteSig = sigs; G0.hoteM = B; if (pgForme(G0)) mod = true;

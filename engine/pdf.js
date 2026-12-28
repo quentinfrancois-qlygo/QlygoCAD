@@ -300,7 +300,19 @@
   };
   VC.stroke = function () { const col = this._stroke(), lw = this._lw(), dash = this._dashArr(); for (const sp of this._subs) if (sp.length >= 2) this.page.polyline(sp, col, lw, !!sp.closed, dash); };
   VC.fill = function () { const col = this._fill(); for (const sp of this._subs) if (sp.length >= 3) this.page.fill(sp, col); };
-  VC.clip = function () { for (const sp of this._subs) if (sp.length >= 3) this.page.clip(sp); };
+  // 'evenodd' (hachure avec des trous : fenêtres, petit pignon, chien assis) : le contour, MOINS ses trous, comme à l'écran.
+  // Avant, chaque trou redécoupait à son tour : il ne restait la hachure que DANS le trou.
+  VC.clip = function (regle) {
+    const S = this._subs.filter(sp => sp.length >= 3);
+    if (regle !== 'evenodd' || S.length < 2) { S.forEach(sp => this.page.clip(sp)); return; }
+    const o = S[0], n = o.length, xs = [].concat(...S.map(sp => sp.map(p => p.x))), ys = [].concat(...S.map(sp => sp.map(p => p.y)));
+    const aire = o.reduce((t, a, i) => { const b = o[(i + 1) % n]; return t + a.x * b.y - b.x * a.y; }, 0), sg = aire < 0 ? -1 : 1;
+    // un trou qui touche le bord du contour (pignon posé sur la gouttière) le déborde de 0,6 pt : sinon une ligne de petits points reste à la jonction
+    const pousse = p => { let x = p.x, y = p.y; for (let i = 0; i < n; i++) { const a = o[i], b = o[(i + 1) % n], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+      const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / L, d = ((p.x - a.x) * dy - (p.y - a.y) * dx) / L; if (t > -0.1 && t < L + 0.1 && Math.abs(d) < 0.1) { x += sg * dy / L * 0.6; y -= sg * dx / L * 0.6; } } return { x, y }; };
+    const x0 = Math.min(...xs) - 9, x1 = Math.max(...xs) + 9, y0 = Math.min(...ys) - 9, y1 = Math.max(...ys) + 9;
+    this.page.clip(o); this.page.clipEvenOdd([[{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]].concat(S.slice(1).map(sp => sp.map(pousse))));
+  };
   VC.fillRect = function (x, y, w, h) { this.page.fill([this._pt(x, y), this._pt(x + w, y), this._pt(x + w, y + h), this._pt(x, y + h)], this._fill()); };
   VC.strokeRect = function (x, y, w, h) { this.page.polyline([this._pt(x, y), this._pt(x + w, y), this._pt(x + w, y + h), this._pt(x, y + h)], this._stroke(), this._lw(), true, this._dashArr()); };
   VC.clearRect = function (x, y, w, h) { this.page.fill([this._pt(x, y), this._pt(x + w, y), this._pt(x + w, y + h), this._pt(x, y + h)], '#ffffff'); };

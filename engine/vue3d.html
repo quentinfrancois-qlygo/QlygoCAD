@@ -423,7 +423,7 @@ function wallTop(b, s, Hs) {
 // même profil, avec les PETITS PIGNONS de cette façade (lucarne « mur » : le mur monte au-dessus de l'égout) : les baies et l'ITE suivent le mur
 function wallHaut(b, s, Hs) {
   const pr = wallTop(b, s, Hs); if (!b.main || pr.length !== 2) return pr; const sd = sideOf(b, s), z = u => pr[0][1] + (pr[1][1] - pr[0][1]) * u / sd.L, along = p => (p[0] - sd.O[0]) * sd.e[0] + (p[1] - sd.O[1]) * sd.e[1];
-  const N = ((data && data.objets) || []).filter(q => q.mur && q.face === s && q.pts && q.pts.length === 5).map(q => { const H = q.pts.map(p => [along(p), Hs + p[2]]); return { a: Math.min(H[0][0], H[1][0]), c: Math.max(H[0][0], H[1][0]), t: H[2][1], k: H[3] }; }).filter(n => n.a > -1 && n.c < sd.L + 1 && n.t > z(n.a)).sort((p, q) => p.a - q.a), out = [pr[0]]; let cur = 0;
+  const N = ((data && data.objets) || []).filter(q => q.mur && !q.inv && q.face === s && q.pts && (q.pts.length === 5 || q.plat)).map(q => { const H = q.pts.map(p => [along(p), Hs + p[2]]), a = Math.min(H[0][0], H[1][0]), c = Math.max(H[0][0], H[1][0]); return { a, c, t: H[2][1], k: q.plat ? [(a + c) / 2, H[2][1]] : H[3] }; }).filter(n => n.a > -1 && n.c < sd.L + 1 && n.t > z(n.a)).sort((p, q) => p.a - q.a), out = [pr[0]]; let cur = 0;
   N.forEach(n => { if (n.a < cur - 1) return; const a = Math.max(0, n.a), c = Math.min(sd.L, n.c); if (a > 1) out.push([a, z(a)]); out.push([a + 0.5, n.t], [n.k[0], n.k[1]], [c - 0.5, n.t]); if (c < sd.L - 1) out.push([c, z(c)]); cur = c; });
   if (!N.length) return pr; if (cur < sd.L - 1) out.push(pr[1]); if (out[1] && out[1][0] < 1) out.shift(); return out;
 }
@@ -533,9 +533,11 @@ function notchOf(b, sd) { const ax = sd === 'avant' || sd === 'arriere', w = sd 
     .filter(n => Math.abs(n[2] - w) < 150 && n[1] > lo && n[0] < hi).map(n => [n[0], n[1], n[3]]).sort((p, q) => p[0] - q[0]); }
 // un PAN DE TOIT de l'égout (A0..A1) au faîtage (RA..RB), entaillé devant chaque lucarne passante (jusqu'au nu du mur) ou petit pignon (jusque sous son petit toit)
 function panEntaille(b, sd, A0, A1, RA, RB, cE, cR, zE, hf, cW, mk, ev, ep) {
-  const zc = c => zE + (hf - zE) * (c - cE) / (cR - cE), sg = Math.sign(cR - cW) || 1, pt = (a, c) => mk(a, c, zc(c)), P = [pt(A0, cE)]; let cur = A0, N = 0;
-  notchOf(b, sd).forEach(([na, nb, nd]) => { na = Math.max(cur + 1, na); nb = Math.min(A1 - 1, nb); if (nb <= na + 1) return; const cn = cW + sg * Math.min(nd || 0, Math.abs(cR - cW) * 0.96); P.push(pt(na, cE), pt(na, cn), pt(nb, cn), pt(nb, cE)); cur = nb; N++; });
-  P.push(pt(A1, cE), pt(RB, cR)); if (Math.abs(RB - RA) > 1) P.push(pt(RA, cR)); return roofSlab(P, MAT.toit, ep, ev, N > 0);
+  const zc = c => zE + (hf - zE) * (c - cE) / (cR - cE), sg = Math.sign(cR - cW) || 1, pt = (a, c) => mk(a, c, zc(c)), P = [pt(A0, cE)], ax = sd === 'avant' || sd === 'arriere', m0 = (ax ? b.x : b.y) + 60, m1 = (ax ? b.x + b.w : b.y + b.d) - 60; let cur = A0, N = 0, fini = false;   // m0 / m1 : petit pignon au bout du mur -> l'entaille va jusqu'à la rive
+  notchOf(b, sd).forEach(([na, nb, nd]) => { if (fini) return; const colle = N && na - cur < 60, deb = !N && nd && na < m0 && RA === A0, fin = nd && nb > m1 && RB === A1; na = Math.max(cur + 1, na); nb = Math.min(A1 - 1, nb); if (nb <= na + 1) return; const cn = cW + sg * Math.min(nd || 0, Math.abs(cR - cW) * 0.96);
+    if (deb) P[0] = pt(A0, cn); else if (colle) { P.pop(); P.push(pt(cur + 0.5, cn)); } else P.push(pt(na, cE), pt(na, cn));   // deux entailles collées : une seule (pas de languette de toit entre les deux)
+    if (fin) { P.push(pt(A1, cn)); fini = true; } else P.push(pt(nb, cn), pt(nb, cE)); cur = nb; N++; });
+  if (!fini) P.push(pt(A1, cE)); P.push(pt(RB, cR)); if (Math.abs(RB - RA) > 1) P.push(pt(RA, cR)); return roofSlab(P, MAT.toit, ep, ev, N > 0);
 }
 function roofOf(b, Hs, D, B) {
   const Dz = dSide(b, D), ep = 160, g = new THREE.Group(), x0 = b.x - Dz['pignon-g'], x1 = b.x + b.w + Dz['pignon-d'], y0 = b.y - Dz.avant, y1 = b.y + b.d + Dz.arriere, flat = b.toit === 'plat' || b.hf <= b.he + 1, he = Hs + b.he + (flat ? 0 : ep), hf = Hs + b.hf + (flat ? 0 : ep), rx = b.ridge !== 'y';   // toit posé SUR les murs (dessous = haut du mur)
@@ -581,13 +583,15 @@ function roofOf(b, Hs, D, B) {
     if (rx) { const ym = b.y + b.d / 2, ra = Math.min(b.x + b.w / 2, b.x + half), rb = Math.max(b.x + b.w / 2, b.x + b.w - half);
       const xy = (a, c, z) => [a, c, z]; g.add(panEntaille(b, 'avant', x0, x1, ra, rb, y0, ym, ze, hf, b.y, xy, [1, 0], ep));
       g.add(panEntaille(b, 'arriere', x0, x1, ra, rb, y1, ym, ze, hf, b.y + b.d, xy, [-1, 0], ep));
-      g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [ra, ym, hf]], MAT.toit, ep, [0, -1]));
-      g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [rb, ym, hf]], MAT.toit, ep, [0, 1]));
+      const yx = (a, c, z) => [c, a, z];   // croupes : entaillées aussi devant un petit pignon
+      if (notchOf(b, 'pignon-g').length) g.add(panEntaille(b, 'pignon-g', y0, y1, ym, ym, x0, ra, ze, hf, b.x, yx, [0, -1], ep)); else g.add(roofSlab([[x0, y1, ze], [x0, y0, ze], [ra, ym, hf]], MAT.toit, ep, [0, -1]));
+      if (notchOf(b, 'pignon-d').length) g.add(panEntaille(b, 'pignon-d', y0, y1, ym, ym, x1, rb, ze, hf, b.x + b.w, yx, [0, 1], ep)); else g.add(roofSlab([[x1, y0, ze], [x1, y1, ze], [rb, ym, hf]], MAT.toit, ep, [0, 1]));
     } else { const xm = b.x + b.w / 2, ra = Math.min(b.y + b.d / 2, b.y + half), rb = Math.max(b.y + b.d / 2, b.y + b.d - half);
       const yx = (a, c, z) => [c, a, z]; g.add(panEntaille(b, 'pignon-g', y0, y1, ra, rb, x0, xm, ze, hf, b.x, yx, [0, -1], ep));
       g.add(panEntaille(b, 'pignon-d', y0, y1, ra, rb, x1, xm, ze, hf, b.x + b.w, yx, [0, 1], ep));
-      g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [xm, ra, hf]], MAT.toit, ep, [1, 0]));
-      g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [xm, rb, hf]], MAT.toit, ep, [-1, 0]));
+      const xy = (a, c, z) => [a, c, z];
+      if (notchOf(b, 'avant').length) g.add(panEntaille(b, 'avant', x0, x1, xm, xm, y0, ra, ze, hf, b.y, xy, [1, 0], ep)); else g.add(roofSlab([[x0, y0, ze], [x1, y0, ze], [xm, ra, hf]], MAT.toit, ep, [1, 0]));
+      if (notchOf(b, 'arriere').length) g.add(panEntaille(b, 'arriere', x0, x1, xm, xm, y1, rb, ze, hf, b.y + b.d, xy, [-1, 0], ep)); else g.add(roofSlab([[x1, y1, ze], [x0, y1, ze], [xm, rb, hf]], MAT.toit, ep, [-1, 0]));
     }
     return g;
   }
@@ -619,7 +623,8 @@ function gutterOf(b, Hs, D, B) {
   else { const half = (rx ? b.d : b.w) / 2; sl = (hf - he) / half; sides = b.toit === '4pans' ? ['avant', 'arriere', 'pignon-g', 'pignon-d'] : rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d']; }
   const m = gtMat();
   const segs = sd => { const ax = sd === 'avant' || sd === 'arriere', A0 = ax ? x0 : y0, A1 = ax ? x1 : y1, out = []; let cur = A0;   // gouttière coupée devant les lucarnes passantes
-    (b.toit === '2pans' || b.toit === '4pans' ? notchOf(b, sd) : []).forEach(([na, nb]) => { if (na - 20 > cur + 100) out.push([cur, na - 20]); cur = Math.max(cur, nb + 20); }); if (A1 > cur + 100) out.push([cur, A1]); return out; };
+    (b.toit === '2pans' || b.toit === '4pans' ? notchOf(b, sd) : []).forEach(([na, nb, nd]) => { const w0 = ax ? b.x : b.y, w1 = w0 + (ax ? b.w : b.d); if (na - 20 > cur + 100 && !(nd && na < w0 + 60)) out.push([cur, na - 20]); cur = Math.max(cur, nd && nb > w1 - 60 ? A1 : nb + 20); }); if (A1 > cur + 100) out.push([cur, A1]); return out; };
+  if (b.prol && b.main) sides = sides.filter(sd => !b.prol.includes(sd));   // toit prolongé sur l'appentis : pas de gouttière à la jonction
   sides.forEach(sd => segs(sd).forEach(([sa, sb]) => { const z = he - (slS[sd] != null ? slS[sd] : sl) * Dz[sd] - ep - r * 0.35;
     const alongX = sd === 'avant' || sd === 'arriere', L = sb - sa, cm = (sa + sb) / 2, c = sd === 'avant' ? [cm, y0 - off] : sd === 'arriere' ? [cm, y1 + off] : sd === 'pignon-g' ? [x0 - off, cm] : [x1 + off, cm];
     const geo = new THREE.CylinderGeometry(r / 1000, r / 1000, L / 1000, 14, 1, true, 0, Math.PI), mesh = new THREE.Mesh(geo, m);
@@ -1553,7 +1558,7 @@ function build() {
       return;
     }
     SIDES.forEach(s => {
-      const sd = sideOf(b, s), prof = wallHaut(b, s, Hs), prof0 = wallTop(b, s, Hs), f = finOf(bi, s), ep = epOf(f);
+      const sd = sideOf(b, s), jonc = !!b.prol && (b.main ? b.prol.includes(s) : s === OPP[lowSide(b)]), sousPan = jonc && !b.main ? P => P.map(q => [q[0], q[1] - 400]) : P => P, prof = sousPan(wallHaut(b, s, Hs)), prof0 = sousPan(wallTop(b, s, Hs)), f = finOf(bi, s), ep = epOf(f);   // sousPan : mur caché sous un toit prolongé, il ne doit pas le percer
       const ms = (data.menus || []).filter(m => m.v === s && m.box === key && !m.ss);
       const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2); holeAdd(holes, a, Math.max(20, m.z0), c, Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30), m); });
       if (ver) { const vw = verandaWall(prof, sd.L, Hs); vw.applyMatrix4(sideMatrix(sd, -TH / 2)); root.add(vw); }
@@ -1566,7 +1571,7 @@ function build() {
       // l'ITE du dessus le dépasse (décroché visible) — seule l'ITE / le D3 (traits bleus / verts du plan) ajoute de l'épaisseur
       const IB = (data.iteBas || {})[s] || {}, sbD3 = apres && IB.sb === 'd3';   // ITE au niveau du RDC (défaut) ou jusqu'au sol ; soubassement enduit D3
       if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, holes.filter(h => h.b < Hs - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, Hs - 2) })), SB, sbD3 ? (tech ? MAT.d3Tech : MAT.enduit) : MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
-      if (ep > 0 && !ver) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
+      if (ep > 0 && !ver && !jonc) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
         const z0 = IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs);   // départ au niveau du RAIL (ITE jusqu'au sol) ou du RDC (haut du soubassement), mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
         const cap = b.main && f === 'ite' ? (data.iteCap || {})[s] : null, profI = cap != null ? clipProf(prof, Math.max(...prof.map(q => q[1])) - cap) : prof;   // pignon sans débord : ITE arrêtée au faîtage − 20 cm (réglable)

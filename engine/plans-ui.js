@@ -1014,6 +1014,7 @@
       doc.addEventListener('keydown', e => { if (e.key === 'Escape' && pmFull && doc.__qtPlein && H.classList.contains('qt-plein')) { e.preventDefault(); e.stopPropagation(); doc.__qtPlein(); } }, true); }
     H.classList.toggle('qt-plein', on); if (on !== was) { const w = doc.defaultView; try { w.scrollTo(0, 0); if (w.parent !== w) w.parent.postMessage({ qc: 1, t: 'plein', on }, w.location.origin); } catch (e) { } }
   }
+  let pmPV = null;   // donne les prises de vue DP7 / DP8 (fiche, mode avancé)
   let pmVB = null, pmVMode = false;   // pmVMode : on clique les traits de limite qui bordent la rue
   const pmSameSeg = (v, a, b) => { const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); return (d(v.a, a) < 80 && d(v.b, b) < 80) || (d(v.a, b) < 80 && d(v.b, a) < 80); };      // zoom molette / glisser : { cx, cy, w } en mm (centre + largeur vue) ; null = cadrage du bouton
   // éléments AJOUTÉS au plan masse (mm, repère du dessin) : volumes accolés hors du contour du cadastre (véranda, carport…)
@@ -1079,6 +1080,9 @@
       if (rd.nom) s += '<text transform="rotate(' + (-rd.lab.ang).toFixed(1) + ' ' + X(rd.lab.x) + ' ' + Y(rd.lab.y) + ')" x="' + X(rd.lab.x) + '" y="' + (Y(rd.lab.y) + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#e8ebf2" stroke="#10141d" stroke-width="3" paint-order="stroke">' + esc(rd.nom) + '</text>'; });
     if (!ro && pmVMode) mine.forEach((pl, pi) => pl.forEach((a, j) => { const b = pl[(j + 1) % pl.length], on = (pm.voirie || []).some(v => pmSameSeg(v, a, b));
       s += '<line class="pm-vo' + (on ? ' on' : '') + '" data-vo="' + pi + '|' + j + '" x1="' + X(a[0]) + '" y1="' + Y(a[1]) + '" x2="' + X(b[0]) + '" y2="' + Y(b[1]) + '"><title>' + (on ? 'Clic = ce n’est PAS la voirie' : 'Clic = ce trait est en bord de RUE (voirie)') + '</title></line>'; }));
+    // PRISES DE VUE (mode avancé de la fiche) : d'où chaque photo DP7 / DP8 a été prise, et son angle
+    { (pmPV && pmPV() || []).forEach(q => { const x = X(q.x), y = Y(q.y), an = Math.atan2(-q.vy, q.vx), at = (d, k) => (x + Math.cos(an + k) * d).toFixed(1) + ' ' + (y + Math.sin(an + k) * d).toFixed(1);
+      s += '<g class="pm-pv" pointer-events="none"><path d="M' + x + ' ' + y + 'L' + at(46, -0.45) + 'A46 46 0 0 1 ' + at(46, 0.45) + 'z" fill="#3b82f6" fill-opacity=".28" stroke="#7fb0ff" stroke-width="1"/><circle cx="' + x + '" cy="' + y + '" r="6" fill="#3b82f6" stroke="#fff" stroke-width="1.6"/><text x="' + (x - Math.cos(an) * 12) + '" y="' + (y - Math.sin(an) * 18 + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#cfe2ff" stroke="#10141d" stroke-width="3" paint-order="stroke">' + esc(q.lab) + '</text></g>'; }); }
     // distances aux limites séparatives (rouge pointillé) ; sur le ① : clic = afficher / masquer
     let lim = '';
     LIM.forEach(r => { if (!r.on && ro) return; const x1 = X(r.p[0]), y1 = Y(r.p[1]), x2 = X(r.q[0]), y2 = Y(r.q[1]), l = Math.hypot(x2 - x1, y2 - y1);
@@ -1533,7 +1537,7 @@
       '<div class="pg-empg"><span>Avant travaux<b>' + f(e.avant) + '</b></span><span>Après travaux<b>' + f(e.apres) + '</b></span><span class="c">Emprise créée<b>' + f(e.apres - e.avant) + '</b></span></div>' +
       '<span class="pg-mut">' + (e.src === 'pm' ? 'contour du ① plan masse' : 'volumes de ② (plan masse pas encore validé)') + ' · ITE / enduit : + ' + f(e.iso) + (e.proj > 0 ? ' · volumes en projet : + ' + f(e.proj) : '') + '</span></div>';
   }
-  function render(host, bridge) {
+  function render(host, bridge) { if (bridge) pmPV = bridge.prises || null;
     if (!host) return; hidePreview();
     const G0 = bridge.data(); if (!G0) { host.innerHTML = '<div class="pg-wait">Connexion à l’éditeur QlygoCAD…</div>'; return; }
     const M = G0.maison; if (M.rail == null) M.rail = 0.2; if (!M.faitage) M.faitage = 'x'; if (M.d3 == null) M.d3 = 0.01;

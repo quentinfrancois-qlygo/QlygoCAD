@@ -681,6 +681,7 @@ html.qt-plans .tb-bar .pg-undo button{width:42px;padding:0;font-size:17px}
 html.qt-plans .tb-bar .tb-more{width:42px;padding:0;font-size:20px;line-height:1}
 .tb-menu{display:none;position:absolute;right:10px;top:54px;z-index:50;flex-direction:column;gap:6px;padding:8px;min-width:240px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .tb-menu.open{display:flex}
+.tb-ver{padding:4px 14px 2px;font-size:12px;color:var(--muted)}.tb-ver:empty{display:none}
 html.qt-plans .tb-menu button{height:46px;min-height:46px;text-align:left;padding:0 14px;font-size:14px;width:100%}
 /* la façade en tête de la colonne de gauche (collée en haut quand on fait défiler) */
 html.qt-plans .pg-tabs.tb-fac{position:sticky;top:0;z-index:4;padding:0 0 8px;gap:4px;flex-wrap:nowrap;border:0;background:var(--bg,#0D1117)}

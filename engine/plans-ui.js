@@ -408,12 +408,14 @@
   }
   // LONGUEUR / PROFONDEUR de la maison entière : quand la photo l'a coupée en plusieurs hauteurs, ses parties comptent (L : côte à côte, P : l'une derrière l'autre)
   const formeDans = (a, k) => !!(a.forme || a.split && !a.zone) && ((a.attach === 'av' || a.attach === 'ar') === (k === 'P'));
+  // morceau du contour (pas ajouté à la main, pas une zone ✂) qui prolonge exactement la maison : retiré, c'est la maison qui prend sa place
+  const memeCorps = (G0, a, k) => { const M = G0.maison, c = k === 'L' ? 'y' : 'x', d = k === 'L' ? 'd' : 'w', q = (p, r) => Math.abs(p - r) < 0.05; return !a.ajout && !a.zone && ((a.attach === 'av' || a.attach === 'ar') === (k === 'P')) && a.attach !== 'libre' && q(+a[c], 0) && q(+a[d], +M[k === 'L' ? 'P' : 'L']); };
   function maisonDim(G0, k) { const M = G0.maison, d = k === 'L' ? 'w' : 'd'; return Math.round(((+M[k] || 0) + ((G0.vol && G0.vol.annexes) || []).reduce((t, a) => t + (formeDans(a, k) ? +a[d] || 0 : 0), 0)) * 100) / 100; }
   // UNE SEULE VÉRITÉ : la Longueur / Profondeur tapée en ② est la cote du trait de ①. Rend true si le plan masse l'a prise (il est à revalider), false si aucun trait ne lui correspond.
   function pmDim(G0, k, v) {
     const pm = G0.pm, lp = G0.vol && G0.vol.poly && G0.vol.poly[0], old = maisonDim(G0, k), r2 = x => Math.round(x * 100) / 100; if (!pm || !pm.ok || !lp || lp.length !== pm.poly.length || !(v > 0.5) || Math.abs(v - old) < 0.005) return false;
     const c = k === 'L' ? 0 : 1, A = (G0.vol.annexes || []).filter(a => formeDans(a, k)), a0 = Math.min(0, ...A.map(a => c ? +a.y : +a.x)), a1 = a0 + old, F = k === 'L' ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d'], C = [];
-    pm.edges.forEach((e, i) => { const A2 = lp[i], B2 = lp[(i + 1) % lp.length], p = A2[c], q = B2[c]; if (Math.abs(A2[1 - c] - B2[1 - c]) > 0.2 * Math.abs(p - q)) return; const cov = Math.min(a1, Math.max(p, q)) - Math.max(a0, Math.min(p, q)); if (cov > old * 0.93) C.push(i); });
+    pm.edges.forEach((e, i) => { const A2 = lp[i], B2 = lp[(i + 1) % lp.length], p = A2[c], q = B2[c]; if (Math.abs(A2[1 - c] - B2[1 - c]) > 0.2 * Math.abs(p - q)) return; const cov = Math.min(a1, Math.max(p, q)) - Math.max(a0, Math.min(p, q)); if (cov > old * 0.93 && Math.abs(Math.abs(p - q) - old) < Math.max(0.4, old * 0.07)) C.push(i); });
     const rg = i => { const f = F.indexOf(pm.edges[i].fac); return (pm.edges[i].cote > 0 && !pm.edges[i].coteAuto ? 0 : 3) + (f < 0 ? 2 : f); }; if (!C.length) return false; C.sort((i, j) => rg(i) - rg(j));
     const N = C.map(i => { const e = pm.edges[i], l = e.cote > 0 ? e.cote : pmLen(pm.poly, i) / 1000; return r2(l + v - old); }); if (N.some(x => !(x > 0.5))) return false;
     C.forEach((i, j) => { const e = pm.edges[i]; if (j && !(e.cote > 0)) { e.cote = N[j]; e.coteAuto = true; } else { e.cote = N[j]; if (!j) e.coteAuto = false; } delete e.cotePos; });
@@ -2262,7 +2264,7 @@
       V.ext.splice(V.ext.indexOf(x), 1); chg(true);
     });
     q('[data-al]').forEach(el => el.onclick = () => { const a = A[+el.closest('[data-ni]').dataset.ni]; if (!a) return; a.align = el.dataset.al; place(a); G0.vol.manual = true; chg(true); });
-    on('[data-a="deln"]', el => { G0.vol.manual = true; const n = +el.closest('[data-ni]').dataset.ni, a = A[n], part = a && G0.pm && G0.pm.ok && ['L', 'P'].find(k => formeDans(a, k)); if (part) partieTaille(G0, a, part, 0);
+    on('[data-a="deln"]', el => { G0.vol.manual = true; const n = +el.closest('[data-ni]').dataset.ni, a = A[n], part = a && G0.pm && G0.pm.ok && ['L', 'P'].find(k => formeDans(a, k) || memeCorps(G0, a, k)); if (part) partieTaille(G0, a, part, 0);
       A.splice(n, 1); finRang(G0, A.map((b, j) => j < n ? j : j + 1)); if (part && G0.forme && G0.forme.av && !A.some(b => b.forme)) { delete G0.forme.av; delete G0.forme.ap; G0.forme.off = 1; } chg(true); });   // plus aucune partie : la maison redevient simple, à la longueur du plan masse
     // « isolé (ITE) » dit la vérité partout : façades, plan masse, surfaces et 3D
     const isoler = (i, oui) => { const a = A[i], key = 'a' + i, K = pmEdgeKeys(G0), e0 = +M.ite || 0; if (!a) return; a.ite = oui; if (a.zone) a.fin = oui ? 'ite' : 'non';
@@ -2433,7 +2435,7 @@
     q('[data-mk]').forEach(el => { if ((el.dataset.mk === 'L' || el.dataset.mk === 'P') && G0.pm && G0.pm.ok) {   // la cote vient du plan masse : c'est lui qui change, et tout suit
         el.addEventListener('change', () => { const k = el.dataset.mk, v = val(el), v0 = maisonDim(G0, k); if (!(v > 0.5) || Math.abs(v - v0) < 0.005) { el.value = v0; return; }
           if (pmDim(G0, k, v)) { chg(true); suivre(); return; }
-          if (v0 !== +M[k]) { el.value = v0; const d = host.ownerDocument.createElement('div'); d.className = 'pg-toast'; d.textContent = 'Cette longueur se change à l’étape ① Plan masse'; host.appendChild(d); setTimeout(() => d.remove(), 2600); return; }
+          if (v0 !== +M[k] || G0.vol.mes) { el.value = v0; const d = host.ownerDocument.createElement('div'); d.className = 'pg-toast'; d.textContent = 'Cette longueur se change à l’étape ① Plan masse'; host.appendChild(d); setTimeout(() => d.remove(), 2600); return; }
           M[k] = Math.round(v * 100) / 100; G0.vol.manual = true; chg(true); }); return; }
       const upd = () => { const k = el.dataset.mk; M[k] = k === 'toit' || k === 'faitage' || k === 'couv' ? el.value : (val(el) || 0); if (k === 'T') M.Tm = true; if ((k === 'toit' || k === 'faitage') && M.toit === '1pan') apply1pan(M); if (k === 'L' || k === 'P') { A.forEach(a => { if (a.attach === 'd') a.x = Math.round((+M.L || 0) * 100) / 100; else if (a.attach === 'ar') a.y = Math.round((+M.P || 0) * 100) / 100; }); skUpd(); } chg(k === 'toit' || k === 'faitage'); }; el.addEventListener('input', upd); el.addEventListener('change', () => { upd(); const k = el.dataset.mk; if (k === 'L' || k === 'P' || k === 'd3' || k === 'ite' || k === 'hm') chg(true); }); });
     q('[data-ite]').forEach(el => el.addEventListener('change', () => { V.ite = el.checked; chg(true); }));
@@ -2581,6 +2583,7 @@
       const show = k => S.forEach(x => x.e.classList.toggle('tb-hid', x.k !== k));
       sl.classList.add('tb-fintabs'); S[0].e.before(tbNav(S.map(x => [x.k, x.t]), tbFinTab, k => { tbFinTab = k; show(k); sl.scrollTop = 0; })); show(tbFinTab); }
   }
+  let tbVer = '';
   // TABLETTE : UNE seule barre en haut (étapes en chiffres + l'étape ouverte en clair, ↶ ↷, 3D, Enregistrer, menu ⋯ = repérage / miroir / quitter),
   //   le choix de la façade descend en tête de la colonne de gauche -> ~135 px de plus pour remplir
   function tbChrome(host) {
@@ -2593,7 +2596,8 @@
     const gap = [...head.children].find(c => c.tagName === 'SPAN' && c.style.flex), und = head.querySelector(':scope > .pg-undo'); if (gap && und) gap.after(und);
     const more = document.createElement('button'), menu = document.createElement('div'); more.type = 'button'; more.className = 'tb-more'; more.textContent = '⋯'; more.title = 'Plus : repérage travaux, miroir, quitter'; menu.className = 'tb-menu';
     [head.querySelector('[data-a="rep"]'), tabs && tabs.querySelector('[data-a="mir"]'), head.querySelector('[data-a="tbFull"]'), head.querySelector('[data-a="tbQuit"]')].forEach(b => { if (b) menu.appendChild(b); });
-    if (menu.children.length) { head.append(more, menu); more.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('open'); });
+    if (menu.children.length) { const v = document.createElement('div'); v.className = 'tb-ver'; v.textContent = tbVer; menu.appendChild(v); if (!tbVer) fetch('ver.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); if (/^[\d.]{3,12}$/.test(t)) { tbVer = 'QlygoCAD ' + t; v.textContent = tbVer; } }).catch(() => { });   // version ouverte : pour savoir si la tablette a bien la dernière
+      head.append(more, menu); more.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('open'); });
       if (!host.__tbMenuOut) { host.__tbMenuOut = 1; document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('.tb-more'))) host.querySelectorAll('.tb-menu.open').forEach(m => m.classList.remove('open')); }, true); } }
     if (tabs) { const side = host.querySelector('.pg-sl') || host.querySelector('.tb-side'); tabs.classList.add('tb-fac');
       tabs.querySelectorAll('button[data-tab]').forEach(b => [...b.childNodes].forEach(n => { if (n.nodeType === 3) n.textContent = n.textContent.replace(/^Face (\w)/, (m, c) => c.toUpperCase()).replace(/^Pignon gauche/, 'Pignon G').replace(/^Pignon droit/, 'Pignon D'); }));

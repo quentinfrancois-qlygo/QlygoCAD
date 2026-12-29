@@ -977,3 +977,46 @@ html.qt-plans .pg-shot.pg-fullw:has(+.pg-pose),html.qt-plans .pg-obj1:has(.pg-po
   html.qt-kp-open.qt-plans .pg-obj1 .pg-osk:not(.pg-fullw) .pg-osvg{max-height:24dvh}
 }
 @media (max-width:560px){html.qt-plans .pg-obj1 .pg-vsw{margin-left:0;width:100%}html.qt-plans .pg-obj1 .pg-vsw button{flex:1}html.qt-plans .pg-pose button{flex:1;padding:0 8px;font-size:13px}}
+/* ④ TABLETTE : un seul geste à la fois (Déplacer / Étirer), une flèche par bord, à l'extérieur de l'objet */
+.pg-ges,.pg-tabh{display:none}
+html.qt-plans .pg-selhint .pg-ges{display:inline-flex;min-height:46px;padding:3px;gap:0;border:1px solid var(--primary);border-radius:12px;background:#10141d;font:700 14px Inter,system-ui,sans-serif;pointer-events:auto}
+html.qt-plans .pg-ges span{display:flex;align-items:center;padding:0 12px;border-radius:9px;background:transparent;color:#aeb7cc;border:0;white-space:nowrap}
+html.qt-plans .pg-ges span.on{background:var(--primary);color:#10141d}
+html.qt-plans .pg-tabh{display:block}
+html.qt-plans .pg-tabh i{width:46px;height:46px;left:-23px;top:-23px;display:flex;align-items:center;justify-content:center;background:#EDA020;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+html.qt-plans .pg-tabh::before{width:62px;height:62px;left:-31px;top:-31px}
+html.qt-plans .pg-tabh.x-l i{left:-54px}html.qt-plans .pg-tabh.x-l::before{left:-62px}
+html.qt-plans .pg-tabh.x-r i{left:8px}html.qt-plans .pg-tabh.x-r::before{left:0}
+html.qt-plans .pg-tabh.x-t i{top:-54px}html.qt-plans .pg-tabh.x-t::before{top:-62px}
+html.qt-plans .pg-tabh.x-b i{top:8px}html.qt-plans .pg-tabh.x-b::before{top:0}
+html.qt-plans .pg-tabh.x-l.in i{left:8px}html.qt-plans .pg-tabh.x-l.in::before{left:0}
+html.qt-plans .pg-tabh.x-r.in i{left:-54px}html.qt-plans .pg-tabh.x-r.in::before{left:-62px}
+html.qt-plans .pg-tabh.x-t.in i{top:8px}html.qt-plans .pg-tabh.x-t.in::before{top:0}
+html.qt-plans .pg-tabh.x-b.in i{top:-54px}html.qt-plans .pg-tabh.x-b.in::before{top:-62px}
+html.qt-plans .pg-tabh span{left:0;top:26px;transform:translateX(-50%);font-size:12.5px;padding:2px 7px;border-radius:6px}
+html.qt-plans .pg-tabh.x-l span,html.qt-plans .pg-tabh.x-r.in span{left:-31px}html.qt-plans .pg-tabh.x-r span,html.qt-plans .pg-tabh.x-l.in span{left:31px}
+html.qt-plans .pg-tabh.x-t span{top:-44px;left:28px;transform:none}html.qt-plans .pg-tabh.x-t.in span{top:18px}
+html.qt-plans .pg-tabh.x-b span{top:18px;left:28px;transform:none}html.qt-plans .pg-tabh.x-b.in span{top:-44px}
+html.qt-plans .pg-tabh.drag i{background:#fff}
+html.qt-plans .pg-obj1 .pg-grip{bottom:calc(100% + 8px * var(--iz,1));background:#EDA020}
+html.qt-plans .pg-obj1 .pg-grip.bas{bottom:auto;top:calc(100% + 8px * var(--iz,1))}
+html.qt-plans .pg-obj1 .pg-grip.mil{bottom:auto;top:50%;margin-top:-22px;transform-origin:50% 50%}
+html.qt-plans .pg-obj1 .pg-shb[data-mi^="o"]::after{content:'';position:absolute;inset:calc(-12px * var(--iz,1))}
+html.qt-plans .pg-shb.sel:not(.drag){border:1.5px dashed #EDA020}
+html.qt-plans .pg-obj1 .pg-osk:not(.pg-fullw) .pg-selhint{top:auto;bottom:10px;right:150px}
+/* pose au doigt : les menuiseries qu'on peut toucher */
+.pg-shb.pg-cible{border:2.5px solid #EDA020!important;background:rgba(237,160,32,.22)!important;animation:pg-cib 1.4s ease-in-out infinite}
+.pg-shb.pg-cible span{display:block;font-size:13px;top:-20px}
+@keyframes pg-cib{50%{background:rgba(237,160,32,.42)}}
+.pg-cale button.on{background:var(--primary);border-color:var(--primary);color:#10141d}
+.pg-cale button small{font-weight:500;opacity:.8}
+html.qt-plans .pg-mpc button{flex:0 1 auto}
+html.qt-plans .pg-sens button{flex:1 1 28%}
+.pg-exact summary{cursor:pointer;color:var(--muted);font:600 13px Inter,system-ui,sans-serif;padding:10px 0;list-style-position:inside}
+.pg-exact .pg-cg{margin-top:4px}
+.pg-cale button.on small{color:#10141d;opacity:1}
+html.qt-plans .pg-obj1 .pg-selhint .pg-ges{padding:3px}
+html.qt-plans .pg-sens button{white-space:nowrap;padding:0 6px}
+html.qt-plans .pg-obj1 .pg-ocard.pg-fold .pg-cr{flex-wrap:nowrap}
+html.qt-plans .pg-obj1 .pg-ocard.pg-fold .pg-osum{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.qt-plans .pg-tabh.dec i{top:29px}html.qt-plans .pg-tabh.dec::before{top:21px}html.qt-plans .pg-tabh.dec span{top:78px}

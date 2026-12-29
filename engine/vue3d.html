@@ -315,6 +315,8 @@ const MAT = {
   garage: new THREE.MeshStandardMaterial({ color: '#d4d6d9', roughness: 0.55 }),
   rainure: new THREE.MeshStandardMaterial({ color: '#9da1a7', roughness: 0.7 }),
   volet: new THREE.MeshStandardMaterial({ color: '#6c8a96', roughness: 0.75 }),
+  vrs: new THREE.MeshStandardMaterial({ color: '#f1f1ed', roughness: 0.5 }),   // volet roulant solaire : coffre, coulisses, lame finale (coloris de la fiche)
+  vrsLames: new THREE.MeshStandardMaterial({ color: '#f1f1ed', roughness: 0.55, map: (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 8; c.height = 64; const d = g.createLinearGradient(0, 0, 0, 64); d.addColorStop(0, '#d9d9d9'); d.addColorStop(0.25, '#ffffff'); d.addColorStop(0.8, '#eeeeee'); d.addColorStop(0.9, '#8f8f8f'); d.addColorStop(1, '#6f6f6f'); g.fillStyle = d; g.fillRect(0, 0, 8, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })() }),   // tablier : lames de 45 mm
   persienne: new THREE.MeshStandardMaterial({ color: '#6c8a96', roughness: 0.75, map: canvasTex(64, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { const y = i * h / 16, gr = g.createLinearGradient(0, y, 0, y + h / 16); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.7, '#c9c9c9'); gr.addColorStop(1, '#4a4a4a'); g.fillStyle = gr; g.fillRect(0, y, w, h / 16); } }) }),
   appui: new THREE.MeshStandardMaterial({ color: '#d9d5cc', roughness: 0.8 }),
   genoise: new THREE.MeshStandardMaterial({ color: '#c8724a', roughness: 0.8, side: THREE.DoubleSide }),
@@ -651,7 +653,7 @@ function encad3(g, E, W, H, rnd) { const mat = E === 'pierre' ? MAT.pierre : E =
   if (E === 'brique') { const L = W + 2 * J, n = Math.max(3, Math.round(L / 0.075)); for (let i = 0; i < n; i++) bk(L / n, T, -J + (i + 0.5) * L / n, H + T / 2); }   // linteau en briques debout
   else { const L = W + 2 * J; [[0, 0.38], [0.38, 0.62], [0.62, 1]].forEach(([a, b]) => bk(L * (b - a), T, -J + L * (a + b) / 2, H + T / 2)); }   // 3 claveaux
 }
-function menuiserie(m, rec, iteEp, vol) {
+function menuiserie(m, rec, iteEp, vol, haut) {   // haut : place libre au-dessus de la baie (m) — le coffre d'un volet solaire descend dans la baie s'il toucherait le toit
   const g = new THREE.Group(), W = m.w / 1000, H = m.h / 1000, z = -rec - EPM / 2;   // menuiserie posée en retrait dans la baie
   const fr = (w, h, x, y, mat = MAT.cadre, d = EPM, zz = z) => g.add(boxM(w, h, d, mat, x, y, zz));
   // APPUI / SEUIL : épaisseur, débord de chaque côté, saillie devant le mur (réglés en ③, m) ; après ITE : « repris » devant l'isolant
@@ -689,6 +691,12 @@ function menuiserie(m, rec, iteEp, vol) {
   }
   if (m.appui && m.type !== 'fenetre') appui3(0.03, 0.02, 0.03);   // SEUIL de porte
   const out = iteEp / 1000 + 0.01;   // nu extérieur fini (ITE comprise)
+  if (vol === 'solaire') {   // VOLET ROULANT SOLAIRE : coffre et son petit panneau, coulisses, tablier descendu à 30 % (la menuiserie reste visible dessous), au coloris de la fiche
+    const h = Math.max(0.25, H * 0.3), zt = out - 0.03, L = W + 0.06, yc = H + (haut == null ? 0.075 : Math.max(-0.1, Math.min(0.075, haut - 0.105))), cf = (w2, h2, x, y, mat, d, zz) => fr(w2, h2, x, y, mat, d, zz);
+    cf(L, 0.19, W / 2, yc, MAT.vrs, 0.17, out - 0.02); cf(Math.min(0.62, W * 0.7), 0.075, W / 2, yc + 0.01, MAT.pv, 0.012, out + 0.068);   // coffre + panneau solaire
+    [0.02, W - 0.02].forEach(x => cf(0.04, H, x, H / 2, MAT.vrs, 0.04, zt));   // coulisses
+    const tb = boxM(W - 0.07, h, 0.014, MAT.vrsLames, W / 2, H - h / 2, zt), uv = tb.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * h / 0.045); g.add(tb);
+    cf(W - 0.07, 0.05, W / 2, H - h - 0.025, MAT.vrs, 0.022, zt); }   // lame finale
   if (vol === 'roulant') { fr(W + 0.04, 0.22, W / 2, H + 0.11, MAT.cadre, 0.2, out - 0.1 + 0.005); fr(0.03, H, -0.0, H / 2, MAT.cadre, 0.04, -rec + 0.02); fr(0.03, H, W, H / 2, MAT.cadre, 0.04, -rec + 0.02); }
   if ((vol === 'battant' || vol === 'persienne') && m.type !== 'garage' && m.type !== 'porte') {
     const n = W > 0.9 ? 2 : 1, vw = W / n, J = m.enc && !(iteEp > 0) ? (m.enc === 'brique' ? 0.22 : m.enc === 'pierre' ? 0.18 : 0.15) : 0;   // volets ouverts : posés à côté de l'encadrement
@@ -702,6 +710,23 @@ function menuiserie(m, rec, iteEp, vol) {
   }
   if (m.enc && !(iteEp > 0)) encad3(g, m.enc, W, H);
   return g;
+}
+
+// RENFONCEMENTS (creux dans le mur) posés sur CE mur : { a, c, b, t (rectangle sur le mur, mm), dep (profondeur), ite, oi, type } — pièces « renf » de data.objets
+function renfOf(sd, s, prof) {
+  const out = [], Hs = +data.Hs || 0; (data.objets || []).forEach(q => { if (q.role !== 'renf' || q.face !== s) return;
+    const P = [[q.x, q.y], [q.x + q.w, q.y + q.d]].map(p => { const dx = p[0] - sd.O[0], dy = p[1] - sd.O[1]; return [dx * sd.e[0] + dy * sd.e[1], dx * sd.n[0] + dy * sd.n[1]]; }), nx = Math.max(P[0][1], P[1][1]), nn = Math.min(P[0][1], P[1][1]); if (Math.abs(nx) > 30) return;   // pas sur le nu de ce mur
+    const dz = Hs - (+q.hg || 0), a = Math.max(20, Math.min(P[0][0], P[1][0])), c = Math.min(sd.L - 20, Math.max(P[0][0], P[1][0])), b = Math.max(20, q.z0 + dz), t = Math.min(q.z1 + dz, topAt(prof, Math.max(0, a)) - 30, topAt(prof, Math.min(sd.L, c)) - 30);
+    if (c - a > 200 && t - b > 200 && !out.some(o => a < o.c && c > o.a && b < o.t && t > o.b)) out.push({ a, c, b, t, dep: Math.max(30, nx - nn), ite: !!q.ite, oi: q.oi, face: s }); });
+  return out; }
+// murs du creux : fond (percé des menuiseries qui y sont), deux joues, plafond, sol. ep : isolant (ou enduit) posé à l'intérieur, 0 sinon
+function renfMesh(root, sd, r, hs, ep, mat, matE) {
+  const W = r.c - r.a, H = r.t - r.b, D = r.dep, E = 40, add = (m, M) => { m.applyMatrix4(M); m.userData.opick = { oi: r.oi, face: r.face, type: 'renf' }; m.userData.mat0 = m.material; root.add(m); }, at = (x, y, z) => sideMatrix(sd, z).multiply(new THREE.Matrix4().makeTranslation(x / 1000, y / 1000, 0)), rot = a => new THREE.Matrix4().makeRotationY(a);
+  const hl = hs.map(h => Object.assign({}, h, { a: h.a - r.a, c: h.c - r.a, b: Math.max(3, h.b - r.b), t: Math.min(H - 3, h.t - r.b) })), P = w => [[0, H], [w, H]], pan = (w, x, z, a, k, m) => add(wallMesh(P(w), 0, w, 0, [], k, m), at(x, r.b, z).multiply(rot(a)).multiply(new THREE.Matrix4().makeTranslation(0, 0, -k / 1000)));
+  add(wallMesh(P(W), 0, W, 0, hl, 150, mat), at(r.a, r.b, -D - 150));
+  pan(D, r.a, 0, Math.PI / 2, E, mat); pan(D, r.c, -D, -Math.PI / 2, E, mat);   // joues gauche et droite
+  const dal = (y, h, m) => add(boxM((W + 2 * E) / 1000, h / 1000, D / 1000, m, W / 2000, 0, 0), at(r.a, y, -D / 2)); dal(r.t + E / 2, E, MAT.mur); dal(r.b - E / 2, E, MAT.beton);
+  if (ep > 0) { add(wallMesh(P(W), 0, W, 0, hl, ep, matE), at(r.a, r.b, -D)); pan(D + ep, r.a + ep, ep, Math.PI / 2, ep, matE); pan(D + ep, r.c - ep, -D, -Math.PI / 2, ep, matE); add(boxM(W / 1000, ep / 1000, (D + ep) / 1000, matE, W / 2000, 0, 0), at(r.a, r.t - ep / 2, (ep - D) / 2)); }   // isolé comme la façade : fond, joues et plafond
 }
 
 // ---------------------------------------------------------------- étiquettes (M1, M2…, FACE AVANT…)
@@ -1538,6 +1563,7 @@ function build() {
     const mc = mode === 'apres' && data.menuCol ? data.menuCol : MENU_DEF; MAT.cadre.color.set(mc); $('menuC').value = data.menuCol || MENU_DEF;
     $('menuN').textContent = data.menuCol ? 'menuiseries' + (data.menuColNom ? ' ' + data.menuColNom : '') + (mode === 'apres' ? '' : ' (après)') : 'menuiseries';
   }
+  { const vc = data.vrsCol || '#f1f1ed'; MAT.vrs.color.set(vc); MAT.vrsLames.color.set(vc); }   // volets roulants solaires : coloris de la fiche
   const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('tSw').style.background = tc; $('tRet').style.display = $('tKeep').style.display = teinteSel ? '' : 'none'; $('tNom').textContent = teinteSel ? 'essai : ' + (teinteSelNom || tc) : data.teinteNom ? data.teinteNom + (data.teinteSrc === 'plan' ? ' (plans)' : '') : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
   if (RR.on) RR.matieres({ finition: data.finition, couv: COUV_COL[data.couv] ? data.couv : 'meca', facs: Object.values(facMats) });
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
@@ -1561,30 +1587,35 @@ function build() {
       const sd = sideOf(b, s), jonc = !!b.prol && (b.main ? b.prol.includes(s) : s === OPP[lowSide(b)]), sousPan = jonc && !b.main ? P => P.map(q => [q[0], q[1] - 400]) : P => P, prof = sousPan(wallHaut(b, s, Hs)), prof0 = sousPan(wallTop(b, s, Hs)), f = finOf(bi, s), ep = epOf(f);   // sousPan : mur caché sous un toit prolongé, il ne doit pas le percer
       const ms = (data.menus || []).filter(m => m.v === s && m.box === key && !m.ss);
       const holes = []; ms.forEach(m => { const a = Math.max(20, m.u - m.w / 2), c = Math.min(sd.L - 20, m.u + m.w / 2); holeAdd(holes, a, Math.max(20, m.z0), c, Math.min(m.z0 + m.h, Math.min(topAt(prof, Math.max(0, a)), topAt(prof, Math.min(sd.L, c))) - 30), m); });
+      const RF = b.indep || ver ? [] : renfOf(sd, s, prof), dedans = h => RF.find(r => (h.a + h.c) / 2 > r.a && (h.a + h.c) / 2 < r.c && (h.b + h.t) / 2 > r.b && (h.b + h.t) / 2 < r.t);
+      if (RF.length) for (let i = holes.length - 1; i >= 0; i--) { const h = holes[i], r = dedans(h);   // menuiserie dans le creux : au fond ; à cheval sur un bord : elle s'arrête au bord
+        if (r) { h.a = Math.max(h.a, r.a + 10); h.c = Math.min(h.c, r.c - 10); h.b = Math.max(h.b, r.b + 3); h.t = Math.min(h.t, r.t - 10); h.rf = r; } else { const q = RF.find(o => h.a < o.c + 5 && h.c > o.a - 5 && h.b < o.t + 5 && h.t > o.b - 5); if (q) { if ((h.a + h.c) / 2 <= q.a) h.c = q.a - 5; else if ((h.a + h.c) / 2 >= q.c) h.a = q.c + 5; else if ((h.b + h.t) / 2 >= q.t) h.b = q.t + 5; else h.t = q.b - 5; if (h.c - h.a < 50 || h.t - h.b < 50) holes.splice(i, 1); } } }
+      const mur = RF.length ? holes.filter(h => !h.rf).concat(RF.map(r => ({ a: r.a, c: r.c, b: r.b, t: r.t, m: null, renf: r }))) : holes;   // baies du mur lui-même
       if (ver) { const vw = verandaWall(prof, sd.L, Hs); vw.applyMatrix4(sideMatrix(sd, -TH / 2)); root.add(vw); }
       else { const tw = (pr, z0, hs, mat) => { const w = wallMesh(pr, 0, sd.L, z0, hs, TH, mat); w.applyMatrix4(sideMatrix(sd, -TH)); root.add(w); }, mR = !b.indep && (data.matFacR || {})[s], zR = mR ? +mR.z || 0 : 0;   // matériau de la façade existante (pierre, brique…)
         if (mR && zR > 300 && zR < Math.min(...prof.map(p => p[1])) - 50) {   // REZ-DE-CHAUSSÉE d'un autre matériau : 2 morceaux de mur, coupés au plancher de l'étage
-          tw([[0, zR], [sd.L, zR]], 0, holes.filter(h => h.b < zR - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, zR - 5) })), facMatR(s));
-          tw(prof, zR, holes.filter(h => h.t > zR + 20).map(h => Object.assign({}, h, { b: Math.max(h.b, zR + 5) })), facMat(s)); }
-        else tw(prof, 0, holes, b.indep ? MAT.mur : facMat(s)); }
+          tw([[0, zR], [sd.L, zR]], 0, mur.filter(h => h.b < zR - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, zR - 5) })), facMatR(s));
+          tw(prof, zR, mur.filter(h => h.t > zR + 20).map(h => Object.assign({}, h, { b: Math.max(h.b, zR + 5) })), facMat(s)); }
+        else tw(prof, 0, mur, b.indep ? MAT.mur : facMat(s)); }
+      RF.forEach(r => { const eR = r.ite && ep > 0 ? ep : 0, mI = tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit; renfMesh(root, sd, r, holes.filter(h => h.rf === r), eR, (data.matFacR || {})[s] && r.t < (+data.matFacR[s].z || 0) + 50 ? facMatR(s) : facMat(s), mI); });
       // soubassement : bandeau gris en pied de mur, au nu du mur. Il NE BOUGE PAS avant / après : s'il n'est pas isolé,
       // l'ITE du dessus le dépasse (décroché visible) — seule l'ITE / le D3 (traits bleus / verts du plan) ajoute de l'épaisseur
       const IB = (data.iteBas || {})[s] || {}, sbD3 = apres && IB.sb === 'd3';   // ITE au niveau du RDC (défaut) ou jusqu'au sol ; soubassement enduit D3
-      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, holes.filter(h => h.b < Hs - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, Hs - 2) })), SB, sbD3 ? (tech ? MAT.d3Tech : MAT.enduit) : MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
+      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, mur.filter(h => h.b < Hs - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, Hs - 2) })), SB, sbD3 ? (tech ? MAT.d3Tech : MAT.enduit) : MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
       if (ep > 0 && !ver && !jonc) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
         const z0 = IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs);   // départ au niveau du RAIL (ITE jusqu'au sol) ou du RDC (haut du soubassement), mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
         const cap = b.main && f === 'ite' ? (data.iteCap || {})[s] : null, profI = cap != null ? clipProf(prof, Math.max(...prof.map(q => q[1])) - cap) : prof;   // pignon sans débord : ITE arrêtée au faîtage − 20 cm (réglable)
-        const skin = wallMesh(profI, -eL, sd.L + eR, z0, holes.map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
+        const skin = wallMesh(profI, -eL, sd.L + eR, z0, mur.map(h => h.renf && h.renf.ite ? Object.assign({}, h, { a: h.a + ep - 1, c: h.c - ep + 1, t: h.t - ep + 1 }) : h).map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
         skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
         if (dSide(b, Db)[s] - ep < COUV) { const cv = couvMesh(prof0.length === prof.length ? profI : prof0, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
       }
       const zI = ep > 0 && !ver ? (IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs)) : 1e9;   // l'ITE / le D3 ne commence qu'ici : une baie du soubassement NON isolé n'a ni retours d'isolant, ni appui repris devant l'isolant
       holes.forEach(h => {
-        const epH = h.t > zI + 10 ? ep : 0, m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, h.b >= zI - 10 ? epH : 0, apres ? m.volA : m.vol);
+        const epH = h.rf && !h.rf.ite ? 0 : h.t > zI + 10 ? ep : 0, m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, h.b >= zI - 10 ? epH : 0, apres ? m.volA : m.vol, h.rf ? (h.rf.t - h.t - (h.rf.ite ? ep : 0)) / 1000 : (Math.min(topAt(prof, h.a), topAt(prof, h.c)) - h.t - (b.toit === 'plat' ? 0 : 0.6 * (epH + 110))) / 1000);
         // tableaux (retours de baie) dans l'ITE — seulement sur la partie de la baie couverte par l'isolant
         if (epH > 0 && m.type !== 'oeil') { const d = epH / 1000, W = (h.c - h.a) / 1000, H = (h.t - h.b) / 1000, y0 = Math.max(0, zI - h.b) / 1000, HH = H - y0; [[d, HH, -0.0, y0 + HH / 2], [d, HH, W, y0 + HH / 2]].forEach(([dd, hh, xx, yy]) => grp.add(boxM(0.02, hh, dd, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit, xx, yy, dd / 2))); grp.add(boxM(W, 0.02, d, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit, W / 2, H, d / 2)); }
-        const M4 = sideMatrix(sd, 0).multiply(new THREE.Matrix4().makeTranslation(h.a / 1000, h.b / 1000, 0)); grp.applyMatrix4(M4);
+        const M4 = sideMatrix(sd, h.rf ? -h.rf.dep : 0).multiply(new THREE.Matrix4().makeTranslation(h.a / 1000, h.b / 1000, 0)); grp.applyMatrix4(M4);
         grp.userData = { m, side: s }; grp.traverse(o => { if (o.isMesh) { o.userData.pick = grp; o.userData.mat0 = o.material; } }); picks.push(grp); root.add(grp);
         if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(237,160,32,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
       });
@@ -1639,7 +1670,7 @@ function build() {
     const quad3 = (pts, mat) => { const g = new THREE.BufferGeometry(), V = pts.map(p => P3(p[0], p[1], p[2])); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap(i => [V[i].x, V[i].y, V[i].z]), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat.clone()); m.material.side = THREE.DoubleSide; return m; };
     const bar = (a, b, r, mat) => { const A = P3(a[0], a[1], a[2]), Bv = P3(b[0], b[1], b[2]), d = Bv.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
       m.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; return m; };
-    const objOne = q0 => { if (q0.role === 'lib' && q0.apres && !apres) return;
+    const objOne = q0 => { if (q0.role === 'renf' || q0.role === 'lib' && q0.apres && !apres) return;   // renfoncement : creusé avec les murs (renfMesh)
       const dz = (+data.Hs || 0) - (+q0.hg || 0); let q = Object.assign({}, q0); if (dz) { ['z0', 'z1'].forEach(c => { if (q[c] != null) q[c] += dz; }); if (q.a) { q.a = [q.a[0], q.a[1], q.a[2] + dz]; q.b = [q.b[0], q.b[1], q.b[2] + dz]; } if (q.mem) q.mem = q.mem.map(m => [m[0], m[1] + dz, m[2], m[3] + dz]); }   // hauteurs depuis le sol au pied de l'objet
       if (q.petit && q.pan) { const h = 130; root.add(roofSlab(q.pts.map(p => [p[0], p[1], p[2] + dz + h]), MAT.toit, h - 10, q.face.indexOf('pignon') ? [0, 1] : [1, 0])); return; }   // petit toit : même épaisseur que celui de la maison
       if (q.mur) return;   // petit pignon : c'est le mur de la maison qui monte (wallHaut)
@@ -1721,7 +1752,7 @@ function build() {
         const HR = (data.menus || []).filter(m => m.v === q.face && m.box === -1).map(m => [m.u - m.w / 2 - 20, m.u + m.w / 2 + 20, m.z0 - 20, m.z0 + m.h + 20]), off = e + 20;
         const P = (t, z) => P3(sd.O[0] + dir[0] * t + sd.n[0] * off, sd.O[1] + dir[1] * t + sd.n[1] * off, z), n3 = new THREE.Vector3(sd.n[0], 0, -sd.n[1]);
         (q.mem || []).forEach(m => segOut([t0 + m[0], m[1]], [t0 + m[2], m[3]], HR).forEach(([a, b]) => { const A = P(a[0], a[1]), Bv = P(b[0], b[1]), ax = Bv.clone().sub(A), L = ax.length(); if (L < 0.02) return; ax.normalize();
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(L, 0.15, 0.04), MAT.colomb); mesh.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); mesh.setRotationFromMatrix(new THREE.Matrix4().makeBasis(ax, n3.clone().cross(ax).normalize(), n3)); mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh); }));
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(L, q.lb > 0 ? q.lb : 0.15, 0.04), MAT.colomb); mesh.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); mesh.setRotationFromMatrix(new THREE.Matrix4().makeBasis(ax, n3.clone().cross(ax).normalize(), n3)); mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh); }));
         return; }
       if (q.role === 'pierre' && apres) { const e = (+data.ite || 140) + 10; if (q.out === 'y-') { q = Object.assign({}, q, { y: q.y - e, d: q.d + e }); } else if (q.out === 'y+') q = Object.assign({}, q, { d: q.d + e }); else if (q.out === 'x-') q = Object.assign({}, q, { x: q.x - e, w: q.w + e }); else q = Object.assign({}, q, { w: q.w + e }); }   // la pierre reste apparente devant l'isolant
       const m = bx(q.x, q.y, q.w, q.d, q.z0, q.z1, q.role === 'pierre' ? (q.motif === 'bandeau' ? MAT.appui : MAT.pierre) : q.role === 'lib' ? MAT.objLib : MAT.beton); m.castShadow = true; m.receiveShadow = true; root.add(m);

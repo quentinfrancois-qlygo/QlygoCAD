@@ -149,6 +149,7 @@ export function creerRendu(THREE, renderer, scene, camera, MAT) {
   function matieres(o) {
     U.mac.value = macro(); const E = enduit(finiDe(o.finition)), V = enduit('taloche'), C = couverture(o.couv || 'meca'), un = k => new THREE.Vector2(k, k);
     poser(MAT.enduit, { map: E.map, normalMap: E.nor, normalScale: un(1.2), bumpMap: null, roughness: 0.96 }, m => varier(m, 0.045, 0, 'neuf', null, true));
+    poser(MAT.enduit2, { map: E.map, normalMap: E.nor, normalScale: un(1.2), bumpMap: null, roughness: 0.96 }, m => varier(m, 0.045, 0, 'neuf', null, true));
     poser(MAT.mur, { map: V.map, normalMap: V.nor, normalScale: un(1.1), bumpMap: null, roughness: 1 }, m => varier(m, 0.16, 0.62, 'vieux', null, true));
     poser(MAT.toit, { map: C.map, normalMap: C.nor, normalScale: un(1), bumpMap: null }, m => { const q = COUV[o.couv || 'meca']; varier(m, 0.34, 0, 'toit' + (o.couv || ''), q && q.slice(0, 3)); });
     (o.facs || []).forEach(m => poser(m, {}, x => varier(x, 0.14, 0.4, 'fac')));

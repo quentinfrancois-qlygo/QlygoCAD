@@ -1129,3 +1129,77 @@ html.qt-soleil .gd button{border-width:2px;font-weight:700}html.qt-soleil .gd p,
 html.qt-soleil .gd-r{color:#B91C1C}html.qt-soleil .gd-v,html.qt-soleil .gd-val.pale b,html.qt-soleil .gd-recap i{color:#0B6B34}html.qt-soleil .gd-recap .ko i{color:#B91C1C}
 html.qt-soleil .gd-ko{background:#FEE2E2;border-width:2px;border-color:#B91C1C;color:#7F1D1D}html.qt-soleil .gd-ko b{color:#7F1D1D}html.qt-soleil .gd-ok{background:#D9F5E3;border-width:2px;border-color:#15803D;color:#0B3D20}html.qt-soleil .gd-an button:disabled{color:#9AA3B5}
 html.qt-soleil #plansPanel .gd-retour{color:#7A4A00}
+/* la façade se choisit au-dessus du plan, en BLEU (« où je suis ») ; l'orange reste pour « à toucher maintenant » */
+html.qt-hote #plansPanel .tb-plan>.tb-facp{position:static;order:-1;margin:0 0 10px;padding:4px;gap:4px;border:1px solid #2F5FC4;border-radius:12px;background:rgba(37,99,235,.14)}
+html.qt-hote #plansPanel .tb-facp button[data-tab]{height:42px;min-height:42px;border:0;border-radius:9px;background:none;color:#C9DBFF;font-size:14px;font-weight:700}
+html.qt-hote #plansPanel .tb-facp button[data-tab].on{background:#2563EB;color:#fff}
+html.qt-hote #plansPanel .tb-facp button.on .pg-tdot{outline:2px solid #fff}
+html.qt-hote #plansPanel .tb-plan>h3{font-size:14px;margin-bottom:8px}
+html.qt-hote #plansPanel .tb-plan{padding-top:0}
+/* hauteurs mesurées depuis le sol, une par gouttière */
+.pg-gutd{flex:0 0 100%;font-size:13px;color:var(--text);padding:2px 0 4px}
+.pg-gutq{flex:0 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface2)}
+.pg-gutq>b{grid-column:1/-1;font-size:14px;line-height:1.35}
+#plansPanel .pg-gutq button{width:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:600 13.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:46px;padding:4px 8px;font-size:13.5px;line-height:1.2}
+#plansPanel .pg-gutq button.on{background:#EDA020;border-color:#EDA020;color:#111;font-weight:800}
+.pg-itedit{flex:0 0 100%;font-size:13.5px}
+/* plein soleil : plus aucun fond foncé écrit en dur */
+html.qt-soleil :is(.pm-svg,.pm-svgw.pm-fullw,.pg-c-osk .pg-osk,.pg-c-obj .pg-osk,.pg-osk.pg-fullw,.pg-shot.pg-fullw,.pg-toast,.pg-pose,.pg-ctx,.pg-stamp){background:#fff!important;color:#0B0F17}
+html.qt-soleil :is(.pg-mtc,.pg-ctld,.pg-mtfam button,.pg-roofp button,.pg-v2 li,.pm-zoom,.pg-ges){background:#F1F3F7!important;color:#0B0F17!important}
+html.qt-soleil #plansPanel .pm-zooms .pm-zoom.on{background:#FFE7BD!important;border-color:#B45309}html.qt-soleil #plansPanel .pm-zooms .pm-fullb{background:#EDA020!important}
+html.qt-soleil .pg-mtok{background:#D9F5E3;border-color:#15803D;color:#0B3D20}
+html.qt-hote.qt-soleil #plansPanel .tb-plan>.tb-facp{background:#E4EDFF;border:2px solid #1D4ED8}
+html.qt-hote.qt-soleil #plansPanel .tb-facp button[data-tab]{color:#12337F;border:0}html.qt-hote.qt-soleil #plansPanel .tb-facp button[data-tab].on{background:#1D4ED8;color:#fff}
+html.qt-hote #plansPanel .tb-grid>.tb-plan{padding-top:12px}
+html.qt-hote #plansPanel .tb-plan>h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}html.qt-hote #plansPanel .tb-plan>h3>:is(.pg-vsw,.pg-osw){margin-left:auto}
+html.qt-hote #plansPanel .tb-objtabs>h3{display:none}
+html.qt-soleil #plansPanel .pm-go.done{color:#7A4A00;border-color:#B45309}
+html.qt-soleil .pg-pose{border-width:2px}html.qt-soleil .pg-pose-t{color:#0B0F17}html.qt-soleil .pg-pose-t b{color:#7A4A00}html.qt-soleil.qt-plans .pg-pose .pg-pose-x{color:#B91C1C}
+html.qt-soleil .pg-empg span.c b{color:#1D4ED8}
+html.qt-soleil .pg-sf.ite{color:#1E3A8A}html.qt-soleil .pg-sf.d3{color:#0B6B34}
+html.qt-hote .pg-forme:not(.off) span{display:none}
+html.qt-hote #plansPanel .tb-grid>.tb-plan>h3{font-size:0;min-height:0;border:0;padding:0}
+html.qt-plans .pg-pacc,html.qt-plans .pg-pacq{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px;padding:10px 12px 12px;border:1px solid #FC8181;border-left-width:4px;border-radius:10px;background:rgba(252,129,129,.08)}
+html.qt-plans .pg-pacq{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+html.qt-plans .pg-pact{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+html.qt-plans .pg-pacr{display:flex;gap:9px;align-items:flex-end}html.qt-plans .pg-pacr>.pg-f{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;margin:0}html.qt-plans .pg-pacr>.pg-f>span{font-size:12px;color:var(--muted);white-space:nowrap}html.qt-plans .pg-pacr>.pg-f>div,html.qt-plans .pg-pacr input{width:100%;box-sizing:border-box}html.qt-plans .pg-pacr input{min-height:44px;font-size:16px}
+html.qt-plans .pg-seg3{flex:2;display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}html.qt-plans .pg-seg3>button{flex:1;min-height:44px;border:0;background:transparent;color:var(--text);font:inherit;font-weight:600}html.qt-plans .pg-seg3>button.on{background:#EDA020;color:#111}
+html.qt-soleil.qt-plans .pg-pacc,html.qt-soleil.qt-plans .pg-pacq{background:#FFF1F1;border-color:#DC2626}
+/* chien assis : ses formes dessinées, ses menuiseries */
+html.qt-plans .pg-lucf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;order:-2}html.qt-plans .pg-lucf>button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;padding:5px 2px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);font:600 12px system-ui,sans-serif;line-height:1.15}
+html.qt-plans .pg-lucf path{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}html.qt-plans .pg-lucf>button.on{background:#EDA020;border-color:#EDA020;color:#10141d}
+html.qt-plans .pg-cale.pg-lucn>button{flex:1 1 0;padding:0 6px}
+/* au doigt : « hauteur libre » */
+.pg-force{position:absolute;left:50%;top:8px;z-index:9;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:rgba(13,17,23,.92);color:#fff;font:700 15px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 14px rgba(0,0,0,.5)}.pg-force.on{display:flex}.pg-force.ok{background:#15803D}.pg-force path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* ④ / ⑤ TABLETTE : escalier relié, tours de menuiserie, teinte 1 / teinte 2 */
+.pg-sw{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid var(--border);flex:0 0 auto;vertical-align:-4px;background-image:linear-gradient(45deg,transparent 46%,#e53e3e 48%,#e53e3e 52%,transparent 54%)}
+.pg-sw[style*="#"]{background-image:none}
+html.qt-plans .pg-lkask{padding:12px;gap:10px;border-width:2px}
+html.qt-plans .pg-lkask>div{flex:1 1 100%;display:flex;flex-direction:column;gap:3px;font-size:16px}
+html.qt-plans .pg-lkask small{font-size:14px;line-height:1.4}
+html.qt-plans .pg-lkask>button{flex:1;min-height:48px;justify-content:center}
+html.qt-plans .pg-cale.pg-lkc>button{flex:1 1 0;padding:0 6px}
+html.qt-plans .pg-cale.pg-tourl>button{flex:1 1 60px}
+html.qt-plans .pg-cale.pg-tourl>button.pg-tourp{flex:1 0 100%;background:transparent;border-style:dashed}
+html.qt-plans .pg-tour .pg-cr b{flex:1}
+.pg-shb.pg-cible.on{border-color:#22C55E!important;background:rgba(34,197,94,.28)!important;animation:none}
+html.qt-plans .pg-segt{flex:0 0 auto}
+html.qt-plans .pg-seg3.pg-segt>button{min-width:58px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+html.qt-plans .pg-t2h{display:flex;gap:8px;margin-bottom:4px}
+html.qt-plans .pg-t2c{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);font:500 13.5px system-ui,sans-serif;text-align:left}
+html.qt-plans .pg-t2c .pg-sw{width:34px;height:34px;border-radius:7px}
+html.qt-plans .pg-t2c span{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+html.qt-plans .pg-t2c b{display:block;font-size:14px}
+html.qt-plans .pg-t2r{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;min-height:48px;padding:3px 0;border-top:1px solid var(--border);font-size:15px}
+html.qt-plans .pg-t2r>span{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html.qt-plans .pg-t2w{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+html.qt-plans .pg-t2w input{width:64px;min-height:40px;text-align:center}
+html.qt-plans .pg-t2n{margin-top:8px}
+html.qt-plans .pg-modt{font-weight:700;font-size:14px;margin:12px 0 7px}
+html.qt-plans .pg-ogrid.pg-og1{grid-template-columns:1fr}
+html.qt-plans .pg-ogrid.pg-og1 .pg-add{min-height:50px;font-size:14.5px;font-weight:700}
+html.qt-plans #plansPanel .pg-add.pg-fait{background:var(--primary);border:1px solid var(--primary);color:#1a1205;font-weight:700}
+html.qt-soleil.qt-plans #plansPanel .pg-omore{color:#7A4A00;border-color:#B45309}
+html.qt-soleil.qt-plans .pg-ges span:not(.on){color:#0B0F17}
+html.qt-soleil .pg-nud button{background:#F1F3F7!important;color:#0B0F17!important;border:2px solid #1F2937!important;font-weight:800}html.qt-soleil .pg-nud i{background:#fff;color:#0B0F17;border:1px solid #1F2937}

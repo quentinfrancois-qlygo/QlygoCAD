@@ -57,6 +57,10 @@
   .poprow select { background: #1E2535; color: #F0F0F0; border: 1px solid #2A3348; border-radius: 6px; padding: 3px 6px; }
   /* affichée dans la fiche QLYGO (mode avancé) */
   #bCmp, #bImg, #bCli, #bPlus, #cmp { display: none; }
+  #pinB0 { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9; align-items: center; gap: 16px; padding: 10px 12px 10px 18px; border-radius: 14px; border: 2px solid var(--primary); background: rgba(22,27,39,.97); max-width: calc(100vw - 28px); }
+  .pin #pinB0 { display: flex; } .pin :is(#bImg, #bCli, #info) { display: none !important; } #pinB0 > div { display: flex; flex-direction: column; gap: 3px; } #pinB0 b { font-size: 16px; } #pinB0 span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  #pinB0 i { display: inline-block; width: 18px; height: 18px; border-radius: 5px; border: 1px solid #46536F; vertical-align: -4px; margin-left: 4px; } #pinB0 button { min-height: 48px; padding: 0 18px; border-radius: 10px; font-weight: 700; background: var(--primary); color: #1a1205; white-space: nowrap; }
+  .soleil #pinB0 { background: #fff; border-color: #C2410C; } .soleil #pinB0 span { color: #1F2937; }
   .hote #bCmp { display: inline-block; }
   .rrB { display: none; } .photo .rrB { display: inline-block; }
   .hote .bar > .grp:first-child, .hote #info { display: none; }
@@ -82,7 +86,7 @@
   .hote.soleil { --surface2: #F1F3F7; --border: #1F2937; --text: #0B0F17; --muted: #1F2937; }
   .hote.soleil :is(.grp, .pop, #bPlus, #bCli) { background: #fff; border: 2px solid #1F2937; } .hote.soleil :is(button, .tst, .tntB) { font-weight: 700; } .hote.soleil .pop small, .hote.soleil .poprow span { color: #1F2937; } .hote.soleil .pop b { color: #7A4A00; } .hote.soleil .poprow select { background: #fff; color: #0B0F17; border-color: #1F2937; } .hote.soleil #bImg { box-shadow: 0 0 0 2px #7A4A00; } .hote.soleil #bPlus.on, .hote.soleil.plus #bPlus { background: var(--primary); }
   /* écran montré au client (fiche QLYGO) : la maison et le curseur, rien d'autre ; la fiche dessine le reste par-dessus */
-  .client :is(.bar, #bPlus, #bImg, #bCli, #gAttr, #info, #qMsg, #cmp i, .pop) { display: none !important; }
+  .client :is(#pinB0, .bar, #bPlus, #bImg, #bCli, #gAttr, #info, #qMsg, #cmp i, .pop) { display: none !important; }
   .client #cmpK { width: 70px; margin-left: -35px; background: linear-gradient(90deg, transparent 32.5px, #fff 32.5px, #fff 37.5px, transparent 37.5px); } .client #cmpK b { left: 2px; width: 66px; height: 66px; margin-top: -33px; background: #fff; color: #111; font-size: 28px; }
   .hote.cmp #cmp { display: block; }
   #cmp { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
@@ -93,8 +97,8 @@
   #cmpA { left: 14px; } #cmpB { left: 50%; margin-left: 40px; }
   /* lien public pour la mairie (/maison-3d/<jeton>/) : la maison avant / après, rien d'autre */
   #mai { display: none; }
-  .mairie .bar { right: 10px; } .mairie #bPlus, .mairie #bImg, .mairie #bCli, .mairie .bar > .grp:nth-of-type(4) { display: none !important; }
-  .mairie #gCot { display: flex !important; } .mairie #gCot button:not(#bDim) { display: none; }
+  .mairie .bar { right: 10px; } .mairie #pinB0 { display: none !important; } .mairie #bPlus, .mairie #bImg, .mairie #bCli, .mairie .bar > .grp:nth-of-type(4) { display: none !important; }
+  .mairie #gCot { display: flex !important; } .mairie #gCot button:not(#bDim):not(#bDimM), .mairie.sanscote #gCot { display: none !important; }
   .mairie #mai { display: flex; flex-direction: column; gap: 2px; position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; max-width: min(440px, calc(100vw - 20px)); box-sizing: border-box; background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; color: var(--muted); }
   .mairie #mai b { color: var(--text); font-size: 14px; } .mairie #mai button { align-self: flex-start; margin-top: 6px; min-height: 40px; background: #3a1d1d; color: #fbb; border: 1px solid #a33; }
   .mairie #cmp i { bottom: auto; top: 50%; margin-top: 44px; } .mairie #wait { background: var(--bg); z-index: 9; }
@@ -110,7 +114,7 @@
   <div class="grp"><span class="ttl">🧊 Vue 3D<small id="nom"></small></span></div>
   <div class="grp" id="gMode"><button data-mode="avant">Avant travaux</button><button data-mode="apres" class="on">Après travaux</button><button id="bCmp" title="Comparer avant et après : glisser le curseur orange">↔ Comparer</button></div>
   <div class="grp" id="gCam"><button data-cam="iso">3/4 avant</button><button data-cam="isoar">3/4 arrière</button><button data-cam="pied" class="rrB" title="Debout devant la maison, à hauteur d’homme">👤 Sur place</button><button data-cam="pres" class="rrB" title="Tout près du mur : le grain de l’enduit, selon la finition choisie dans le dossier">🔍 Enduit</button><button data-cam="avant">Face avant</button><button data-cam="arriere">Face arrière</button><button data-cam="pignon-g">Pignon G</button><button data-cam="pignon-d">Pignon D</button><button data-cam="top">Dessus</button></div>
-  <div class="grp"><button class="tnt tntB" id="bTeinte" title="Teinte de l'enduit après travaux : celle de la page Renseignements du dossier. Clic = nuancier (STO, Parex, PRB…) pour ESSAYER d'autres teintes sur la maquette"><i id="tSw"></i><span id="tNom">teinte</span></button><button id="tRet" class="mini" style="display:none" title="Revenir à la teinte des plans (celle du dossier)">↺</button><button id="tKeep" class="mini" style="display:none" title="Garder cette teinte dans les plans (à la place de celle du dossier)">📌</button><label class="tnt" title="Couleur de la TOITURE (avant = après travaux). Par défaut : celle du toit actuel lue sur la photo aérienne IGN. La changer ici l'enregistre dans le plan ; ↺ = revenir à la photo aérienne"><input type="color" id="toitC" list="toitL" value="#c45a3c"><span id="toitN">toiture</span></label><button id="toitR" class="mini" title="Toiture : revenir à la couleur de la photo aérienne">↺</button><label class="tnt" title="Couleur des MENUISERIES après travaux (coloris de la page Renseignements du dossier QLYGO si les menuiseries sont changées). La changer ici l'enregistre dans le plan"><input type="color" id="menuC" list="menuL" value="#f5f5f3"><span id="menuN">menuiseries</span></label></div>
+  <div class="grp"><button class="tnt tntB" id="bTeinte" title="Teinte de l'enduit après travaux : celle de la page Renseignements du dossier. Clic = nuancier (STO, Parex, PRB…) pour ESSAYER d'autres teintes sur la maquette"><i id="tSw"></i><span id="tNom">teinte</span></button><button id="tRet" class="mini" style="display:none" title="Revenir à la teinte des plans (celle du dossier)">↺</button><button id="tKeep" class="mini" style="display:none" title="Garder cette teinte dans les plans (à la place de celle du dossier)">📌</button><span class="tnt tntB" id="tn2" style="display:none" title="Teinte secondaire de l'enduit (page Renseignements)"><i id="tSw2"></i><span id="tNom2"></span></span><button id="bPin" style="display:none" title="Toucher un mur, un soubassement ou un tour de menuiserie : il passe de la teinte 1 à la teinte 2">🖌 Changer les teintes</button><label class="tnt" title="Couleur de la TOITURE (avant = après travaux). Par défaut : celle du toit actuel lue sur la photo aérienne IGN. La changer ici l'enregistre dans le plan ; ↺ = revenir à la photo aérienne"><input type="color" id="toitC" list="toitL" value="#c45a3c"><span id="toitN">toiture</span></label><button id="toitR" class="mini" title="Toiture : revenir à la couleur de la photo aérienne">↺</button><label class="tnt" title="Couleur des MENUISERIES après travaux (coloris de la page Renseignements du dossier QLYGO si les menuiseries sont changées). La changer ici l'enregistre dans le plan"><input type="color" id="menuC" list="menuL" value="#f5f5f3"><span id="menuN">menuiseries</span></label></div>
   <datalist id="toitL"><option value="#c45a3c"><option value="#9a5a3e"><option value="#7d4a33"><option value="#5d5f63"><option value="#4a5058"><option value="#2e3034"><option value="#b08a63"></datalist>
   <datalist id="menuL"><option value="#f5f5f3"><option value="#efe9dc"><option value="#383e42"><option value="#7b7f83"><option value="#1c1c1e"><option value="#9c6a2f"><option value="#5a3a22"></datalist>
   <div class="grp"><button id="bTer" class="on" title="Maquette 3D de la PARCELLE : maison posée à son emplacement exact sur le vrai relief du terrain (IGN LiDAR HD, 50 cm), courbes de niveau, clôtures sur les limites, distances aux limites séparatives et voirie du ① Plan masse — clic = revenir au sol plat">⛰ Terrain réel</button><button id="bNb" title="Alentours : terrain sur 200 m avec la photo aérienne IGN, bâtiments voisins à leur vraie hauteur (BD TOPO) et arbres (LiDAR) — les bâtiments qui cachent la maison deviennent transparents">🏘 Alentours</button><button id="bG3d" style="display:none">🛰 Google 3D</button><button id="bSv" style="display:none">🚶 Street View</button><button id="bClo" title="Clôtures sur les limites séparatives : grillage, mur / palissade plein, bande de couleur au sol ou rien — couleur et hauteur au choix (enregistré dans le plan)">🧱 Clôtures ▾</button><span id="tSt" class="tst"></span></div>
@@ -125,6 +129,7 @@ Retenue d’une fois sur l’autre. Si la vue rame, elle baisse d’un cran tout
 <div id="cmp"><canvas id="cmpC"></canvas><i id="cmpA">Avant</i><i id="cmpB">Après</i><div id="cmpK"><b>↔</b></div></div>
 <button id="bImg" title="Garder cette vue, avant et après travaux, dans le dossier">📷 Ajouter l'image au dossier</button><button id="bCli" title="La maison avant et après en plein écran, sans aucun réglage">👁 Montrer au client</button><button id="bPlus" title="Autres réglages de la 3D">⋯</button>
 <div id="mai"><b>Projet en 3D, avant et après travaux</b><span id="maiT"></span></div>
+<div id="pinB0"><div><b id="pinT">Touche un mur</b><span>teinte <i id="pinA"></i> 1 ↔ <i id="pinB"></i> 2</span></div><button id="pinX">✓ Terminé</button></div>
 <div id="qMsg"></div>
 <div id="dimMenu" class="pop"><b>Cotes affichées</b>
   <label><input type="checkbox" data-dt="dim"> Dimensions de la maison <small>(largeur, profondeur)</small></label>
@@ -307,6 +312,7 @@ const MAT = {
   mur: new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: texEnduit, roughness: 0.95 }),
   murInt: new THREE.MeshStandardMaterial({ color: '#b9b2a4', roughness: 1 }),
   enduit: new THREE.MeshStandardMaterial({ color: '#efe5cf', map: texEnduit, roughness: 0.92 }),
+  enduit2: new THREE.MeshStandardMaterial({ color: '#c9bca4', map: texEnduit, roughness: 0.92 }),   // teinte SECONDAIRE de la fiche
   iteTech: new THREE.MeshStandardMaterial({ color: '#7f9fe6', roughness: 0.9 }),
   d3Tech: new THREE.MeshStandardMaterial({ color: '#7fd98d', roughness: 0.9 }),
   soub: new THREE.MeshStandardMaterial({ color: '#8f8a80', roughness: 1 }),
@@ -345,7 +351,7 @@ const MAT = {
 };
 // QUALITÉ DU RENDU (bouton ✨) : Éco = léger (pas de reflets ni de relief, ombres 1024, 1 pixel / pixel) ; Normale ; Haute = ombres 4096, textures nettes de biais.
 // Retenue d'une ouverture à l'autre ; si l'image rame (≥ 40 images de suite trop lentes), on descend d'un cran tout seul (sans changer le choix retenu).
-const QL = ['eco', 'normale', 'haute', 'photo'], QN = { eco: 'Éco', normale: 'Normale', haute: 'Haute', photo: 'Réaliste' }, BUMPS = [[MAT.mur, bumpEnduit, 1], [MAT.enduit, bumpEnduit, 1], [MAT.toit, bumpTuiles, 3]];
+const QL = ['eco', 'normale', 'haute', 'photo'], QN = { eco: 'Éco', normale: 'Normale', haute: 'Haute', photo: 'Réaliste' }, BUMPS = [[MAT.mur, bumpEnduit, 1], [MAT.enduit, bumpEnduit, 1], [MAT.enduit2, bumpEnduit, 1], [MAT.toit, bumpTuiles, 3]];
 function qBump(m, t, k) { BUMPS.push([m, t, k]); if (QUAL !== 'eco') { m.bumpMap = t; m.bumpScale = k; } return m; }
 const QK = HOTE ? 'qlygocad.3dQualH' : 'qlygocad.3dQual', QD = HOTE ? 'photo' : 'normale';   // dans la fiche QLYGO : rendu réaliste d'office
 let QUAL = (() => { try { const v = localStorage.getItem(QK); return QL.includes(v) ? v : QD; } catch (e) { return QD; } })(), qAuto = null;
@@ -410,18 +416,20 @@ function sideMatrix(sd, off) {
 // FORMES DE TOIT « PAR PROFIL » (même calcul que plans-ui.js roofProf) : coupe en travers des gouttières, c = 0 côté avant
 // (ou côté pignon gauche si le faîtage va vers l'arrière) -> [[c, z]…] ; b.ro = { fx, mh, mr, dc } (mm), du corps principal
 function roofProf(t, C, he, hf, o) { o = o || {}; const H = hf - he, fx = o.fx > 0 ? Math.max(0.15, Math.min(0.85, o.fx)) : 0.5;
-  if (t === '2pans' || t === 'demicroupe') return [[0, he], [(t === 'demicroupe' ? 0.5 : fx) * C, hf], [C, he]];
+  if (t === '2pans' || t === 'demicroupe') return [[0, he], [(t === 'demicroupe' ? 0.5 : fx) * C, hf], [C, he + (t === '2pans' && o.dh || 0)]];
   if (t === 'papillon') return [[0, hf], [fx * C, he], [C, hf]];
   if (t === 'mansarde') { const hb = he + (o.mh > 0 ? Math.min(o.mh, 0.95 * H) : 0.6 * H), r = o.mr > 0 ? Math.min(o.mr, 0.45 * C) : 0.12 * C; return [[0, he], [r, hb], [C / 2, hf], [C - r, hb], [C, he]]; }
   return null; }
 const roofCut = (he, hf, o) => { const H = hf - he; return hf - (o && o.dc > 0 ? Math.max(0.1 * H, Math.min(0.9 * H, o.dc)) : H / 3); };
-const asym = b => b.toit === '2pans' && b.ro && b.ro.fx > 0 && b.ro.fx !== 0.5;
+const asym = b => b.toit === '2pans' && b.ro && (b.ro.fx > 0 && b.ro.fx !== 0.5 || !!b.ro.dh);   // faîtage décalé, ou deux gouttières à des hauteurs différentes (dh, mm : 2e côté)
+const heF = (b, s) => b.he + (b.toit === '2pans' && b.ro && b.ro.dh && s === (b.ridge !== 'y' ? 'arriere' : 'pignon-d') ? b.ro.dh : 0);   // égout de ce côté
+const runF = (b, s) => { const C = b.ridge !== 'y' ? b.d : b.w, f = b.toit === '2pans' && b.ro && b.ro.fx > 0 ? Math.max(0.15, Math.min(0.85, b.ro.fx)) : 0.5; return C * (s === 'avant' || s === 'pignon-g' ? f : 1 - f); };   // largeur du pan de ce côté
 const profT = b => (b.toit === 'mansarde' || b.toit === 'papillon' || b.toit === 'demicroupe' || asym(b)) && b.hf > b.he + 1;
 // profil du haut d'un mur (u en mm le long du côté -> hauteur du haut du mur, mm depuis le sol)
 function wallTop(b, s, Hs) {
   const sd = sideOf(b, s), L = sd.L, he = Hs + b.he, hf = Hs + b.hf, pign = s.indexOf('pignon') === 0, rx = b.ridge !== 'y';
   if (profT(b)) {   // pignon = coupe du toit (écrêtée pour la demi-croupe) ; côté gouttière : à l'égout (en haut pour le papillon)
-    if (rx ? !pign : pign) return b.toit === 'papillon' ? [[0, hf], [L, hf]] : [[0, he], [L, he]];
+    if (rx ? !pign : pign) { const h = Hs + heF(b, s); return b.toit === 'papillon' ? [[0, hf], [L, hf]] : [[0, h], [L, h]]; }
     const fw = s === 'pignon-d' || s === 'avant', pr = roofProf(b.toit, L, he, hf, b.ro).map(([c, z]) => [fw ? c : L - c, z]).sort((a, q) => a[0] - q[0]);
     return b.toit === 'demicroupe' ? clipProf(pr, roofCut(he, hf, b.ro)) : pr;
   }
@@ -565,7 +573,8 @@ function roofOf(b, Hs, D, B) {
     g.add(roofSlab([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, z(x, y)]), MAT.toit, ep, alongY ? [1, 0] : [0, 1]));
     return g;
   }
-  if (profT(b)) {   // 2 pans dissymétrique, mansarde, papillon, demi-croupe : une dalle par segment du profil, prolongée par les débords
+  const asE = asym(b) && ['avant', 'arriere', 'pignon-g', 'pignon-d'].some(s => notchOf(b, s).length);   // petit pignon ou lucarne passante sur un toit dissymétrique : pans entaillés (plus bas)
+  if (profT(b) && !asE) {   // 2 pans dissymétrique, mansarde, papillon, demi-croupe : une dalle par segment du profil, prolongée par les débords
     const C = rx ? b.d : b.w, A = rx ? b.w : b.d, cS = rx ? ['avant', 'arriere'] : ['pignon-g', 'pignon-d'], aS = rx ? ['pignon-g', 'pignon-d'] : ['avant', 'arriere'];
     const X = (a, c, z) => rx ? [b.x + a, b.y + c, z] : [b.x + c, b.y + a, z], ev = rx ? [1, 0] : [0, 1], en = rx ? [0, 1] : [1, 0];
     const c0 = -Dz[cS[0]], c1 = C + Dz[cS[1]], a0 = -Dz[aS[0]], a1 = A + Dz[aS[1]];
@@ -608,12 +617,12 @@ function roofOf(b, Hs, D, B) {
     return g;
   }
   // 2 pans (aile en L : b.ext = toit prolongé dans celui de la maison jusqu'à son faîtage -> les noues naissent de l'intersection des deux toits)
-  const zA = (sd) => he - s * Dz[sd];   // égout de chaque pan selon SON débord
+  const sA = sd => asE ? (b.hf - heF(b, sd)) / runF(b, sd) : s, zA = (sd) => he + (asE ? heF(b, sd) - b.he : 0) - sA(sd) * Dz[sd], fxm = asE ? runF(b, rx ? 'avant' : 'pignon-g') : (rx ? b.d : b.w) / 2;   // égout de chaque pan selon SON débord (et sa hauteur)
   let X0 = x0, X1 = x1, Y0 = y0, Y1 = y1; const ex = b.ext; if (ex && ex.len > 0) { if (ex.s === 'arriere') Y1 = b.y + b.d + ex.len; else if (ex.s === 'avant') Y0 = b.y - ex.len; else if (ex.s === 'pignon-d') X1 = b.x + b.w + ex.len; else X0 = b.x - ex.len; }
   // un pan = morceaux le long de l'égout ; devant une lucarne PASSANTE, le pan est coupé au nu du mur (pas de débord ni de gouttière devant elle)
   const pan = (sd, A0, A1, cE, cR, zE, cW, mk, ev) => g.add(panEntaille(b, sd, A0, A1, A0, A1, cE, cR, zE, hf, cW, mk, ev, ep));
-  if (rx) { const ym = b.y + b.d / 2, xy = (a, c, z) => [a, c, z]; pan('avant', X0, X1, y0, ym, zA('avant'), b.y, xy, [1, 0]); pan('arriere', X0, X1, y1, ym, zA('arriere'), b.y + b.d, xy, [-1, 0]); g.add(boxM((X1 - X0) / 1000, 0.08, 0.22, MAT.toit, (X0 + X1) / 2000, (hf + 60) / 1000, -ym / 1000)); }
-  else { const xm = b.x + b.w / 2, yx = (a, c, z) => [c, a, z]; pan('pignon-g', Y0, Y1, x0, xm, zA('pignon-g'), b.x, yx, [0, -1]); pan('pignon-d', Y0, Y1, x1, xm, zA('pignon-d'), b.x + b.w, yx, [0, 1]); g.add(boxM(0.22, 0.08, (Y1 - Y0) / 1000, MAT.toit, xm / 1000, (hf + 60) / 1000, -(Y0 + Y1) / 2000)); }
+  if (rx) { const ym = b.y + fxm, xy = (a, c, z) => [a, c, z]; pan('avant', X0, X1, y0, ym, zA('avant'), b.y, xy, [1, 0]); pan('arriere', X0, X1, y1, ym, zA('arriere'), b.y + b.d, xy, [-1, 0]); g.add(boxM((X1 - X0) / 1000, 0.08, 0.22, MAT.toit, (X0 + X1) / 2000, (hf + 60) / 1000, -ym / 1000)); }
+  else { const xm = b.x + fxm, yx = (a, c, z) => [c, a, z]; pan('pignon-g', Y0, Y1, x0, xm, zA('pignon-g'), b.x, yx, [0, -1]); pan('pignon-d', Y0, Y1, x1, xm, zA('pignon-d'), b.x + b.w, yx, [0, 1]); g.add(boxM(0.22, 0.08, (Y1 - Y0) / 1000, MAT.toit, xm / 1000, (hf + 60) / 1000, -(Y0 + Y1) / 2000)); }
   return g;
 }
 
@@ -637,7 +646,7 @@ function gutterOf(b, Hs, D, B) {
   const segs = sd => { const ax = sd === 'avant' || sd === 'arriere', A0 = ax ? x0 : y0, A1 = ax ? x1 : y1, out = []; let cur = A0;   // gouttière coupée devant les lucarnes passantes
     (b.toit === '2pans' || b.toit === '4pans' ? notchOf(b, sd) : []).forEach(([na, nb, nd]) => { const w0 = ax ? b.x : b.y, w1 = w0 + (ax ? b.w : b.d); if (na - 20 > cur + 100 && !(nd && na < w0 + 60)) out.push([cur, na - 20]); cur = Math.max(cur, nd && nb > w1 - 60 ? A1 : nb + 20); }); if (A1 > cur + 100) out.push([cur, A1]); return out; };
   if (b.prol && b.main) sides = sides.filter(sd => !b.prol.includes(sd));   // toit prolongé sur l'appentis : pas de gouttière à la jonction
-  sides.forEach(sd => segs(sd).forEach(([sa, sb]) => { const z = he - (slS[sd] != null ? slS[sd] : sl) * Dz[sd] - ep - r * 0.35;
+  sides.forEach(sd => segs(sd).forEach(([sa, sb]) => { const z = he + heF(b, sd) - b.he - (slS[sd] != null ? slS[sd] : sl) * Dz[sd] - ep - r * 0.35;
     const alongX = sd === 'avant' || sd === 'arriere', L = sb - sa, cm = (sa + sb) / 2, c = sd === 'avant' ? [cm, y0 - off] : sd === 'arriere' ? [cm, y1 + off] : sd === 'pignon-g' ? [x0 - off, cm] : [x1 + off, cm];
     const geo = new THREE.CylinderGeometry(r / 1000, r / 1000, L / 1000, 14, 1, true, 0, Math.PI), mesh = new THREE.Mesh(geo, m);
     mesh.position.copy(P3(c[0], c[1], z));   // couchée le long du bord, ouverte vers le haut (demi-coque en dessous)
@@ -652,11 +661,16 @@ function gutterOf(b, Hs, D, B) {
 // ---------------------------------------------------------------- menuiseries (repère local du mur : X le long, Y haut, Z dehors ; origine = bas gauche de la baie, nu extérieur du mur porteur)
 const PROF = 0.06, EPM = 0.07;
 // ENCADREMENT d'une baie (pierre harpée, brique, enduit lisse) : jambages + linteau en saillie de 2,5 cm, repère local de la baie (cf. menuiserie)
-function encad3(g, E, W, H, rnd) { const mat = E === 'pierre' ? MAT.pierre : E === 'brique' ? MAT.brique : MAT.appui, J = E === 'brique' ? 0.22 : E === 'pierre' ? 0.18 : 0.15, T = E === 'enduit' ? 0.16 : 0.22, d = 0.03, z = 0.012, j = E === 'enduit' ? 0 : 0.008;
-  const bk = (w, h, x, y) => { const m = boxM(Math.max(0.01, w - j), Math.max(0.01, h - j), d, mat, x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); };
+//   e : 'pierre' (toute la façade, anciens plans) ou { t, l, lh, b, c, n } (mm) — b : le bas aussi, c : teinte 1 / 2, n : refait après travaux (devant l'isolant, z0)
+const encN = e => !e ? null : typeof e === 'string' ? { t: e, l: e === 'brique' ? 220 : e === 'pierre' ? 180 : 150, lh: e === 'enduit' ? 160 : 220, b: 0, c: 1, n: 0 } : e;
+const encDe = (m, iteEp) => mode === 'apres' && m.encA !== undefined ? encN(m.encA) : iteEp > 0 && mode === 'apres' ? null : encN(m.enc);
+const tnMat = (v, k) => +(((data && data.tnt) || {})[v] || {})[k] === 2 && data.teinte2 ? MAT.enduit2 : MAT.enduit;
+function encad3(g, EN, W, H, rnd, z0 = 0, porte = false) { const E = EN.t, mat = E === 'pierre' ? MAT.pierre : E === 'brique' ? MAT.brique : !EN.n ? MAT.appui : EN.c === 2 && data.teinte2 ? MAT.enduit2 : MAT.enduit, J = EN.l / 1000, T = EN.lh / 1000, d = 0.03, z = 0.012 + z0, j = E === 'enduit' ? 0 : 0.008;
+  const bk = (w, h, x, y) => { const m = boxM(Math.max(0.01, w - j), Math.max(0.01, h - j), d, mat, x, y, z); m.castShadow = true; m.receiveShadow = true; m.userData.tour = EN.n; g.add(m); };
   if (rnd) { const R0 = Math.min(W, H) / 2, R1 = R0 + J * 0.8, n = E === 'enduit' ? 1 : E === 'brique' ? 16 : 8;
     for (let i = 0; i < n; i++) { const a0 = i / n * 2 * Math.PI + (n > 1 ? 0.012 : 0), a1 = (i + 1) / n * 2 * Math.PI - (n > 1 ? 0.012 : 0), sh = new THREE.Shape(); sh.absarc(0, 0, R1, a0, a1, false); sh.absarc(0, 0, R0, a1, a0, true);
-      const gm = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 12 }); gm.translate(W / 2, H / 2, z - d / 2); const m = new THREE.Mesh(gm, mat); m.castShadow = true; g.add(m); } return; }
+      const gm = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 12 }); gm.translate(W / 2, H / 2, z - d / 2); const m = new THREE.Mesh(gm, mat); m.castShadow = true; m.userData.tour = EN.n; g.add(m); } return; }
+  if (EN.b && !porte) bk(W + 2 * J, J, W / 2, -J / 2);
   if (E === 'enduit') { bk(J, H, -J / 2, H / 2); bk(J, H, W + J / 2, H / 2); bk(W + 2 * J, T, W / 2, H + T / 2); return; }
   const ch = E === 'brique' ? 0.15 : 0.25, nC = Math.max(1, Math.round(H / ch)), h = H / nC;
   for (let k = 0; k < nC; k++) { const w = k % 2 ? J * (E === 'brique' ? 0.5 : 0.62) : J, y = k * h + h / 2; bk(w, h, -w / 2, y); bk(w, h, W + w / 2, y); }
@@ -678,7 +692,7 @@ function menuiserie(m, rec, iteEp, vol, haut) {   // haut : place libre au-dessu
       const gm = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 40 }); gm.translate(W / 2, H / 2, zz - d / 2); const ms = new THREE.Mesh(gm, mat); ms.castShadow = true; g.add(ms); };
     ring(R0 - PROF, R0, MAT.cadre, EPM, z); const gl = new THREE.Mesh(new THREE.CircleGeometry(R0 - PROF, 40), MAT.vitre); gl.position.set(W / 2, H / 2, z); g.add(gl);
     fr(2 * (R0 - PROF), 0.03, W / 2, H / 2, MAT.cadre, 0.03, z + 0.01); fr(0.03, 2 * (R0 - PROF), W / 2, H / 2, MAT.cadre, 0.03, z + 0.01);
-    if (m.enc && !(iteEp > 0)) encad3(g, m.enc, W, H, true); return g;
+    { const EN = encDe(m, iteEp); if (EN) encad3(g, EN, W, H, true, EN.n ? iteEp / 1000 : 0); } return g;
   }
   if (m.type === 'garage') {
     cadre(0, 0, W, H, PROF); const n = Math.max(3, Math.round(H / 0.5)), ph = (H - PROF) / n;
@@ -709,8 +723,8 @@ function menuiserie(m, rec, iteEp, vol, haut) {   // haut : place libre au-dessu
     cf(W - 0.07, 0.05, W / 2, H - h - 0.025, MAT.vrs, 0.022, zt); }   // lame finale
   if (vol === 'roulant') { fr(W + 0.04, 0.22, W / 2, H + 0.11, MAT.cadre, 0.2, out - 0.1 + 0.005); fr(0.03, H, -0.0, H / 2, MAT.cadre, 0.04, -rec + 0.02); fr(0.03, H, W, H / 2, MAT.cadre, 0.04, -rec + 0.02); }
   if ((vol === 'battant' || vol === 'persienne') && m.type !== 'garage' && m.type !== 'porte') {
-    const n = W > 0.9 ? 2 : 1, vw = W / n, J = m.enc && !(iteEp > 0) ? (m.enc === 'brique' ? 0.22 : m.enc === 'pierre' ? 0.18 : 0.15) : 0;   // volets ouverts : posés à côté de l'encadrement
-    for (let i = 0; i < n; i++) { const left = n === 1 ? true : i === 0, x = left ? -vw / 2 - 0.02 - J : W + vw / 2 + 0.02 + J;
+    const S = m.vbC || (W > 0.9 ? 'gd' : 'g'), n = S.length, vw = W / n, J = ((encDe(m, iteEp) || {}).l || 0) / 1000;   // volets ouverts : posés à côté de l'encadrement
+    for (let i = 0; i < n; i++) { const left = S[i] === 'g', x = left ? -vw / 2 - 0.02 - J : W + vw / 2 + 0.02 + J;
       if (vol === 'persienne') { fr(vw - 0.1, H - 0.1, x, H / 2, MAT.persienne, 0.02, out + 0.02);   // lames (texture) dans un cadre, traverse au milieu
         fr(0.05, H, x - vw / 2 + 0.025, H / 2, MAT.volet, 0.035, out + 0.025); fr(0.05, H, x + vw / 2 - 0.025, H / 2, MAT.volet, 0.035, out + 0.025);
         [0.025, H / 2, H - 0.025].forEach(y => fr(vw - 0.1, 0.05, x, y, MAT.volet, 0.035, out + 0.025)); }
@@ -718,7 +732,7 @@ function menuiserie(m, rec, iteEp, vol, haut) {   // haut : place libre au-dessu
         for (let k = 1; k < 4; k++) fr(vw * 0.9, 0.03, x, H * k / 4, MAT.volet, 0.012, out + 0.04); }
     }
   }
-  if (m.enc && !(iteEp > 0)) encad3(g, m.enc, W, H);
+  { const EN = encDe(m, iteEp); if (EN) encad3(g, EN, W, H, false, EN.n ? iteEp / 1000 : 0, m.type !== 'fenetre'); }
   return g;
 }
 
@@ -775,12 +789,14 @@ function cotes(B, Hs, D, apres, finOf, epOf) {
   // hauteurs (depuis le niveau 0, comme le 2D) : égout à l'angle avant gauche, faîtage au milieu du pignon
   const lo = Hs, cx = b.x - eG, cy = b.y - eA, hAv = topAt(wallTop(b, 'avant', Hs), 0) - Hs;
   if (DT.egout) dim3(gF('avant'), P3(cx, cy, lo), P3(cx, cy, Hs + hAv), new THREE.Vector3(-0.9, 0, 0.9).normalize().multiplyScalar(0.9), 'égout ' + fmtM(hAv) + ' m', false, new THREE.Vector3(-1, 0, 1).normalize());
-  if (b.toit === '1pan' && b.hf > b.he + 1) {   // monopente : l'égout de l'AUTRE côté (angle arrière droit), pas de faîtage
+  const deuxG = b.toit === '2pans' && b.ro && b.ro.dh && b.ridge !== 'y';   // deux gouttières différentes, devant et derrière : les deux sont cotées
+  if (deuxG || b.toit === '1pan' && b.hf > b.he + 1) {   // monopente : l'égout de l'AUTRE côté (angle arrière droit), pas de faîtage
     const hAr = topAt(wallTop(b, 'arriere', Hs), 0) - Hs, cx2 = b.x + b.w + eD, cy2 = b.y + b.d + eR;
     if (DT.egout) dim3(gF('arriere'), P3(cx2, cy2, lo), P3(cx2, cy2, Hs + hAr), new THREE.Vector3(0.9, 0, -0.9).normalize().multiplyScalar(0.9), 'égout ' + fmtM(hAr) + ' m', false, new THREE.Vector3(1, 0, -1).normalize());
-  } else if (DT.faitage && b.toit !== 'plat' && b.hf > b.he + 1) {
-    if (b.ridge !== 'y') dim3(gF('pignon-g'), P3(b.x - eG, b.y + b.d / 2, lo), P3(b.x - eG, b.y + b.d / 2, Hs + b.hf), new THREE.Vector3(-gap, 0, 0), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(-1, 0, 0));
-    else dim3(gF('avant'), P3(b.x + b.w / 2, b.y - eA, lo), P3(b.x + b.w / 2, b.y - eA, Hs + b.hf), new THREE.Vector3(0, 0, gap), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(0, 0, 1));
+  }
+  if (DT.faitage && b.toit !== '1pan' && b.toit !== 'plat' && b.hf > b.he + 1) { const cF = (b.toit === '2pans' ? runF(b, b.ridge !== 'y' ? 'avant' : 'pignon-g') : (b.ridge !== 'y' ? b.d : b.w) / 2);
+    if (b.ridge !== 'y') dim3(gF('pignon-g'), P3(b.x - eG, b.y + cF, lo), P3(b.x - eG, b.y + cF, Hs + b.hf), new THREE.Vector3(-gap, 0, 0), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(-1, 0, 0));
+    else dim3(gF('avant'), P3(b.x + cF, b.y - eA, lo), P3(b.x + cF, b.y - eA, Hs + b.hf), new THREE.Vector3(0, 0, gap), 'faîtage ' + fmtM(b.hf) + ' m', false, new THREE.Vector3(0, 0, 1));
   }
   // DÉBORD du toit sur chaque face : ce qu'il reste entre le nu fini (ITE comprise) et le bord du toit
   const Db = b.D != null ? +b.D : D;
@@ -1197,8 +1213,8 @@ const COUV = 50;   // débord restant (mm) en dessous duquel l'isolant n'est plu
 let centerP = null, radiusP = 0, camUser = false;
 // COTES PAR TYPE (menu « Cotes ▾ ») : retenu sur ce poste
 const DT_KEYS = ['dim', 'egout', 'faitage', 'debord', 'lim', 'enlim', 'ngf', 'faces'], DT = {};
-(() => { let o = null; try { o = JSON.parse(localStorage.getItem('qlygocad.3dCotes') || 'null'); } catch (e) { } DT_KEYS.forEach(k => { DT[k] = !o || o[k] !== false; }); })();
-let teinteSelNom = '', teinteSelFour = '';
+(() => { let o = null; if (!MAIRIE) try { o = JSON.parse(localStorage.getItem('qlygocad.3dCotes') || 'null'); } catch (e) { } DT_KEYS.forEach(k => { DT[k] = !o || o[k] !== false; }); })();
+let teinteSelNom = '', teinteSelFour = '', PIN = false;
 let showDim = true, teinteSel = '', mode = 'apres', tech = false, showLbl = true, picks = [], labels = [], center = new THREE.Vector3(), radius0 = 15, selKey = null;
 // ---------------------------------------------------------------- VUE GOOGLE 3D (Photorealistic 3D Tiles)
 // La vraie rue en 3D photo (Google), la maison des plans posée À LA PLACE de la maison existante (masquée).
@@ -1421,7 +1437,8 @@ function svPickPts() {
   const P3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000), X0 = b.x, X1 = b.x + b.w, Y0 = b.y, Y1 = b.y + b.d;
   const see = { avant: c.z > -Y0 / 1000, arriere: c.z < -Y1 / 1000, g: c.x < X0 / 1000, d: c.x > X1 / 1000 };
   const C = [[X0, Y0, 'avant gauche', see.avant || see.g], [X1, Y0, 'avant droit', see.avant || see.d], [X1, Y1, 'arrière droit', see.arriere || see.d], [X0, Y1, 'arrière gauche', see.arriere || see.g]].filter(q => q[3]);
-  const out = C.map(([x, y, n]) => ({ X: P3(x, y, Hs + b.he), t: 'coin ' + n + ' du MUR, en haut (sous la gouttière / le débord du toit)' }));
+  const hC = (x, y) => b.ro && b.ro.dh ? heF(b, b.ridge !== 'y' ? (y === Y1 ? 'arriere' : 'avant') : x === X1 ? 'pignon-d' : 'pignon-g') : b.he;
+  const out = C.map(([x, y, n]) => ({ X: P3(x, y, Hs + hC(x, y)), t: 'coin ' + n + ' du MUR, en haut (sous la gouttière / le débord du toit)' }));
   if (b.toit !== 'plat' && b.toit !== '1pan' && b.toit !== '4pans' && b.hf > b.he + 1) {
     if (b.ridge !== 'y') { if (see.g) out.push({ X: P3(X0, (Y0 + Y1) / 2, Hs + b.hf), t: 'pointe du pignon gauche (faîtage, contre le mur)' }); if (see.d) out.push({ X: P3(X1, (Y0 + Y1) / 2, Hs + b.hf), t: 'pointe du pignon droit (faîtage, contre le mur)' }); }
     else { if (see.avant) out.push({ X: P3((X0 + X1) / 2, Y0, Hs + b.hf), t: 'pointe du pignon avant (faîtage, contre le mur)' }); if (see.arriere) out.push({ X: P3((X0 + X1) / 2, Y1, Hs + b.hf), t: 'pointe du pignon arrière (faîtage, contre le mur)' }); }
@@ -1574,7 +1591,7 @@ function build() {
     $('menuN').textContent = data.menuCol ? 'menuiseries' + (data.menuColNom ? ' ' + data.menuColNom : '') + (mode === 'apres' ? '' : ' (après)') : 'menuiseries';
   }
   { const vc = data.vrsCol || '#f1f1ed'; MAT.vrs.color.set(vc); MAT.vrsLames.color.set(vc); }   // volets roulants solaires : coloris de la fiche
-  const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); $('tSw').style.background = tc; $('tRet').style.display = $('tKeep').style.display = teinteSel ? '' : 'none'; $('tNom').textContent = teinteSel ? 'essai : ' + (teinteSelNom || tc) : data.teinteNom ? data.teinteNom + (data.teinteSrc === 'plan' ? ' (plans)' : '') : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
+  const tc = teinteSel || data.teinte || '#efe5cf'; MAT.enduit.color.set(tc); MAT.enduit2.color.set(data.teinte2 || tc); { const t2 = !!data.teinte2; $('tn2').style.display = t2 ? '' : 'none'; $('bPin').style.display = t2 && !data.gele ? '' : 'none'; $('tSw2').style.background = data.teinte2 || ''; $('tNom2').textContent = data.teinte2Nom || data.teinte2 || ''; $('pinA').style.background = tc; $('pinB').style.background = data.teinte2 || ''; if (PIN && (!t2 || data.gele)) pinSet(false); } $('tSw').style.background = tc; $('tRet').style.display = $('tKeep').style.display = teinteSel ? '' : 'none'; $('tNom').textContent = teinteSel ? 'essai : ' + (teinteSelNom || tc) : data.teinteNom ? data.teinteNom + (data.teinteSrc === 'plan' ? ' (plans)' : '') : data.teinte ? 'teinte du dossier' : 'teinte par défaut';
   if (RR.on) RR.matieres({ finition: data.finition, couv: COUV_COL[data.couv] ? data.couv : 'meca', facs: Object.values(facMats) });
   const finOf = (bi, s) => apres ? (((data.fin || {})[s] || [])[bi] || '') : '';
   const epOf = f => f === 'ite' ? (+data.ite || 140) : f === 'd3' ? (data.d3 != null ? Math.max(1, +data.d3) : 10) : 0;
@@ -1607,34 +1624,36 @@ function build() {
           tw([[0, zR], [sd.L, zR]], 0, mur.filter(h => h.b < zR - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, zR - 5) })), facMatR(s));
           tw(prof, zR, mur.filter(h => h.t > zR + 20).map(h => Object.assign({}, h, { b: Math.max(h.b, zR + 5) })), facMat(s)); }
         else tw(prof, 0, mur, b.indep ? MAT.mur : facMat(s)); }
-      RF.forEach(r => { const eR = r.ite && ep > 0 ? ep : 0, mI = tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit; renfMesh(root, sd, r, holes.filter(h => h.rf === r), eR, (data.matFacR || {})[s] && r.t < (+data.matFacR[s].z || 0) + 50 ? facMatR(s) : facMat(s), mI); });
+      RF.forEach(r => { const eR = r.ite && ep > 0 ? ep : 0, mI = tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : tnMat(s, 'm'); renfMesh(root, sd, r, holes.filter(h => h.rf === r), eR, (data.matFacR || {})[s] && r.t < (+data.matFacR[s].z || 0) + 50 ? facMatR(s) : facMat(s), mI); });
       // soubassement : bandeau gris en pied de mur, au nu du mur. Il NE BOUGE PAS avant / après : s'il n'est pas isolé,
       // l'ITE du dessus le dépasse (décroché visible) — seule l'ITE / le D3 (traits bleus / verts du plan) ajoute de l'épaisseur
       const IB = (data.iteBas || {})[s] || {}, sbD3 = apres && IB.sb === 'd3';   // ITE au niveau du RDC (défaut) ou jusqu'au sol ; soubassement enduit D3
-      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, mur.filter(h => h.b < Hs - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, Hs - 2) })), SB, sbD3 ? (tech ? MAT.d3Tech : MAT.enduit) : MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); root.add(sb); }
+      if (Hs > 0 && !ver) { const sb = wallMesh([[0, Hs], [sd.L, Hs]], -SB, sd.L + SB, 0, mur.filter(h => h.b < Hs - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, Hs - 2) })), SB, sbD3 ? (tech ? MAT.d3Tech : tnMat(s, 'sb')) : MAT.soub); sb.applyMatrix4(sideMatrix(sd, 0)); if (sbD3) sb.userData.tk = { v: s, k: 'sb' }; root.add(sb); }
       if (ep > 0 && !ver && !jonc) {   // ITE (épaisse) ou D3 (enduit) : peau extérieure percée aux mêmes baies, raccordée aux angles isolés
         const eL = epOf(finOf(bi, NEI[s][0])) > 0 ? epOf(finOf(bi, NEI[s][0])) : 0, eR = epOf(finOf(bi, NEI[s][1])) > 0 ? epOf(finOf(bi, NEI[s][1])) : 0;
         const z0 = IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs);   // départ au niveau du RAIL (ITE jusqu'au sol) ou du RDC (haut du soubassement), mesuré depuis le sol comme sur le plan 2D (rail au-dessus du soubassement = soubassement non isolé)
         const cap = b.main && f === 'ite' ? (data.iteCap || {})[s] : null, profI = cap != null ? clipProf(prof, Math.max(...prof.map(q => q[1])) - cap) : prof;   // pignon sans débord : ITE arrêtée au faîtage − 20 cm (réglable)
-        const skin = wallMesh(profI, -eL, sd.L + eR, z0, mur.map(h => h.renf && h.renf.ite ? Object.assign({}, h, { a: h.a + ep - 1, c: h.c - ep + 1, t: h.t - ep + 1 }) : h).map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), ep, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit);
-        skin.applyMatrix4(sideMatrix(sd, 0)); root.add(skin);
+        const kT = b.main ? 'm' : String(b.ai), mTk = x => tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : tnMat(s, x), trous = mur.map(h => h.renf && h.renf.ite ? Object.assign({}, h, { a: h.a + ep - 1, c: h.c - ep + 1, t: h.t - ep + 1 }) : h).map(h => Object.assign({}, h, { b: Math.max(z0 + 1, h.b) })).filter(h => h.t > h.b + 10), peau = (pr, zb, hs, k) => { const skin = wallMesh(pr, -eL, sd.L + eR, zb, hs, ep, mTk(k)); skin.applyMatrix4(sideMatrix(sd, 0)); skin.userData.tk = { v: s, k }; root.add(skin); };
+        if (IB.b === 'sol' && Hs > z0 + 60 && Hs < Math.min(...profI.map(q => q[1])) - 60) {   // isolé jusqu'au sol : le soubassement est un morceau à part, il peut avoir l'autre teinte
+          peau([[0, Hs], [sd.L, Hs]], z0, trous.filter(h => h.b < Hs - 20).map(h => Object.assign({}, h, { t: Math.min(h.t, Hs - 2) })), 'sb'); peau(profI, Hs, trous.filter(h => h.t > Hs + 20).map(h => Object.assign({}, h, { b: Math.max(h.b, Hs + 2) })), kT); }
+        else peau(profI, z0, trous, kT);
         if (dSide(b, Db)[s] - ep < COUV) { const cv = couvMesh(prof0.length === prof.length ? profI : prof0, -eL - 20, sd.L + eR + 20, ep); cv.applyMatrix4(sideMatrix(sd, 0)); root.add(cv); }   // le débord ne couvre pas l'isolant : COUVERTINE à hauteur de la gouttière
       }
       const zI = ep > 0 && !ver ? (IB.b === 'sol' ? RAIL : Math.max(RAIL, Hs)) : 1e9;   // l'ITE / le D3 ne commence qu'ici : une baie du soubassement NON isolé n'a ni retours d'isolant, ni appui repris devant l'isolant
       holes.forEach(h => {
         const epH = h.rf && !h.rf.ite ? 0 : h.t > zI + 10 ? ep : 0, m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, h.b >= zI - 10 ? epH : 0, apres ? m.volA : m.vol, h.rf ? (h.rf.t - h.t - (h.rf.ite ? ep : 0)) / 1000 : (Math.min(topAt(prof, h.a), topAt(prof, h.c)) - h.t - (b.toit === 'plat' ? 0 : 0.6 * (epH + 110))) / 1000);
         // tableaux (retours de baie) dans l'ITE — seulement sur la partie de la baie couverte par l'isolant
-        if (epH > 0 && m.type !== 'oeil') { const d = epH / 1000, W = (h.c - h.a) / 1000, H = (h.t - h.b) / 1000, y0 = Math.max(0, zI - h.b) / 1000, HH = H - y0; [[d, HH, -0.0, y0 + HH / 2], [d, HH, W, y0 + HH / 2]].forEach(([dd, hh, xx, yy]) => grp.add(boxM(0.02, hh, dd, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit, xx, yy, dd / 2))); grp.add(boxM(W, 0.02, d, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : MAT.enduit, W / 2, H, d / 2)); }
+        if (epH > 0 && m.type !== 'oeil') { const d = epH / 1000, W = (h.c - h.a) / 1000, H = (h.t - h.b) / 1000, y0 = Math.max(0, zI - h.b) / 1000, HH = H - y0; [[d, HH, -0.0, y0 + HH / 2], [d, HH, W, y0 + HH / 2]].forEach(([dd, hh, xx, yy]) => grp.add(boxM(0.02, hh, dd, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : tnMat(s, b.main ? 'm' : String(b.ai)), xx, yy, dd / 2))); grp.add(boxM(W, 0.02, d, tech ? (f === 'ite' ? MAT.iteTech : MAT.d3Tech) : tnMat(s, b.main ? 'm' : String(b.ai)), W / 2, H, d / 2)); }
         const M4 = sideMatrix(sd, h.rf ? -h.rf.dep : 0).multiply(new THREE.Matrix4().makeTranslation(h.a / 1000, h.b / 1000, 0)); grp.applyMatrix4(M4);
-        grp.userData = { m, side: s }; grp.traverse(o => { if (o.isMesh) { o.userData.pick = grp; o.userData.mat0 = o.material; } }); picks.push(grp); root.add(grp);
+        grp.userData = { m, side: s }; grp.traverse(o => { if (o.isMesh) { o.userData.pick = grp; o.userData.mat0 = o.material; if (o.userData.tour) o.userData.tk = { v: s, k: 'tour', i: m.i }; } }); picks.push(grp); root.add(grp);
         if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(237,160,32,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
       });
     });
     const r = roofOf(b, Hs, b.D != null ? +b.D : D, B); if (RR.on && !ver) faites(r, b, Hs, D, B); root.add(r); root.add(gutterOf(b, Hs, b.D != null ? +b.D : D, B));
     if (b.main && data.rive === 'mac' && b.toit === '2pans' && b.hf > b.he + 1) (b.ridge !== 'y' ? ['pignon-g', 'pignon-d'] : ['avant', 'arriere']).forEach(s => {   // PIGNONS MAÇONNÉS : couronnement de pierre au-dessus des rampants + crossette à chaque égout
       const sd = sideOf(b, s), pr = wallTop(b, s, Hs).map(([u, z]) => [u / 1000, z / 1000]); if (pr.length !== 3) return;
-      const Lm = sd.L / 1000, he = pr[0][1], hf = pr[1][1], sl = (hf - he) / (Lm / 2), kn = 0.55, RM = 0.42, LO = 0.12, sh = new THREE.Shape();
-      [[-0.05, he - 0.25], [kn, he - 0.25], [kn, he + sl * kn - LO], [Lm / 2, hf - LO], [Lm - kn, he + sl * kn - LO], [Lm - kn, he - 0.25], [Lm + 0.05, he - 0.25], [Lm + 0.05, he + RM + 0.05], [Lm / 2, hf + RM], [-0.05, he + RM + 0.05]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+      const Lm = sd.L / 1000, he = pr[0][1], h2 = pr[2][1], xk = pr[1][0], hf = pr[1][1], sl = (hf - he) / xk, s2 = (hf - h2) / (Lm - xk), kn = 0.55, RM = 0.42, LO = 0.12, sh = new THREE.Shape();
+      [[-0.05, he - 0.25], [kn, he - 0.25], [kn, he + sl * kn - LO], [xk, hf - LO], [Lm - kn, h2 + s2 * kn - LO], [Lm - kn, h2 - 0.25], [Lm + 0.05, h2 - 0.25], [Lm + 0.05, h2 + RM + 0.05], [xk, hf + RM], [-0.05, he + RM + 0.05]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
       const th = 0.4, gm = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }); gm.translate(0, 0, -th + 0.03);
       const m = new THREE.Mesh(gm, MAT.appui); m.castShadow = m.receiveShadow = true; m.applyMatrix4(sideMatrix(sd, 0)); root.add(m); });
     if (ver) r.traverse(o => { if (!o.isMesh) return; const sw = m => m === MAT.toit || m === MAT.toitDessous ? MAT.toitVer : m; o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); });   // toit VITRÉ
@@ -1651,7 +1670,7 @@ function build() {
         holes.forEach(h => {
           const m = h.m, grp = menuiserie(Object.assign({}, m, { w: h.c - h.a, h: h.t - h.b }), 0.09, 0, apres ? m.volA : m.vol);
           const M4 = sideMatrix(sd, 0).multiply(new THREE.Matrix4().makeTranslation(h.a / 1000, h.b / 1000, 0)); grp.applyMatrix4(M4);
-          grp.userData = { m, side: s }; grp.traverse(o => { if (o.isMesh) { o.userData.pick = grp; o.userData.mat0 = o.material; } }); picks.push(grp); root.add(grp);
+          grp.userData = { m, side: s }; grp.traverse(o => { if (o.isMesh) { o.userData.pick = grp; o.userData.mat0 = o.material; if (o.userData.tour) o.userData.tk = { v: s, k: 'tour', i: m.i }; } }); picks.push(grp); root.add(grp);
           if (showLbl) { const sp = label(m.lbl || 'M', 0.32, '#1a1205', 'rgba(176,140,255,.95)'); const c = new THREE.Vector3((h.c - h.a) / 2000, (h.t - h.b) / 1000 + 0.28, 0.3).applyMatrix4(M4); sp.position.copy(c); sp.userData.n = new THREE.Vector3(sd.n[0], 0, -sd.n[1]); labels.push(sp); root.add(sp); }
         });
       });
@@ -1668,15 +1687,17 @@ function build() {
   if (apres && data.objs && data.objs.length) { const b0 = B.find(o => o.main) || B[0], bi0 = B.indexOf(b0); if (b0) data.objs.forEach(o => {
     const sd = sideOf(b0, o.v), ep = epOf(finOf(bi0, o.v)), g = new THREE.Group(), W = o.w / 1000, H = o.h / 1000, Dp = o.d / 1000, z0 = Math.max(0, o.z0) / 1000;
     g.add(boxM(W, H, Dp, MAT.pac, W / 2, z0 + H / 2, Dp / 2));
-    const fan = new THREE.Mesh(new THREE.CircleGeometry(H * 0.36, 40), MAT.pacFan); fan.position.set(H * 0.48, z0 + H / 2, Dp + 0.004); g.add(fan);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(H * 0.36, H * 0.4, 40), MAT.porte); ring.position.set(H * 0.48, z0 + H / 2, Dp + 0.005); g.add(ring);
-    for (let x = H * 0.95; x < W - 0.06; x += 0.06) g.add(boxM(0.012, H * 0.7, 0.01, MAT.porte, x, z0 + H / 2, Dp + 0.005));
+    const nF = H > W * 1.05 ? 2 : 1, Hf = Math.min(H / nF, W);   // unité haute et étroite : deux ventilateurs l'un sur l'autre, jamais plus larges que le caisson
+    for (let k = 0; k < nF; k++) { const y = z0 + H * (k + 0.5) / nF, x = Math.min(Hf * 0.48, W / 2);
+      const fan = new THREE.Mesh(new THREE.CircleGeometry(Hf * 0.36, 40), MAT.pacFan); fan.position.set(x, y, Dp + 0.004); g.add(fan);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(Hf * 0.36, Hf * 0.4, 40), MAT.porte); ring.position.set(x, y, Dp + 0.005); g.add(ring); }
+    for (let x = Hf * 0.95; x < W - 0.06; x += 0.06) g.add(boxM(0.012, H * 0.7, 0.01, MAT.porte, x, z0 + H / 2, Dp + 0.005));
     if (o.pose === 'mur') [0.08, W - 0.08].forEach(x => { g.add(boxM(0.04, 0.04, Dp + 0.05, MAT.porte, x, z0 - 0.02, Dp / 2)); g.add(boxM(0.04, 0.25, 0.04, MAT.porte, x, z0 - 0.15, 0.02)); });
     else if (z0 > 0.01) [0.1, W - 0.1].forEach(x => g.add(boxM(o.pose === 'sol' ? 0.18 : 0.05, z0, o.pose === 'sol' ? Dp : 0.05, MAT.porte, x, z0 / 2, Dp / 2)));
     g.applyMatrix4(sideMatrix(sd, ep).multiply(new THREE.Matrix4().makeTranslation(o.u / 1000, 0, 0))); root.add(g);
   }); }
   // ③ OBJETS (balcon, palier, escalier, pierre, bloc de la bibliothèque) : les MÊMES pièces que les élévations (mm, hauteurs depuis le sol)
-  if (data.objets && data.objets.length) { const bx = (x, y, w, d, z0, z1, mat) => boxM(Math.max(1, w) / 1000, Math.max(1, z1 - z0) / 1000, Math.max(1, d) / 1000, mat, (x + w / 2) / 1000, (z0 + z1) / 2000, -(y + d / 2) / 1000);
+  if (data.objets && data.objets.length) { const pMat = (q, def) => apres && +q.tnt ? (+q.tnt === 2 && data.teinte2 ? MAT.enduit2 : MAT.enduit) : def, bx = (x, y, w, d, z0, z1, mat) => boxM(Math.max(1, w) / 1000, Math.max(1, z1 - z0) / 1000, Math.max(1, d) / 1000, mat, (x + w / 2) / 1000, (z0 + z1) / 2000, -(y + d / 2) / 1000);
     const quad3 = (pts, mat) => { const g = new THREE.BufferGeometry(), V = pts.map(p => P3(p[0], p[1], p[2])); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap(i => [V[i].x, V[i].y, V[i].z]), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat.clone()); m.material.side = THREE.DoubleSide; return m; };
     const bar = (a, b, r, mat) => { const A = P3(a[0], a[1], a[2]), Bv = P3(b[0], b[1], b[2]), d = Bv.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
       m.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; return m; };
@@ -1686,7 +1707,7 @@ function build() {
       if (q.mur) return;   // petit pignon : c'est le mur de la maison qui monte (wallHaut)
       if (q.role === 'p3') {   // TOITURE (velux, cheminée, lucarne, pignon en façade) : faces planes, z depuis le niveau 0
         const NOv = { avant: [0, -1], arriere: [0, 1], 'pignon-g': [-1, 0], 'pignon-d': [1, 0] }[q.face] || [0, -1], ins = q.wall || q.fix ? epOf(finOf(0, q.face)) : 0;   // après travaux : le pignon avance de l'épaisseur d'ITE / D3
-        const sh = p => ins ? [p[0] + NOv[0] * ins, p[1] + NOv[1] * ins, p[2]] : p, wm = ins && q.wall && !q.win ? MAT.enduit : null;   // retour de lucarne passante (ret) : seul son bord avant suit l'isolant
+        const sh = p => ins ? [p[0] + NOv[0] * ins, p[1] + NOv[1] * ins, p[2]] : p, wm = ins && q.wall && !q.win ? tnMat(q.face, 'm') : null;   // retour de lucarne passante (ret) : seul son bord avant suit l'isolant
         if (q.bas || q.holes) {   // partie basse du pignon (matériau jusqu'au niveau 0) / façade d'un porte-à-faux : percée des menuiseries de cette façade
           if (ins && q.bas) return; const z1 = q.pts[2][2], zl = q.bas ? 0 : q.pts[0][2], shp = new THREE.Shape([new THREE.Vector2(q.ua, zl), new THREE.Vector2(q.ub, zl), new THREE.Vector2(q.ub, z1), new THREE.Vector2(q.ua, z1)]);
           (data.menus || []).filter(m => m.v === q.face && m.box === -1 && !m.ss).forEach(m => { const a = Math.max(q.ua + 1, m.u - m.w / 2), c = Math.min(q.ub - 1, m.u + m.w / 2), b0 = Math.max(zl + 1, m.z0 - dz), t = Math.min(z1 - 1, m.z0 - dz + m.h); if (c - a > 20 && t - b0 > 20) shp.holes.push(new THREE.Path([new THREE.Vector2(a, b0), new THREE.Vector2(a, t), new THREE.Vector2(c, t), new THREE.Vector2(c, b0)])); });
@@ -1696,7 +1717,7 @@ function build() {
         const lift = q.type === 'velux' || q.type === 'solaire' ? 160 : 0, V = q.pts.map((p, j) => q.ret && j !== 0 && j !== 3 ? p : sh(p)).map(p => P3(p[0], p[1], p[2] + dz + lift)),   // posés SUR la couverture (épaisseur 16 cm en 3D)
         g = new THREE.BufferGeometry(), pos = []; for (let i = 1; i < V.length - 1; i++) [V[0], V[i], V[i + 1]].forEach(v => pos.push(v.x, v.y, v.z));
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-        const tx = wm ? null : texFac[q.mat], mt = wm ? wm : q.mat === 'tuile' ? MAT.toit : q.mat === 'verre' ? MAT.vitre : q.mat === 'cadre' ? MAT.couv : q.mat === 'pv' ? MAT.pv : q.mat === 'bois' ? MAT.bois : tx ? (facMats[q.mat + '|'] = facMats[q.mat + '|'] || qBump(new THREE.MeshStandardMaterial({ color: FAC_DEF[q.mat], map: tx, roughness: 0.95 }), tx, 2.2)) : (apres ? MAT.enduit : facMat(q.face));
+        const tx = wm ? null : texFac[q.mat], mt = wm ? wm : q.mat === 'tuile' ? MAT.toit : q.mat === 'verre' ? MAT.vitre : q.mat === 'cadre' ? MAT.couv : q.mat === 'pv' ? MAT.pv : q.mat === 'bois' ? MAT.bois : q.mat === 'dormant' ? MAT.cadre : q.mat === 'vvolet' ? MAT.volet : q.mat === 'vroul' ? MAT.vrs : q.mat === 'planche' ? MAT.rive : tx ? (facMats[q.mat + '|'] = facMats[q.mat + '|'] || qBump(new THREE.MeshStandardMaterial({ color: FAC_DEF[q.mat], map: tx, roughness: 0.95 }), tx, 2.2)) : (apres ? tnMat(q.face, 'm') : facMat(q.face));
         { const nv = new THREE.Vector3().subVectors(V[1], V[0]).cross(new THREE.Vector3().subVectors(V[2], V[0])).normalize(), sc = q.mat === 'tuile' ? 1 / 2.56 : 1 / 0.6, uv = [];   // UV planes (motif à l'échelle)
           for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; uv.push(...(Math.abs(nv.y) > 0.75 ? [x, z] : Math.abs(nv.x) > Math.abs(nv.z) ? [z, y] : [x, y]).map(c => c * sc)); }
           g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
@@ -1748,7 +1769,7 @@ function build() {
         const out = q.out || 'y-', ay = out[0] === 'y', sg = out[1] === '-' ? -1 : 1, D = ay ? q.d : q.w, wall = ay ? (sg < 0 ? q.y + q.d : q.y) : (sg < 0 ? q.x + q.w : q.x), e = apres ? epOf(finOf(0, q.face)) : 0;
         const slab = (da, db, z0, z1, mat) => { const a = wall + sg * da, b = wall + sg * db, lo = Math.min(a, b), hi = Math.max(a, b), m = ay ? bx(q.x, lo, q.w, hi - lo, z0, z1, mat) : bx(lo, q.y, hi - lo, q.d, z0, z1, mat); m.castShadow = true; m.receiveShadow = true; root.add(m); };
         if (q.motif !== 'colomb') { const mb = (data.boxes || []).find(b => b.main), rx = mb && mb.ridge !== 'y', gut = mb && (mb.toit === '4pans' || ((mb.toit === '2pans' || mb.toit === 'demicroupe' || mb.toit === 'mansarde') && (rx ? ay : !ay)));   // sous l'égout : descendue sous la sous-face du débord (pente du toit) pour rester visible
-          if (gut && mb.hf > mb.he + 1 && Math.abs(q.z1 - ((+data.Hs || 0) + mb.he)) < 200) { const dr = (mb.hf - mb.he) / ((rx ? mb.d : mb.w) / 2) * (e + D) + 15; q = Object.assign({}, q, { z0: q.z0 - dr, z1: q.z1 - dr }); } }
+          if (gut && mb.hf > mb.he + 1 && Math.abs(q.z1 - ((+data.Hs || 0) + heF(mb, q.face))) < 200) { const dr = (mb.hf - heF(mb, q.face)) / (mb.toit === '2pans' ? runF(mb, q.face) : (rx ? mb.d : mb.w) / 2) * (e + D) + 15; q = Object.assign({}, q, { z0: q.z0 - dr, z1: q.z1 - dr }); } }
         if (q.motif === 'genoise') {   // chaque rang : lit de mortier + bouts de tuiles canal (arcs) ; le rang du haut avance le plus
           const n = q.rangs || 2, hr = (q.z1 - q.z0) / n, rr = Math.max(25, Math.min(70, hr * 0.42)), Lg = ay ? q.w : q.d, a0 = ay ? q.x : q.y, up = new THREE.Vector3(0, 1, 0), n3 = ay ? new THREE.Vector3(0, 0, -sg) : new THREE.Vector3(sg, 0, 0), rot = new THREE.Matrix4().makeBasis(n3.clone().cross(up), n3, up);
           for (let j = 0; j < n; j++) { const zt = q.z1 - j * hr, zb = zt - hr, d1 = e + D * (n - j) / n, d0 = j === 0 ? 0 : e, dt = Math.max(d0 + 20, d1 - 130), dm = (dt + d1) / 2;
@@ -1756,7 +1777,7 @@ function build() {
             for (let c = rr + 15 + (j % 2) * (rr + 15); c + rr < Lg - 5; c += 2 * rr + 30) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr / 1000, rr / 1000, (d1 - dt) / 1000, 10, 1, false, -Math.PI / 2, Math.PI), MAT.genoise), P = ay ? [a0 + c, wall + sg * dm] : [wall + sg * dm, a0 + c];
               m.position.copy(P3(P[0], P[1], zb + 5)); m.setRotationFromMatrix(rot); m.castShadow = true; root.add(m); } }
           return; }
-        if (q.motif === 'corniche') { const h = q.z1 - q.z0; [[0.35, 0, 0.3], [0.65, 0.3, 0.6], [1, 0.6, 1]].forEach(([f, a, b]) => slab(0, e + D * f, q.z0 + h * a, q.z0 + h * b, MAT.appui)); return; }
+        if (q.motif === 'corniche') { const h = q.z1 - q.z0; [[0.35, 0, 0.3], [0.65, 0.3, 0.6], [1, 0.6, 1]].forEach(([f, a, b]) => slab(0, e + D * f, q.z0 + h * a, q.z0 + h * b, pMat(q, MAT.appui))); return; }
         const mb = (data.boxes || []).find(b => b.main) || (data.boxes || [])[0]; if (!mb) return; const sd = sideOf(mb, q.face), dir = sd.e;
         const st = ay ? [dir[0] > 0 ? q.x : q.x + q.w, wall] : [wall, dir[1] > 0 ? q.y : q.y + q.d], t0 = (st[0] - sd.O[0]) * dir[0] + (st[1] - sd.O[1]) * dir[1];
         const HR = (data.menus || []).filter(m => m.v === q.face && m.box === -1).map(m => [m.u - m.w / 2 - 20, m.u + m.w / 2 + 20, m.z0 - 20, m.z0 + m.h + 20]), off = e + 20;
@@ -1765,9 +1786,9 @@ function build() {
           const mesh = new THREE.Mesh(new THREE.BoxGeometry(L, q.lb > 0 ? q.lb : 0.15, 0.04), MAT.colomb); mesh.position.copy(A.clone().add(Bv).multiplyScalar(0.5)); mesh.setRotationFromMatrix(new THREE.Matrix4().makeBasis(ax, n3.clone().cross(ax).normalize(), n3)); mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh); }));
         return; }
       if (q.role === 'pierre' && apres) { const e = (+data.ite || 140) + 10; if (q.out === 'y-') { q = Object.assign({}, q, { y: q.y - e, d: q.d + e }); } else if (q.out === 'y+') q = Object.assign({}, q, { d: q.d + e }); else if (q.out === 'x-') q = Object.assign({}, q, { x: q.x - e, w: q.w + e }); else q = Object.assign({}, q, { w: q.w + e }); }   // la pierre reste apparente devant l'isolant
-      const m = bx(q.x, q.y, q.w, q.d, q.z0, q.z1, q.role === 'pierre' ? (q.motif === 'bandeau' ? MAT.appui : MAT.pierre) : q.role === 'lib' ? MAT.objLib : MAT.beton); m.castShadow = true; m.receiveShadow = true; root.add(m);
+      const m = bx(q.x, q.y, q.w, q.d, q.z0, q.z1, q.role === 'pierre' ? pMat(q, q.motif === 'bandeau' ? MAT.appui : MAT.pierre) : q.role === 'lib' ? MAT.objLib : MAT.beton); m.castShadow = true; m.receiveShadow = true; root.add(m);
     }; data.objets.forEach(q0 => { const n0 = root.children.length; objOne(q0); if (q0.oi == null || q0.pid) return;   // pièces d'un même objet : cliquables / glissables (3D -> plans)
-      for (let c = n0; c < root.children.length; c++) root.children[c].traverse(o => { if (o.isMesh) { o.userData.opick = { oi: q0.oi, face: q0.of || 'avant', type: q0.otype || '' }; o.userData.mat0 = o.userData.mat0 || o.material; } }); }); }
+      for (let c = n0; c < root.children.length; c++) root.children[c].traverse(o => { if (o.isMesh) { o.userData.opick = { oi: q0.oi, face: q0.of || 'avant', type: q0.otype || '' }; if (apres && q0.role === 'pierre' && +q0.tnt) o.userData.tk = { v: q0.of || 'avant', k: 'obj', i: q0.oi }; o.userData.mat0 = o.userData.mat0 || o.material; } }); }); }
   // TERRAIN EN PENTE (soubassement par façade) : talus autour de la maison, sol à (Hs max − soubassement du coin), qui rejoint le terrain à 4 m
   let talus = null;   // ajouté APRÈS le calcul de l'encombrement (ne change pas le cadrage)
   if (data.hsC && B.length) { const C = data.hsC, H3 = +data.Hs || 0, X0 = Math.min(...B.map(b => b.x)), X1 = Math.max(...B.map(b => b.x + b.w)), Y0 = Math.min(...B.map(b => b.y)), Y1 = Math.max(...B.map(b => b.y + b.d));
@@ -1905,6 +1926,7 @@ function dragStart(e) {
   else if (ud && ud.opick && selObj === ud.opick.oi) { const q = ud.opick, tops = new Set(); objMeshes(q.oi).forEach(o => { let p = o; while (p.parent && p.parent !== root) p = p.parent; tops.add(p); }); t = { side: q.face, i: 'o' + q.oi, lbl: (OBJN[q.type] || 'Objet') + ' ' + (q.oi + 1), parts: [...tops] }; }
   if (!t || !AX3[t.side]) return null;
   t.e = new THREE.Vector3(AX3[t.side][0], 0, -AX3[t.side][1]); t.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(NO3[t.side][0], 0, -NO3[t.side][1]), h.point);
+  if (e.pointerType === 'touch') { let y0 = e.clientY, ax = e.clientX, ay = y0, on = false; t.force = (x, y) => { if (on) { if (Math.abs(y - y0) < 9) { on = false; ax = x; ay = y; } return on; } const m = Math.abs(x - ax) - 12; if (m > 0) { ax += x > ax ? m : -m; ay += (y - ay) * Math.min(1, m / 30); } if (Math.abs(y - ay) > 26) on = true; return on; }; }   // au doigt : guidé sur sa ligne, un geste franc vers le haut ou le bas la quitte (comme sur les plans)
   t.p0 = h.point.clone(); t.pos0 = t.parts.map(o => o.position.clone()); t.du = 0; t.dz = 0;
   t.out = new THREE.Vector3(NO3[t.side][0], 0, -NO3[t.side][1]).multiplyScalar(ud.pick ? ((+data.ite || 140) + 250) / 1000 : 0);   // menuiserie : posée DEVANT le mur pendant le glisser (sinon cachée dans l'épaisseur)
   return t;
@@ -1913,7 +1935,7 @@ function dragMove(e, t) {
   const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, camera);
   const P = new THREE.Vector3(); if (!ray.ray.intersectPlane(t.plane, P)) return; const d = P.sub(t.p0);
   let du = Math.round(d.dot(t.e) * 100) * 10, dz = Math.round(d.y * 100) * 10; if (e.ctrlKey || e.metaKey) { if (Math.abs(du) >= Math.abs(dz)) dz = 0; else du = 0; }
-  if (t.vmin != null) dz = Math.max(dz, t.vmin); t.du = du; t.dz = dz;
+  if (t.force && !t.force(e.clientX, e.clientY)) dz = 0; if (t.vmin != null) dz = Math.max(dz, t.vmin); t.du = du; t.dz = dz;
   t.parts.forEach((o, k) => o.position.copy(t.pos0[k]).addScaledVector(t.e, du / 1000).add(new THREE.Vector3(0, dz / 1000, 0)).add(t.out));
   const f = v => (v >= 0 ? '+' : '−') + (Math.abs(v) / 1000).toFixed(2).replace('.', ',') + ' m';
   $('info').innerHTML = '<b>' + t.lbl + '</b> · ↔ ' + f(du) + ' · ↕ ' + f(dz) + ' <span style="opacity:.7">(lâcher = appliquer aux plans · Ctrl = un seul sens)</span>'; dirty = true;
@@ -1933,7 +1955,7 @@ function setSel(g, notify) {
   $('info').innerHTML = '<b>' + (m.lbl || 'M') + '</b> · ' + (VN[g.userData.side] || '') + ' · ' + (TYPES[m.type] || m.type) + ' ' + Math.round(m.w / 10) + '×' + Math.round(m.h / 10) + ' cm' + (m.nv > 1 ? ' · ' + m.nv + ' vantaux' : '') + ' · allège ' + ((m.z0 - (+data.Hs || 0)) / 1000).toFixed(2).replace('.', ',') + ' m' + ((mode === 'apres' ? m.volA : m.vol) !== 'vierge' ? ' · volet ' + (mode === 'apres' ? m.volA : m.vol) : '') + ' — <span style="color:#EDA020">entourée sur le plan</span>';
   if (notify) send({ t: 'hl', v: g.userData.side, i: m.i, lbl: m.lbl }); dirty = true;
 }
-function click(e) { if (MAIRIE) return; const h = hitAt(e), ud = h && h.object.userData; if (ud && ud.opick && !ud.pick) setSelObj(ud.opick); else setSel(ud && ud.pick || null, true); }
+function click(e) { if (MAIRIE) return; if (PIN) { pinClic(e); return; } const h = hitAt(e), ud = h && h.object.userData; if (ud && ud.opick && !ud.pick) setSelObj(ud.opick); else setSel(ud && ud.pick || null, true); }
 
 // ---------------------------------------------------------------- barre
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); build(); });
@@ -1949,6 +1971,13 @@ $('bTeinte').onclick = () => { if (!window.QCAD_TEINTES || !data) return; window
     if (!(data.dosTeinte && data.dosTeinte.code)) { teinteSel = ''; data.teinte = t.hex; data.teinteNom = t.code; data.teinteSrc = 'plan'; send({ t: 'teinte', hex: t.hex, code: t.code, four: t.four }); }
     else { teinteSel = t.hex.toLowerCase(); teinteSelNom = t.code; teinteSelFour = t.four; }
     build(); } }); };
+// TEINTES 1 / 2 : un mur (ou un soubassement, un tour de menuiserie, une modénature) touché passe de l'une à l'autre ; les plans suivent
+function pinSet(on) { PIN = !!on && !!(data && data.teinte2) && !data.gele; document.documentElement.classList.toggle('pin', PIN); if (PIN && mode !== 'apres') document.querySelector('[data-mode="apres"]').click(); if (PIN) $('pinT').textContent = 'Touche un mur'; dirty = true; }
+function pinClic(e) { const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, camera); const h = ray.intersectObjects(root.children, true).find(q => q.object.isMesh), k = h && h.object.userData.tk;
+  if (!k) { $('pinT').textContent = h && h.object.userData.pick ? 'Une menuiserie n’a pas d’enduit : touche le mur' : 'Ici, pas d’enduit neuf : touche un mur isolé ou enduit'; return; }
+  const cur = k.k === 'tour' ? (encN(((data.menus || []).find(m => m.v === k.v && m.i === k.i) || {}).encA) || {}).c : k.k === 'obj' ? +(((data.objets || []).find(o => o.oi === k.i) || {}).tnt) : +((data.tnt || {})[k.v] || {})[k.k], n = +cur === 2 ? 1 : 2;
+  send(Object.assign({ t: 'tnt' }, k)); $('pinT').textContent = (k.k === 'sb' ? 'Soubassement' : k.k === 'tour' ? 'Tour de menuiserie' : k.k === 'obj' ? 'Modénature' : /^\d+$/.test(k.k) ? 'Extension' : VN[k.v] || 'Mur') + ' : teinte ' + n; }
+$('bPin').onclick = () => pinSet(true); $('pinX').onclick = () => pinSet(false);
 $('tRet').onclick = () => { teinteSel = ''; teinteSelNom = ''; build(); };
 $('tKeep').onclick = () => { if (!teinteSel) return; send({ t: 'teinte', hex: teinteSel, code: teinteSelNom, four: teinteSelFour }); data.teinte = teinteSel; data.teinteNom = teinteSelNom; data.teinteSrc = 'plan'; teinteSel = ''; teinteSelNom = ''; build(); };
 $('toitC').oninput = e => { if (data) { data.toitCol = e.target.value; data.toitColNom = ''; build(); } };
@@ -1963,7 +1992,7 @@ const popOpen = (pop, btn) => { const was = pop.classList.contains('open'); docu
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#bDimM,#bClo')) document.querySelectorAll('.pop.open').forEach(x => x.classList.remove('open')); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.pop.open').forEach(x => x.classList.remove('open')); });
 const dtSync = () => { document.querySelectorAll('[data-dt]').forEach(el => { el.checked = !!DT[el.dataset.dt]; }); const n = DT_KEYS.filter(k => DT[k]).length;
-  $('bDimM').textContent = n === DT_KEYS.length ? '▾' : n + '/' + DT_KEYS.length + ' ▾'; try { localStorage.setItem('qlygocad.3dCotes', JSON.stringify(DT)); } catch (e) { } };
+  $('bDimM').textContent = n === DT_KEYS.length ? '▾' : n + '/' + DT_KEYS.length + ' ▾'; if (!MAIRIE) try { localStorage.setItem('qlygocad.3dCotes', JSON.stringify(DT)); } catch (e) { } };
 const dtSet = () => { dtSync(); if (!showDim && DT_KEYS.some(k => DT[k])) { showDim = true; $('bDim').classList.add('on'); } if (data) build(); };
 $('bDimM').onclick = () => popOpen($('dimMenu'), $('bDimM'));
 document.querySelectorAll('[data-dt]').forEach(el => el.addEventListener('change', () => { DT[el.dataset.dt] = el.checked; dtSet(); }));
@@ -2056,6 +2085,9 @@ if (MAIRIE) {
   const att = $('wait'), tact = matchMedia('(pointer: coarse)').matches; att.textContent = 'Chargement de la maison en 3D…';
   $('maiT').textContent = tact ? 'Un doigt pour tourner, deux doigts pour déplacer, pincer pour zoomer. « Comparer » : glisser le curseur orange.' : 'Glisser pour tourner, clic droit pour déplacer, molette pour zoomer. « Comparer » : glisser le curseur orange.';
   fetch('donnees.json', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+    // cotes choisies dans la fiche (Finaliser → Lien 3D) : les autres ne sont ni montrées, ni proposées dans le menu
+    const C = d.maison.cotes; if (Array.isArray(C)) { DT_KEYS.filter(k => !C.includes(k)).forEach(k => { DT[k] = false; DT_KEYS.splice(DT_KEYS.indexOf(k), 1); document.querySelector('[data-dt="' + k + '"]').closest('label').remove(); });
+      document.documentElement.classList.toggle('sanscote', !DT_KEYS.length); showDim = !!DT_KEYS.length; $('bDim').classList.toggle('on', showDim); [['maison', ['dim', 'egout', 'faitage', 'debord', 'faces']], ['parc', ['lim', 'enlim', 'ngf']]].forEach(([v, L], i, T) => { if (!T.every(t => DT_KEYS.some(k => t[1].includes(k)))) document.querySelector('[data-dtall="' + v + '"]').remove(); }); dtSync(); }
     onMsg({ from: 'main', t: 'state', data: d.maison });
     if (d.couper) { const b = document.createElement('button'); b.textContent = 'Couper ce lien (visible de toi seul)'; let sur = 0;
       b.onclick = async () => { if (!sur) { sur = 1; b.textContent = 'Toucher encore pour couper : la mairie ne verra plus rien'; setTimeout(() => { sur = 0; b.textContent = 'Couper ce lien (visible de toi seul)'; }, 5000); return; }

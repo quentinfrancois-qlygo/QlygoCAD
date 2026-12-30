@@ -104,15 +104,20 @@
     return { fin: f, ep: f === 'ite' ? +M.ite || 0 : f === 'd3' ? +M.d3 || 0 : 0 };
   }
   function pmAutoFin(G0, pm) { pm.edges.forEach(e => { if (!e.finAuto) return; const r = pmFinFor(G0, e.fac); e.fin = r.fin; e.ep = r.ep; }); }
+  // tout le plan (maison, contour d'origine, parcelles, voisins) à l'échelle k autour du milieu de la maison ; le déplacement déjà fait (pm.adj) suit
+  function pmScale(pm, k) {
+    const P = pm.poly; let cx = 0, cy = 0; P.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length;
+    const sc = p => { p[0] = Math.round((cx + (p[0] - cx) * k) * 10) / 10; p[1] = Math.round((cy + (p[1] - cy) * k) * 10) / 10; };
+    P.forEach(sc); (pm.base || []).forEach(sc); if (pm.avant) { pm.avant.poly.forEach(sc); (pm.avant.base || []).forEach(sc); } const C = pm.ctx || {}; ['par', 'mine', 'bat'].forEach(key => (C[key] || []).forEach(pl => pl.forEach(sc)));
+    if (pm.adj) { const co = Math.cos(pm.adj.a), si = Math.sin(pm.adj.a), t = pm.adj.t; pm.adj = { a: pm.adj.a, t: [t[0] * k + (1 - k) * (cx - co * cx + si * cy), t[1] * k + (1 - k) * (cy - si * cx - co * cy)] }; }
+    pm.k = Math.round((pm.k || 1) * k * 10000) / 10000;
+  }
   // vraie longueur d'un trait (m) : la 1re cote met TOUT le plan à l'échelle ; les suivantes n'allongent que dans le sens
   // du trait (tout ce qui est d'un côté de son milieu glisse de la moitié de l'écart : angles droits gardés)
   function pmSetCote(pm, i, v) {
     const P = pm.poly, a = P[i], b = P[(i + 1) % P.length], L = pmLen(P, i), want = v * 1000; if (!(v > 0) || L < 1) return false;
     if (pm.ref === i || !pm.edges.some((e, j) => j !== i && e.cote > 0 && !e.cotePos)) {   // ÉCHELLE : tout le plan (maison, contour d'origine, parcelles, voisins)
-      let cx = 0, cy = 0; P.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length; const k = want / L;
-      const sc = p => { p[0] = Math.round((cx + (p[0] - cx) * k) * 10) / 10; p[1] = Math.round((cy + (p[1] - cy) * k) * 10) / 10; };
-      P.forEach(sc); (pm.base || []).forEach(sc); if (pm.avant) { pm.avant.poly.forEach(sc); (pm.avant.base || []).forEach(sc); } const C = pm.ctx || {}; ['par', 'mine', 'bat'].forEach(key => (C[key] || []).forEach(pl => pl.forEach(sc)));
-      pm.ref = i; pm.k = Math.round((pm.k || 1) * k * 10000) / 10000;
+      pmScale(pm, want / L); pm.ref = i;
     } else {   // un trait : on allonge dans son sens (angles droits gardés, la maison n'est pas déformée)
       const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, h = (want - L) / 2;
       P.forEach(p => { const s = (p[0] - mx) * ux + (p[1] - my) * uy, g = s > 1 ? 1 : s < -1 ? -1 : 0; p[0] = Math.round((p[0] + ux * h * g) * 10) / 10; p[1] = Math.round((p[1] + uy * h * g) * 10) / 10; });
@@ -344,14 +349,15 @@
   }
   // VRAIES LONGUEURS = LA RÉFÉRENCE : toutes les cotes tapées sont tenues EN MÊME TEMPS. La forme est recalculée (moindres carrés,
   // Levenberg-Marquardt) : chaque cote tapée exacte (poids fort), angles du cadastre gardés — un angle à ±8° de l'équerre devient
-  // un vrai angle droit, un alignement à ±8° devient droit —, traits non cotés gardant leur longueur, plan qui ne glisse pas.
+  // un vrai angle droit, un alignement à ±8° devient droit —, traits non cotés gardant leur longueur DU CADASTRE (jamais celle
+  // laissée par une cote fausse, corrigée depuis), plan qui ne glisse pas.
   // Si des cotes sont impossibles ensemble, les angles cèdent un peu et l'écart restant est signalé (pmBad).
   function pmTurn(P, v) { const n = P.length, a = P[(v - 1 + n) % n], b = P[v], c = P[(v + 1) % n], ux = b[0] - a[0], uy = b[1] - a[1], wx = c[0] - b[0], wy = c[1] - b[1]; return Math.atan2(ux * wy - uy * wx, ux * wx + uy * wy); }
   function pmSolve(pm) {
     const P = pm.poly, n = P.length, E = pm.edges; if (n < 3 || !E.some(e => e.cote > 0)) return;
     const B = pm.base && pm.base.length === n ? pm.base : P, R90 = Math.PI / 2, tol = 8 * Math.PI / 180;
     const tgt = P.map((q, v) => { const t = pmTurn(B, v); for (const c of [0, R90, -R90, Math.PI, -Math.PI]) if (Math.abs(t - c) < tol) return c; return t; });
-    const X0 = P.map(q => [q[0] / 1000, q[1] / 1000]), L0 = P.map((q, i) => pmLen(P, i) / 1000), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const X0 = P.map(q => [q[0] / 1000, q[1] / 1000]), L0 = P.map((q, i) => pmLen(B, i) / 1000), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const res = x => { const Q = []; for (let v = 0; v < n; v++) Q.push([x[2 * v], x[2 * v + 1]]); const r = [];
       for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); r.push(E[i].cote > 0 ? (L - E[i].cote) * 100 : (L - L0[i]) * 0.5); }
       for (let v = 0; v < n; v++) r.push(wrap(pmTurn(Q, v) - tgt[v]) * 20);
@@ -383,7 +389,15 @@
     pm.edges[i].coteAuto = false; delete pm.edges[i].cotePos; if (t && (!(t.cote > 0) || t.coteAuto)) { t.cote = v; t.coteAuto = true; }
     pmSolve(pm); return true;
   }
-  function pmClearCote(pm, i) { const e = pm.edges[i]; e.cote = null; e.coteAuto = false; delete e.cotePos; const j = pmTwin(pm, i); if (j >= 0 && pm.edges[j].coteAuto) { pm.edges[j].cote = null; pm.edges[j].coteAuto = false; } }
+  // cote effacée : le trait revient à la longueur du cadastre. S'il donnait l'échelle du plan, une autre cote tapée la donne à sa place ;
+  // plus aucune cote : le plan redevient le cadastre brut (à l'endroit où la maison a été placée).
+  function pmClearCote(pm, i) {
+    const E = pm.edges, e = E[i]; e.cote = null; e.coteAuto = false; delete e.cotePos; const j = pmTwin(pm, i); if (j >= 0 && E[j].coteAuto) { E[j].cote = null; E[j].coteAuto = false; }
+    const B = pm.base; if (!B || B.length !== pm.poly.length) return; const raw = k => pm.raw ? pm.raw[k] : pmLen(B, k) / (pm.k || 1);
+    if (pm.ref === i) { const o = E.map((x, k) => k).filter(k => E[k].cote > 0 && !E[k].coteAuto && !E[k].cotePos && raw(k) > 0).sort((a, b) => raw(b) - raw(a))[0], k = o == null ? 1 : E[o].cote * 1000 / raw(o); if (Math.abs(k / (pm.k || 1) - 1) > 1e-6) pmScale(pm, k / (pm.k || 1)); if (o == null) { delete pm.ref; delete pm.k; } else pm.ref = o; }
+    if (E.some(x => x.cote > 0)) { pmSolve(pm); return; }
+    const A = pm.adj || { a: 0, t: [0, 0] }, co = Math.cos(A.a), si = Math.sin(A.a); pm.poly.forEach((q, v) => { q[0] = Math.round((co * B[v][0] - si * B[v][1] + A.t[0]) * 10) / 10; q[1] = Math.round((si * B[v][0] + co * B[v][1] + A.t[1]) * 10) / 10; });
+  }
   // ALERTE ⚠ : façades opposées (avant / arrière, pignon gauche / droit) dont les longueurs totales (traits parallèles à la façade,
   // cotes tapées) diffèrent d'un PEU (0,5 à 30 cm) : ça ressemble à une erreur de mesure (10 m devant, 10,05 m derrière).
   // Un grand écart avec des façades en plusieurs traits (décroché, aile plus étroite) est normal : pas d'alerte ; avec UN trait de
@@ -2750,7 +2764,7 @@
   function gdDoute(pm, i, v) {
     const TL = pmLabels(pm), e = pm.edges[i], ref = gdCad(pm, i), d = v - ref, txt = m => m < 1 ? Math.round(m * 100) + ' cm' : gdF(m) + ' m';
     if (!(e.cote > 0 && !e.coteAuto) && Math.abs(d) > Math.max(0.5, ref * 0.08)) return { v, t: 'Le cadastre donne ' + gdF(ref) + ' m', p: 'Tu as tapé ' + gdF(v) + ' m : ' + txt(Math.abs(d)) + ' de ' + (d > 0 ? 'plus' : 'moins') + '.' + (pm.edges.some((x, k) => k !== i && x.cote > 0 && !x.coteAuto) ? '' : ' Tout le plan prendra cette échelle.') };
-    const t = JSON.parse(JSON.stringify({ poly: pm.poly, edges: pm.edges, ref: pm.ref, k: pm.k })), b0 = pm.edges.map((x, k) => pmBad(pm, k)); t.base = t.poly.map(q => q.slice()); t.ctx = {}; pmSetCoteTw(t, i, v);
+    const t = JSON.parse(JSON.stringify({ poly: pm.poly, edges: pm.edges, ref: pm.ref, k: pm.k })), b0 = pm.edges.map((x, k) => pmBad(pm, k)); t.base = (pm.base && pm.base.length === pm.poly.length ? pm.base : pm.poly).map(q => q.slice()); t.ctx = {}; pmSetCoteTw(t, i, v);
     const bad = t.edges.map((x, k) => k).filter(k => pmBad(t, k) && !b0[k]); if (bad.length) return { v, t: 'La maison ne se ferme pas', p: 'Avec ' + gdF(v) + ' m sur ' + TL[i] + ', les autres longueurs tapées ne tiennent plus : ' + pmOrder(pm).filter(k => k !== i && t.edges[k].cote > 0 && !t.edges[k].coteAuto).map(k => TL[k] + ' ' + gdF(t.edges[k].cote)).join(' · ') + '.' };
     const g = pmIncoh(t).find(x => x.A.concat(x.B).includes(i)); if (g) { const moi = g.A.includes(i), o = moi ? g.B : g.A; return { v, t: txt(Math.abs(g.sa - g.sb)) + ' d’écart avec le mur d’en face', p: (moi ? g.A : g.B).map(k => TL[k]).join(' + ') + ' fait ' + gdF(moi ? g.sa : g.sb) + ' m, ' + o.map(k => TL[k]).join(' + ') + ' fait ' + gdF(moi ? g.sb : g.sa) + ' m.' }; }
     return null;
@@ -2845,10 +2859,16 @@
     const L = gdListe(pm), rest = L.filter(x => !gdFait(pm, x)), inc = pmIncoh(pm), badT = pm.edges.map((e, i) => i).filter(i => pmBad(pm, i)), RD = pmRoads(pm), em = G0.emp, k2 = v => gdF(v) + ' m²', lig = (qk, i, et, t, s) => '<button type="button" data-g="voir" data-k="' + qk + '" data-i="' + (i == null ? '' : i) + '" class="' + et + '"><i>' + (et === 'ok' ? '✓' : et === 'ko' ? '!' : '') + '</i><b>' + t + '</b><span>' + s + '</span></button>';
     const finT = i => ({ ite: 'ITE', d3: 'enduit', non: 'rien' })[pmEdgeFin(pm, i)] || '', st = x => gdFait(pm, x) ? 'ok' : 'todo', incI = {}; inc.forEach(g => g.A.concat(g.B).forEach(i => { incI[i] = 1; }));
     const lignes = lig('front', null, st({ k: 'front' }), 'Façade avant', (() => { const i = pmOrder(pm).find(j => pm.edges[j].fac === 'avant'); return i == null ? 'à choisir' : TL[i]; })()) + (gdMine(pm).length ? lig('rue', null, st({ k: 'rue' }), 'Rue', RD.length ? RD.map(r => esc(r.nom || 'sans nom')).join(', ') : st({ k: 'rue' }) === 'ok' ? 'aucune' : 'à indiquer') : '') +
-      L.filter(x => x.k === 't').map(x => { const e = pm.edges[x.i], ok = st(x); return lig('t', x.i, badT.includes(x.i) || incI[x.i] ? 'ko' : ok, TL[x.i], (ok === 'ok' ? (e.cote > 0 ? '' : '≈ ') + gdF(e.cote > 0 ? e.cote : pmLen(pm.poly, x.i) / 1000) + ' m' + (e.cote > 0 ? '' : ', cadastre') : 'à mesurer') + ' · ' + finT(x.i)); }).join('') + lig('pos', null, st({ k: 'pos' }), 'Position', pm.adj ? 'ajustée' : 'celle du cadastre') +
+      L.filter(x => x.k === 't').map(x => { const e = pm.edges[x.i], ok = st(x); return lig('t', x.i, badT.includes(x.i) || incI[x.i] ? 'ko' : ok, TL[x.i], (ok === 'ok' ? (e.cote > 0 ? '' : '≈ ') + gdF(e.cote > 0 ? e.cote : pmLen(pm.poly, x.i) / 1000) + ' m' + (e.cote > 0 ? '' : Math.abs(pmLen(pm.poly, x.i) / 1000 - gdCad(pm, x.i)) < 0.02 ? ', cadastre' : ', calculé') : 'à mesurer') + ' · ' + finT(x.i)); }).join('') + lig('pos', null, st({ k: 'pos' }), 'Position', pm.adj ? 'ajustée' : 'celle du cadastre') +
       (pm.edges.some(e => e.fin === 'ite') ? lig('ep', 'ite', 'ok', 'Isolant', String(Math.round(M.ite * 1000) / 10).replace('.', ',') + ' cm') : '') + (pm.edges.some(e => e.fin === 'd3') ? lig('ep', 'd3', 'ok', 'Enduit', String(Math.round(M.d3 * 1000) / 10).replace('.', ',') + ' cm') : '');
+    const rev = rest.length ? -1 : gdRevoir(pm);   // deux murs qui ne collent pas : le bouton du bas y ramène, valider passe en second
     const ko = badT.length ? '<div class="gd-ko"><b>La maison ne se ferme pas</b>Vérifie ' + badT.map(i => TL[i]).join(', ') + '.</div>' : inc.map(g => '<div class="gd-ko"><b>' + Math.round(Math.abs(g.sa - g.sb) * 100) + ' cm d’écart entre deux murs face à face</b>' + g.A.map(i => TL[i]).join(' + ') + ' ' + gdF(g.sa) + ' m, ' + g.B.map(i => TL[i]).join(' + ') + ' ' + gdF(g.sb) + ' m.</div>').join('');
-    return C(fige ? 'gris' : rest.length ? '' : ko ? 'ko' : 'ok', fige ? 'Plan masse figé' : rest.length ? 'Il reste ' + rest.length + ' question' + (rest.length > 1 ? 's' : '') : pm.ok && !pm.dirty ? 'Plan masse validé' : 'Tout est bon ?', fige ? 'Il est en attente de validation : on peut le regarder.' : 'Touche une ligne pour la changer.', ko + '<div class="gd-recap">' + lignes + '</div>' + (rest.length ? '' : em && em.src === 'pm' && !pm.dirty ? '<div class="gd-emp"><small>Emprise au sol, avant et après travaux</small><b>' + k2(em.avant) + '</b><i>→</i><b>' + k2(em.apres) + '</b></div>' : '<div class="gd-emp"><small>Emprise au sol, avant travaux</small><b>' + k2(Math.abs(pm.poly.reduce((t, a, j) => { const b = pm.poly[(j + 1) % pm.poly.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2e6) + '</b></div>'), fige ? '' : gdBt('tout', 'Tous les réglages'), fige ? '' : go(rest.length ? 'Reprendre : ' + (rest[0].k === 't' ? TL[rest[0].i] : rest[0].k === 'rue' ? 'la rue' : rest[0].k === 'pos' ? 'la position' : 'la façade avant') : pm.ok && !pm.dirty ? 'Continuer vers les façades' : 'Valider le plan masse', false, !rest.length ? 'vert' : ''));
+    return C(fige ? 'gris' : rest.length ? '' : ko ? 'ko' : 'ok', fige ? 'Plan masse figé' : rest.length ? 'Il reste ' + rest.length + ' question' + (rest.length > 1 ? 's' : '') : pm.ok && !pm.dirty ? 'Plan masse validé' : ko ? 'Une longueur à revoir' : 'Tout est bon ?', fige ? 'Il est en attente de validation : on peut le regarder.' : 'Touche une ligne pour la changer.', ko + '<div class="gd-recap">' + lignes + '</div>' + (rest.length ? '' : em && em.src === 'pm' && !pm.dirty ? '<div class="gd-emp"><small>Emprise au sol, avant et après travaux</small><b>' + k2(em.avant) + '</b><i>→</i><b>' + k2(em.apres) + '</b></div>' : '<div class="gd-emp"><small>Emprise au sol, avant travaux</small><b>' + k2(Math.abs(pm.poly.reduce((t, a, j) => { const b = pm.poly[(j + 1) % pm.poly.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2e6) + '</b></div>'), fige ? '' : gdBt('tout', 'Tous les réglages') + (rev >= 0 ? gdBt('quand', 'Valider quand même') : ''), fige ? '' : go(rest.length ? 'Reprendre : ' + (rest[0].k === 't' ? TL[rest[0].i] : rest[0].k === 'rue' ? 'la rue' : rest[0].k === 'pos' ? 'la position' : 'la façade avant') : pm.ok && !pm.dirty ? 'Continuer vers les façades' : rev >= 0 ? 'Revoir ' + TL[rev] : 'Valider le plan masse'));
+  }
+  // Le mur à revérifier en premier : de tous ceux qui ne collent pas entre eux, celui qui s'éloigne le plus du cadastre.
+  function gdRevoir(pm) {
+    if (pm.ok && !pm.dirty) return -1; const L = pm.edges.map((x, i) => i).filter(i => pmBad(pm, i)); if (!L.length) pmIncoh(pm).forEach(g => L.push(...g.A.concat(g.B)));
+    const ec = i => { const c = pm.edges[i].cote; return c > 0 ? Math.abs(c - gdCad(pm, i)) : 0; }; return L.length ? L.reduce((a, i) => ec(i) > ec(a) + 0.001 ? i : a) : -1;
   }
   function gdRend(host, bridge, G0) {
     const pm = G0.pm, doc = host.ownerDocument, HC = doc.documentElement.classList, fige = HC.contains('qt-gele');
@@ -2887,7 +2907,7 @@
         if (q.k === 't') { const v = GD.val != null ? gdNum(GD.val) : pm.edges[i].cote; if (v > 0) tente(v); return; }
         if (q.k === 'pos') { gdNote(pm).p = 1; delete pm.snapMsg; GD.q = null; chg(); return; }
         if (q.k === 'ep') { const v = GD.val != null ? gdNum(GD.val) : 0; GD.q = null; if (v > 0) { G0.maison[q.v === 'd3' ? 'd3' : 'ite'] = v / 100; chg(); } else re(); return; }
-        if (X.nx) { vers(X.nx); return; } pmNext = true; bridge.pmValidate && bridge.pmValidate(); },
+        if (X.nx) { vers(X.nx); return; } const rv = gdRevoir(pm); if (rv >= 0) { vers({ k: 't', i: rv }); return; } A.quand(); }, quand: () => { pmNext = true; bridge.pmValidate && bridge.pmValidate(); },
       recap: () => vers({ k: 'fin' }), voir: b => { const k = b.dataset.k; vers(k === 'ep' ? { k, v: b.dataset.i } : k === 't' ? { k, i: +b.dataset.i } : { k }); }, tout: () => { GD.tout = true; re(); }, ann: () => bridge.undo && bridge.undo(-1), ret: () => bridge.undo && bridge.undo(1),
       vMaison: () => { GD.vb = gdCadre(pm.poly, X, 62); re(); }, vTerrain: () => { GD.vb = gdCadre(pm.poly.concat(...gdMine(pm)), X, 40); re(); }, plein: () => { pmFull = !pmFull; re(); },
       mais: () => { GD.mais = -1; GD.vb = null; re(); }, maisNon: () => { GD.mais = null; re(); }, rueNon: () => { GD.rue = []; GD.prop = false; re(); },
@@ -2933,5 +2953,5 @@
     if (v != null && v === curView) host.querySelectorAll('.pg-shb[data-mi="' + i + '"]').forEach(b => b.classList.add('on'));
     if (v == null || v !== curView) return; const r = host.querySelector('.pg-mc[data-i="' + i + '"]'); if (r) { r.classList.add('pg-hot'); if (r.scrollIntoViewIfNeeded) r.scrollIntoViewIfNeeded(false); }
   }
-  root.QCAD_PLANS_UI = { mpApply, mpRead, mpLier, mpNew, MP_D, stairOnto, renfA, annPose, annAimant, finRang, pmEdgeKeys, pmDim, maisonDim, zonesForme, objSplice, lucNu, lucHd, lucPt, lucMur, FAC_O, facParts, roofProf, roofOpt, roofCut, profZ, COUVS, COUV_PAT, annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, partsSync, partsSyncAll, partsOf, OBJ_COL, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { if (k !== curStep) pmEd = null; curStep = k; stepPicked = true; }, unfull: () => { if (!pmFull) return; const d = document.documentElement; fullSync(d, true); }, guide: on => { GD.tout = !on; }, tabOpen: (G0, step, k) => { let WW = TBW.get(G0); if (!WW) TBW.set(G0, WW = {}); const W = WW[step] || (WW[step] = { done: {}, open: undefined }); W.open = k; if (step === 'maison') { W.done.style = true; maisonVue = 'facade'; } }, step: () => curStep, goView: v => { if (OPP[v]) curView = v; }, pretSig, objExt, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, pmZoneGeo, pmRebuild, pmCutGeo, pmCutDo, pmCutUndo, pmBumpV, pmDropV, pmFacOf, pmEdTo, murForme, secHe, secHf, pmVirt, pmEdgeFin, zoneName, ZONE_NAT, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
+  root.QCAD_PLANS_UI = { mpApply, mpRead, mpLier, mpNew, MP_D, stairOnto, renfA, annPose, annAimant, finRang, pmEdgeKeys, pmDim, maisonDim, zonesForme, objSplice, lucNu, lucHd, lucPt, lucMur, FAC_O, facParts, roofProf, roofOpt, roofCut, profZ, COUVS, COUV_PAT, annGlue, stairOnto, stairsFollow, barsFollow, blockRoot, blockOf, partsSync, partsSyncAll, partsOf, OBJ_COL, roofFn, roofFrame, roofDefaults, ROOF_O, MATS, pmMove, pmMoveReset, pmSnap, pmSnapPairs, dpCheck, dpOk, pretState, goStep: k => { if (k !== curStep) pmEd = null; curStep = k; stepPicked = true; }, unfull: () => { if (!pmFull) return; const d = document.documentElement; fullSync(d, true); }, guide: on => { GD.tout = !on; }, tabOpen: (G0, step, k) => { let WW = TBW.get(G0); if (!WW) TBW.set(G0, WW = {}); const W = WW[step] || (WW[step] = { done: {}, open: undefined }); W.open = k; if (step === 'maison') { W.done.style = true; maisonVue = 'facade'; } }, step: () => curStep, goView: v => { if (OPP[v]) curView = v; }, pretSig, objExt, hot, render, refreshShot, apply1pan, low1, pmNorms, pmAutoFac, pmAutoFin, pmSetCote, pmSetCoteTw, pmClearCote, pmTwin, pmIncoh, pmLen, pmLimits, pmRoads, pmZoneGeo, pmRebuild, pmCutGeo, pmCutDo, pmCutUndo, pmBumpV, pmDropV, pmFacOf, pmEdTo, murForme, secHe, secHf, pmVirt, pmEdgeFin, zoneName, ZONE_NAT, volAfter, refreshNotes, defaults, row, PG_VIEWS, FAC_TYPES, FAC_MDEF, OPP, NEI, boxesOf, facesOf, runMatch, checkRep, visible, objRect, objRun, objNew, objParts, OBJ_K, pmExtras, natDefaults, INDEP };
 })(typeof window !== 'undefined' ? window : globalThis);

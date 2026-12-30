@@ -1059,9 +1059,9 @@ html.qt-plans .pg-tabh.dec i{top:29px}html.qt-plans .pg-tabh.dec::before{top:21p
 .gd-rec small,.gd-ligne small,.gd-emp small{display:block;margin-bottom:5px;font-size:14px;color:var(--muted)}
 .gd-seg{display:flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:11px;background:var(--bg)}
 .gd .gd-seg button{flex:1 1 auto;min-width:0;min-height:42px;padding:0 4px;border:0;background:none;border-radius:8px;white-space:nowrap}.gd .gd-seg:has(>:nth-child(4)) button{font-size:13.5px}.gd .gd-seg button.on{background:#EDA020;color:#111;font-weight:800}
-.gd-liens{display:flex;gap:8px}.gd-liens button{flex:1;min-width:0;padding:4px 8px;line-height:1.2}
+.gd-liens{display:flex;gap:8px}.gd-liens button{flex:1;min-width:0;padding:4px 8px;line-height:1.2}#plansPanel .gd .gd-liens button{min-height:44px}
 #plansPanel .gd .gd-go{width:100%;min-height:62px;font-size:19px;font-weight:800;background:#EDA020;border-color:#EDA020;color:#111;border-radius:12px}
-#plansPanel .gd .gd-go.vert{background:#16A34A;border-color:#16A34A;color:#fff}#plansPanel .gd .gd-go.gris{background:var(--surface2);border-color:var(--border);color:var(--text)}
+#plansPanel .gd .gd-go.gris{background:var(--surface2);border-color:var(--border);color:var(--text)}
 #plansPanel .gd .gd-go:disabled{opacity:1;background:var(--surface2);border-color:var(--border);color:var(--muted);font-weight:600}
 .gd-ko,.gd-ok,.gd-gris{padding:11px 13px;border-radius:11px;font-size:15px;line-height:1.4;border:1px solid}
 .gd-ko{background:#3A1518;border-color:#DC2626;color:#FECACA}.gd-ko b{display:block;font-size:17px;color:#fff;margin-bottom:3px}
@@ -1084,7 +1084,7 @@ html.qt-gele #plansPanel .gd :is([data-g="vMaison"],[data-g="vTerrain"],[data-g=
 .gd.bas:not(.etroit) .gd-c1>.gd-pave{grid-column:2;grid-row:1/span 6;align-self:start}.gd.bas:not(.etroit) .gd-c1:has(.gd-pave)>:not(.gd-pave){grid-column:1}
 .gd.bas.g:not(.etroit) .gd-c1:has(.gd-pave){grid-template-columns:minmax(250px,46%) minmax(0,1fr)}.gd.bas.g:not(.etroit) .gd-c1>.gd-pave{grid-column:1}.gd.bas.g:not(.etroit) .gd-c1:has(.gd-pave)>:not(.gd-pave){grid-column:2}
 .gd.bas:not(.etroit) .gd-recap{display:grid;grid-template-columns:1fr 1fr}
-.gd.bas.etroit .gd-pave button{height:44px!important}.gd.bas.etroit .gd-val{height:48px}.gd.bas.etroit h2{font-size:19px}.gd.bas.etroit .gd-croix button{height:46px}.gd.bas.etroit .gd-c1{gap:7px;padding:10px 12px 4px}.gd.bas.etroit .gd-c2{padding:6px 12px 12px;gap:7px}.gd.bas.etroit .gd-pil>span{display:none}.gd.bas.etroit .gd-ch.n3{grid-template-columns:repeat(3,1fr)}.gd.bas.etroit .gd-ch.n3>:last-child{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}.gd.bas.etroit .gd-ch button{min-height:48px}.gd.bas.etroit:has(.gd-recap) .gd-carte{max-height:66%}.gd.bas.etroit .gd-recap{display:grid;grid-template-columns:1fr 1fr}.gd.bas.etroit .gd-recap span{font-size:13px}
+.gd.bas.etroit .gd-pave button{height:44px!important}.gd.bas.etroit .gd-val{height:48px}.gd.bas.etroit h2{font-size:19px}.gd.bas.etroit .gd-croix button{height:46px}.gd.bas.etroit .gd-c1{gap:6px;padding:8px 12px 3px}.gd.bas.etroit .gd-c2{padding:6px 12px 12px;gap:7px}.gd.bas.etroit .gd-pil>span{display:none}.gd.bas.etroit .gd-ch.n3{grid-template-columns:repeat(3,1fr)}.gd.bas.etroit .gd-ch.n3>:last-child{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}.gd.bas.etroit .gd-ch button{min-height:48px}.gd.bas.etroit:has(.gd-recap) .gd-carte{max-height:66%}.gd.bas.etroit .gd-recap{display:grid;grid-template-columns:1fr 1fr}.gd.bas.etroit .gd-recap span{font-size:13px}
 #plansPanel .gd.bas.etroit .gd-go{min-height:54px}
 @media (max-height:640px){.gd.cote .gd-pave button{height:44px!important}.gd.cote .gd-c1{gap:8px;padding-top:10px}.gd.cote .gd-val{height:52px}.gd.cote h2{font-size:20px}#plansPanel .gd.cote .gd-go{min-height:54px}.gd.cote .gd-c2{padding-bottom:12px}}
 /* retour au plan masse guidé, depuis « Tous les réglages » */

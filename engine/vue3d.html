@@ -56,7 +56,7 @@
   .poprow input[type=color] { width: 34px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; }
   .poprow select { background: #1E2535; color: #F0F0F0; border: 1px solid #2A3348; border-radius: 6px; padding: 3px 6px; }
   /* affichée dans la fiche QLYGO (mode avancé) */
-  #bCmp, #bImg, #bPlus, #cmp { display: none; }
+  #bCmp, #bImg, #bCli, #bPlus, #cmp { display: none; }
   .hote #bCmp { display: inline-block; }
   .rrB { display: none; } .photo .rrB { display: inline-block; }
   .hote .bar > .grp:first-child, .hote #info { display: none; }
@@ -76,6 +76,14 @@
   .hote.plus #bPlus { background: var(--primary); color: #1a1205; }
   .hote #bImg { display: block; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 50px; padding: 0 20px; font-size: 15px; font-weight: 700; background: var(--primary); color: #1a1205; border-radius: 12px; z-index: 8; }
   .hote #bImg.ok { background: #16A34A; color: #fff; }
+  .hote #bCli { display: block; position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 50px; padding: 0 18px; font-size: 15px; font-weight: 700; background: rgba(22,27,39,.94); border: 1px solid #46536F; border-radius: 12px; z-index: 8; }
+  .hote.gauche #bImg { right: auto; left: 14px; } .hote.gauche #bCli { left: auto; right: 14px; }
+  /* plein soleil : barres blanches, contours sombres */
+  .hote.soleil { --surface2: #F1F3F7; --border: #1F2937; --text: #0B0F17; --muted: #1F2937; }
+  .hote.soleil :is(.grp, .pop, #bPlus, #bCli) { background: #fff; border: 2px solid #1F2937; } .hote.soleil :is(button, .tst, .tntB) { font-weight: 700; } .hote.soleil .pop small, .hote.soleil .poprow span { color: #1F2937; } .hote.soleil .pop b { color: #7A4A00; } .hote.soleil .poprow select { background: #fff; color: #0B0F17; border-color: #1F2937; } .hote.soleil #bImg { box-shadow: 0 0 0 2px #7A4A00; } .hote.soleil #bPlus.on, .hote.soleil.plus #bPlus { background: var(--primary); }
+  /* écran montré au client (fiche QLYGO) : la maison et le curseur, rien d'autre ; la fiche dessine le reste par-dessus */
+  .client :is(.bar, #bPlus, #bImg, #bCli, #gAttr, #info, #qMsg, #cmp i, .pop) { display: none !important; }
+  .client #cmpK { width: 70px; margin-left: -35px; background: linear-gradient(90deg, transparent 32.5px, #fff 32.5px, #fff 37.5px, transparent 37.5px); } .client #cmpK b { left: 2px; width: 66px; height: 66px; margin-top: -33px; background: #fff; color: #111; font-size: 28px; }
   .hote.cmp #cmp { display: block; }
   #cmp { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
   #cmpC { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -85,7 +93,7 @@
   #cmpA { left: 14px; } #cmpB { left: 50%; margin-left: 40px; }
   /* lien public pour la mairie (/maison-3d/<jeton>/) : la maison avant / après, rien d'autre */
   #mai { display: none; }
-  .mairie .bar { right: 10px; } .mairie #bPlus, .mairie #bImg, .mairie .bar > .grp:nth-of-type(4) { display: none !important; }
+  .mairie .bar { right: 10px; } .mairie #bPlus, .mairie #bImg, .mairie #bCli, .mairie .bar > .grp:nth-of-type(4) { display: none !important; }
   .mairie #gCot { display: flex !important; } .mairie #gCot button:not(#bDim) { display: none; }
   .mairie #mai { display: flex; flex-direction: column; gap: 2px; position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; max-width: min(440px, calc(100vw - 20px)); box-sizing: border-box; background: rgba(22,27,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; color: var(--muted); }
   .mairie #mai b { color: var(--text); font-size: 14px; } .mairie #mai button { align-self: flex-start; margin-top: 6px; min-height: 40px; background: #3a1d1d; color: #fbb; border: 1px solid #a33; }
@@ -115,7 +123,7 @@ Retenue d’une fois sur l’autre. Si la vue rame, elle baisse d’un cran tout
   <div class="grp" id="gCot"><button id="bLbl" class="on" title="Repères M1, M2… comme dans le tableau des menuiseries">Repères</button><button id="bDim" class="on" title="Cotes comme sur les plans 2D : largeurs, hauteurs, débord de toit et ce qu'il en reste après l'ITE, distances aux limites, altitudes NGF — ▾ = choisir lesquelles">Cotes</button><button id="bDimM" class="mini" title="Choisir les cotes affichées, type par type">▾</button><button id="bTech" title="Couleurs du plan : ITE en bleu, enduit simple D3 en vert">Couleurs du plan</button></div>
 </div>
 <div id="cmp"><canvas id="cmpC"></canvas><i id="cmpA">Avant</i><i id="cmpB">Après</i><div id="cmpK"><b>↔</b></div></div>
-<button id="bImg" title="Garder cette vue, avant et après travaux, dans le dossier">📷 Ajouter l'image au dossier</button><button id="bPlus" title="Autres réglages de la 3D">⋯</button>
+<button id="bImg" title="Garder cette vue, avant et après travaux, dans le dossier">📷 Ajouter l'image au dossier</button><button id="bCli" title="La maison avant et après en plein écran, sans aucun réglage">👁 Montrer au client</button><button id="bPlus" title="Autres réglages de la 3D">⋯</button>
 <div id="mai"><b>Projet en 3D, avant et après travaux</b><span id="maiT"></span></div>
 <div id="qMsg"></div>
 <div id="dimMenu" class="pop"><b>Cotes affichées</b>
@@ -172,6 +180,8 @@ function onMsg(m) {
   if (m.t === 'g3dKey') { if (m.kind === 'sv') svOnKey(m); else g3dOnKey(m); return; }
   if (m.t === 'state' && m.data) { const first = !data; data = m.data; if (teinteSel && data.teinte === teinteSel) teinteSel = ''; got = true; $('wait').style.display = 'none'; build(); if (first) camTo('iso', true); }
   if (m.t === 'image' && HOTE) imgSuivre(m.vue);
+  if (m.t === 'affichage' && HOTE) { document.documentElement.classList.toggle('soleil', !!m.soleil); document.documentElement.classList.toggle('gauche', !!m.gauche); }
+  if (m.t === 'client' && HOTE) clientSet(!!m.on);
 }
 if (ch) ch.onmessage = e => onMsg(e.data);
 window.addEventListener('storage', e => { if (!HOTE && e.key === 'qlygocad.3dMain' && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (_) { } } });
@@ -2005,6 +2015,13 @@ function cmpRefait() { if (!CMP.on || !data) return; const c = vueImage('avant')
 function cmpSale() { if (!CMP.on || CMP.lock) return; if (camSig() !== CMP.sig) $('cmpC').style.visibility = 'hidden'; clearTimeout(CMP.t); CMP.t = setTimeout(() => { if (anim || drag) cmpSale(); else cmpRefait(); }, 220); }
 function cmpSet(on) { CMP.on = !!on; document.documentElement.classList.toggle('cmp', CMP.on); $('bCmp').classList.toggle('on', CMP.on); clearTimeout(CMP.t);
   if (CMP.on) { mode = 'apres'; document.querySelectorAll('[data-mode]').forEach(x => x.classList.remove('on')); build(); cmpPos(); cmpRefait(); } }
+// ÉCRAN MONTRÉ AU CLIENT : comparaison avant / après sans bouton, repères ni cotes ; en sortant, tout revient comme avant.
+let CLI = null;
+function clientSet(on) {
+  if (!!CLI === on) return; document.documentElement.classList.toggle('client', on);
+  if (on) { CLI = { cmp: CMP.on, mode, l: showLbl, d: showDim }; document.documentElement.classList.remove('plus'); showLbl = false; showDim = false; selKey = null; CMP.x = 0.5; cmpSet(true); }
+  else { const c = CLI; CLI = null; showLbl = c.l; showDim = c.d; if (c.cmp) { build(); cmpRefait(); } else { cmpSet(false); document.querySelector('[data-mode="' + (c.mode === 'avant' ? 'avant' : 'apres') + '"]').click(); } }
+}
 // IMAGE DU DOSSIER (fiche QLYGO). Touchée : la vue du moment. Le plan a changé depuis : la fiche demande la même vue (caméra gardée avec l'image), refaite sans rien toucher.
 function imgDossier(vue) {
   const B = $('bImg'); if (!data || B.disabled) return; B.disabled = true; B.textContent = vue ? '⏳ L’image suit le plan…' : '⏳ Image en cours…';
@@ -2029,6 +2046,7 @@ if (HOTE) {
   $('gMode').addEventListener('click', e => { if (e.target.dataset.mode && CMP.on) { CMP.on = false; document.documentElement.classList.remove('cmp'); $('bCmp').classList.remove('on'); } }, true);
   let kd = false; const K = $('cmpK'); K.addEventListener('pointerdown', e => { kd = true; K.setPointerCapture(e.pointerId); e.preventDefault(); });
   K.addEventListener('pointermove', e => { if (kd) { CMP.x = Math.max(0.03, Math.min(0.97, e.clientX / innerWidth)); cmpPos(); } }); ['pointerup', 'pointercancel'].forEach(t => K.addEventListener(t, () => { kd = false; }));
+  $('bCli').onclick = () => { try { window.parent.postMessage({ qc: 1, t: 'client' }, location.origin); } catch (e) { } };
   $('bPlus').onclick = () => document.documentElement.classList.toggle('plus');
   $('bImg').onclick = () => { clearTimeout(imgT); imgDossier(); };
 }

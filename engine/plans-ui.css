@@ -1020,3 +1020,112 @@ html.qt-plans .pg-sens button{white-space:nowrap;padding:0 6px}
 html.qt-plans .pg-obj1 .pg-ocard.pg-fold .pg-cr{flex-wrap:nowrap}
 html.qt-plans .pg-obj1 .pg-ocard.pg-fold .pg-osum{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.qt-plans .pg-tabh.dec i{top:29px}html.qt-plans .pg-tabh.dec::before{top:21px}html.qt-plans .pg-tabh.dec span{top:78px}
+
+/* ===== ① PLAN MASSE GUIDÉ (fiche QLYGO, mode avancé) : le plan en grand, une carte avec UNE question, le bouton toujours en bas =====
+   une couleur = un sens : gris à faire · orange maintenant · vert fait · rouge à corriger */
+#plansPanel .gd{position:absolute;inset:0;overflow:hidden;background:#F7F5EF;font-family:Inter,system-ui,sans-serif;color:var(--text);-webkit-user-select:none;user-select:none}
+#plansPanel .gd.pm-fullw{position:fixed;z-index:70}
+.gd *{box-sizing:border-box}
+.gd-plan{position:absolute;inset:0}
+.gd .gd-svg.pm-svg{display:block;width:100%;height:100%;max-height:none;border:0;border-radius:0;background:#F7F5EF;touch-action:none;cursor:default}
+.gd .gd-svg text{font-family:Inter,system-ui,sans-serif}
+.gd button{font:600 15px Inter,system-ui,sans-serif;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;min-height:46px;padding:0 12px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gd button:disabled{opacity:.4}
+.gd-haut{position:absolute;top:14px;left:14px;display:flex;gap:8px;pointer-events:none}.gd-haut>*{pointer-events:auto}
+#plansPanel .gd .gd-pil{display:flex;align-items:center;gap:14px;min-height:42px;padding:0 14px;background:var(--surface);box-shadow:0 3px 12px rgba(15,23,42,.28)}
+.gd-pil>b{font-size:15px;white-space:nowrap}
+.gd-pil>span{display:flex;align-items:center;gap:5px}
+.gd-pil>span i{width:9px;height:9px;border-radius:5px;background:#46536F}.gd-pil>span i.ok{background:#22C55E}.gd-pil>span i.cur{width:24px;background:#EDA020}
+.gd-an{display:flex}.gd .gd-an button{min-height:42px;width:46px;padding:0;font-size:20px;background:var(--surface);box-shadow:0 3px 12px rgba(15,23,42,.28);border-radius:0 10px 10px 0}.gd .gd-an button:first-child{border-radius:10px 0 0 10px;border-right:0}
+.gd-an button:disabled{opacity:1!important;color:#5B6785}
+.gd-vues{position:absolute;left:14px;bottom:14px;display:flex}
+.gd .gd-vues button{min-height:42px;background:var(--surface);border-radius:0;border-right-width:0;box-shadow:0 3px 12px rgba(15,23,42,.22)}.gd .gd-vues button:first-child{border-radius:10px 0 0 10px}.gd .gd-vues button:last-child{border-radius:0 10px 10px 0;border-right-width:1px;font-size:19px}
+.gd-carte{position:absolute;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-top:5px solid #EDA020;border-radius:16px;box-shadow:0 10px 34px rgba(15,23,42,.42);overflow:hidden}
+.gd-carte.ok{border-top-color:#16A34A}.gd-carte.ko{border-top-color:#DC2626}.gd-carte.gris{border-top-color:#66718F}
+.gd.cote .gd-carte{top:14px;right:14px;bottom:14px;width:330px}
+.gd.cote.g .gd-carte{right:auto;left:14px}.gd.cote.g :is(.gd-haut,.gd-vues){left:358px}
+.gd-c1{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 8px;display:flex;flex-direction:column;gap:10px}
+.gd-c2{flex:none;padding:8px 16px 16px;display:flex;flex-direction:column;gap:9px}
+.gd h2{margin:0;font-size:22px;line-height:1.22;font-weight:800;letter-spacing:-.2px;color:var(--text);text-transform:none;border:0;padding:0}
+.gd p{margin:-4px 0 0;font-size:15px;line-height:1.4;color:var(--muted)}
+.gd-r{color:#F87171}.gd-v{color:#4ADE80;font-weight:700}
+.gd-val{flex:none;display:flex;align-items:center;height:62px;padding:0 16px;border:2px solid #EDA020;border-radius:12px;background:var(--bg)}
+.gd-val b{font-size:32px;font-weight:800;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}.gd-val i{width:2px;height:32px;margin-left:3px;background:#EDA020;animation:gdc 1.1s steps(1) infinite}.gd-val span{margin-left:auto;font-size:20px;font-weight:700;color:var(--muted)}
+.gd-val.pale b{color:#4ADE80}
+@keyframes gdc{50%{opacity:0}}
+.gd-pave{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:none}
+#plansPanel .gd .gd-pave button{height:54px;min-height:0;font-size:24px;font-weight:700;padding:0;touch-action:none}
+.gd-pave button.bas{background:#EDA020!important;color:#111!important}
+.gd-rec small,.gd-ligne small,.gd-emp small{display:block;margin-bottom:5px;font-size:14px;color:var(--muted)}
+.gd-seg{display:flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:11px;background:var(--bg)}
+.gd .gd-seg button{flex:1 1 auto;min-width:0;min-height:42px;padding:0 4px;border:0;background:none;border-radius:8px;white-space:nowrap}.gd .gd-seg:has(>:nth-child(4)) button{font-size:13.5px}.gd .gd-seg button.on{background:#EDA020;color:#111;font-weight:800}
+.gd-liens{display:flex;gap:8px}.gd-liens button{flex:1;min-width:0;padding:4px 8px;line-height:1.2}
+#plansPanel .gd .gd-go{width:100%;min-height:62px;font-size:19px;font-weight:800;background:#EDA020;border-color:#EDA020;color:#111;border-radius:12px}
+#plansPanel .gd .gd-go.vert{background:#16A34A;border-color:#16A34A;color:#fff}#plansPanel .gd .gd-go.gris{background:var(--surface2);border-color:var(--border);color:var(--text)}
+#plansPanel .gd .gd-go:disabled{opacity:1;background:var(--surface2);border-color:var(--border);color:var(--muted);font-weight:600}
+.gd-ko,.gd-ok,.gd-gris{padding:11px 13px;border-radius:11px;font-size:15px;line-height:1.4;border:1px solid}
+.gd-ko{background:#3A1518;border-color:#DC2626;color:#FECACA}.gd-ko b{display:block;font-size:17px;color:#fff;margin-bottom:3px}
+.gd-ok{background:#12261C;border-color:#25543A;color:#D7F5E3}.gd-gris{background:var(--surface2);border-color:var(--border);color:var(--text)}
+.gd-liste{display:flex;flex-direction:column;gap:8px}.gd-liste button{min-height:52px;text-align:left}.gd-liste small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.gd-ligne input{width:100%;height:48px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:600 17px Inter,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+.gd-ch{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.gd-ch.n1{grid-template-columns:1fr}.gd-ch.n3>:last-child{grid-column:1/-1}
+.gd .gd-ch button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;text-align:left}.gd-ch.n3>:not(:last-child){flex-direction:column;align-items:flex-start!important;justify-content:center!important;gap:0!important}.gd-ch small{font-size:13px;line-height:1.15;color:var(--muted);font-weight:500}.gd-ch b{font-size:18px;line-height:1.2;white-space:nowrap}.gd .gd-ch button.on{border:2px solid #EDA020;background:var(--bg)}
+.gd-croix{align-self:center;display:grid;grid-template-columns:repeat(3,78px);gap:8px}.gd .gd-croix button{height:66px;padding:0;font-size:24px}.gd .gd-croix .gd-pas{font-size:16px;background:var(--bg);border-style:dashed}
+.gd-recap{display:flex;flex-direction:column;gap:5px}
+.gd .gd-recap button{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px 4px 10px;text-align:left;border-left:5px solid #66718F}.gd .gd-recap button.ok{border-left-color:#22C55E}.gd .gd-recap button.ko{border-left-color:#DC2626}
+.gd-recap i{flex:none;width:20px;font-style:normal;font-weight:800;color:#4ADE80;text-align:center}.gd-recap .ko i{color:#F87171}.gd-recap b{flex:none}.gd-recap span{flex:1;min-width:0;text-align:right;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.gd-emp{display:grid;grid-template-columns:auto auto 1fr;gap:0 10px;align-items:baseline;font-size:17px}.gd-emp small{grid-column:1/-1;margin:0}.gd-emp i{font-style:normal;color:var(--muted)}
+.gd ::placeholder{color:var(--muted)}
+html.qt-gele #plansPanel .gd :is([data-g="vMaison"],[data-g="vTerrain"],[data-g="plein"]){pointer-events:auto!important;opacity:1!important}
+/* tablette debout ou écran partagé : la carte passe en bas, le pavé du côté de la main */
+.gd.bas .gd-carte{left:10px;right:10px;bottom:10px;max-height:62%}
+.gd.bas .gd-vues{bottom:calc(var(--gc) + 20px);left:10px}.gd.bas .gd-haut{top:10px;left:10px}
+.gd.bas:not(.etroit) .gd-c1:has(.gd-pave){display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,46%);column-gap:16px;align-content:start}
+.gd.bas:not(.etroit) .gd-c1>.gd-pave{grid-column:2;grid-row:1/span 6;align-self:start}.gd.bas:not(.etroit) .gd-c1:has(.gd-pave)>:not(.gd-pave){grid-column:1}
+.gd.bas.g:not(.etroit) .gd-c1:has(.gd-pave){grid-template-columns:minmax(250px,46%) minmax(0,1fr)}.gd.bas.g:not(.etroit) .gd-c1>.gd-pave{grid-column:1}.gd.bas.g:not(.etroit) .gd-c1:has(.gd-pave)>:not(.gd-pave){grid-column:2}
+.gd.bas:not(.etroit) .gd-recap{display:grid;grid-template-columns:1fr 1fr}
+.gd.bas.etroit .gd-pave button{height:44px!important}.gd.bas.etroit .gd-val{height:48px}.gd.bas.etroit h2{font-size:19px}.gd.bas.etroit .gd-croix button{height:46px}.gd.bas.etroit .gd-c1{gap:7px;padding:10px 12px 4px}.gd.bas.etroit .gd-c2{padding:6px 12px 12px;gap:7px}.gd.bas.etroit .gd-pil>span{display:none}.gd.bas.etroit .gd-ch.n3{grid-template-columns:repeat(3,1fr)}.gd.bas.etroit .gd-ch.n3>:last-child{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}.gd.bas.etroit .gd-ch button{min-height:48px}.gd.bas.etroit:has(.gd-recap) .gd-carte{max-height:66%}.gd.bas.etroit .gd-recap{display:grid;grid-template-columns:1fr 1fr}.gd.bas.etroit .gd-recap span{font-size:13px}
+#plansPanel .gd.bas.etroit .gd-go{min-height:54px}
+@media (max-height:640px){.gd.cote .gd-pave button{height:44px!important}.gd.cote .gd-c1{gap:8px;padding-top:10px}.gd.cote .gd-val{height:52px}.gd.cote h2{font-size:20px}#plansPanel .gd.cote .gd-go{min-height:54px}.gd.cote .gd-c2{padding-bottom:12px}}
+/* retour au plan masse guidé, depuis « Tous les réglages » */
+#plansPanel .gd-retour{width:100%;min-height:48px;margin-bottom:8px;border:1px solid #EDA020;border-radius:10px;background:none;color:#EDA020;font:700 15px Inter,system-ui,sans-serif}
+
+/* ===== DANS LA FICHE (html.qt-hote) : mêmes règles que le reste du mode avancé =====
+   une couleur = un sens (gris à faire · orange maintenant · vert fait · rouge à corriger), le panneau du côté de la main, le bouton principal en bas */
+html.qt-hote.qt-plans .tb-bar .tb-steps button{min-width:0;padding:0 14px;font-size:14px;border-bottom:1px solid var(--border)!important}
+html.qt-hote.qt-plans .tb-bar .tb-steps button.on{background:var(--primary)!important;border-color:var(--primary)!important;color:#111}
+html.qt-hote #plansPanel [data-a="open3d"]{display:none!important}
+html.qt-hote #plansPanel .pg-tabs button.on{box-shadow:none}
+html.qt-hote #plansPanel .pg-tabs button.on .pg-tdot{outline:2px solid #111}
+html.qt-hote .pg-tdot{width:10px;height:10px}html.qt-hote .pg-tdot.ok{background:#22C55E}html.qt-hote .pg-tdot:is(.todo,.none){background:#7C89AD}
+html.qt-hote .pg-s.pg-c-masse{--c:var(--text);--cbg:var(--surface);--cbd:var(--border)}
+html.qt-hote #plansPanel .tb-grid{min-height:100%}
+html.qt-hote #plansPanel .tb-side{align-self:stretch;display:flex;flex-direction:column}
+html.qt-hote #plansPanel .pg-split>.pg-sl{display:flex;flex-direction:column}html.qt-hote #plansPanel .pg-split>.pg-sl>*{flex-shrink:0}html.qt-hote #plansPanel .pg-sl>.pg-c-menu.tb-tabsmode{flex:1 0 auto;display:flex;flex-direction:column}
+html.qt-hote #plansPanel .tb-tabsmode .tb-card.open{flex:1 0 auto;display:flex;flex-direction:column}html.qt-hote #plansPanel .tb-tabsmode .tb-card.open>.tb-b{flex:1 0 auto;display:flex;flex-direction:column}
+html.qt-hote #plansPanel .tb-b>.tb-ok{flex:none;position:sticky;bottom:0;z-index:3;min-height:58px;margin-top:auto;border-radius:12px;font-size:17px;box-shadow:0 -6px 10px 4px var(--surface),0 14px 0 2px var(--surface)}
+html.qt-hote.qt-kp-open #plansPanel .tb-b>.tb-ok{position:static;visibility:hidden}
+html.qt-hote #plansPanel .pg-cr .pg-osum{white-space:normal;line-height:1.2}html.qt-hote #plansPanel .pg-addc{letter-spacing:-.25px}
+@media (orientation:portrait),(max-width:859px){html.qt-hote #plansPanel .tb-grid{grid-template-rows:auto minmax(0,1fr)}}
+@media (min-width:860px) and (orientation:landscape){
+  html.qt-hote:not(.qt-gauche).qt-plans .tb-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}html.qt-hote:not(.qt-gauche).qt-plans .pm-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  html.qt-hote:not(.qt-gauche).qt-plans .pg-obj1{grid-template-columns:minmax(0,3fr) minmax(330px,2fr)}
+  html.qt-hote:not(.qt-gauche) :is(.tb-grid>.tb-side,.pg-split>.pg-sl,.pm-grid>.pm-side){order:2}
+  html.qt-hote:not(.qt-gauche) .qt-kp{right:auto!important;left:max(10px,env(safe-area-inset-left,0px))!important}
+}
+/* ===== PLEIN SOLEIL (html.qt-soleil, réglage de la fiche) : fond clair, contours sombres, traits et textes renforcés ===== */
+html.qt-soleil{--bg:#fff;--surface:#fff;--surface2:#F1F3F7;--border:#1F2937;--text:#0B0F17;--muted:#1F2937;color-scheme:light}
+html.qt-soleil :is(body,#plansPanel){background:#fff;color:var(--text)}
+html.qt-soleil #plansPanel{font-weight:500}
+html.qt-soleil #plansPanel :is(button,input,select,textarea){border-width:2px}html.qt-soleil #plansPanel :is(input,select,textarea){background:#fff;color:#0B0F17;font-weight:700}
+html.qt-soleil #plansPanel :is(.pg-s h3,h4,.pg-mtok){color:#0B0F17}
+html.qt-soleil #plansPanel :is(.pg-forme b,summary,.pg-ref,.pg-ohint,.pg-sf-tot,.pg-mtdep,.pg-add.on,.pm-zoom.on,.pg-mirb.on){color:#7A4A00}
+html.qt-soleil #plansPanel .pg-shot{background:#fff!important;border-width:2px}
+html.qt-soleil #plansPanel .tb-tnav,html.qt-soleil #plansPanel .pg-tabs{background:#fff}
+html.qt-soleil .pm-card,html.qt-soleil .tb-menu,html.qt-soleil .gd-carte{border-width:2px;border-color:#1F2937}
+html.qt-soleil .qt-kp{background:#fff!important;border:2px solid #1F2937!important;color:#0B0F17!important}html.qt-soleil .qt-kp button:not(.qt-kp-ok){background:#F1F3F7!important;color:#0B0F17!important;border:2px solid #1F2937!important;font-weight:800!important}html.qt-soleil .qt-kp :is(.qt-kp-l,.qt-kp-v){color:#0B0F17!important}
+html.qt-soleil .gd-carte{border-top:6px solid #EDA020}html.qt-soleil .gd-carte.ok{border-top-color:#15803D}html.qt-soleil .gd-carte.ko{border-top-color:#B91C1C}html.qt-soleil .gd-carte.gris{border-top-color:#66718F}
+html.qt-soleil .gd button{border-width:2px;font-weight:700}html.qt-soleil .gd p,html.qt-soleil .gd small{font-size:16px;font-weight:600}html.qt-soleil .gd h2{font-size:23px}html.qt-soleil .gd-svg.pm-svg{background:#fff!important}
+html.qt-soleil .gd-r{color:#B91C1C}html.qt-soleil .gd-v,html.qt-soleil .gd-val.pale b,html.qt-soleil .gd-recap i{color:#0B6B34}html.qt-soleil .gd-recap .ko i{color:#B91C1C}
+html.qt-soleil .gd-ko{background:#FEE2E2;border-width:2px;border-color:#B91C1C;color:#7F1D1D}html.qt-soleil .gd-ko b{color:#7F1D1D}html.qt-soleil .gd-ok{background:#D9F5E3;border-width:2px;border-color:#15803D;color:#0B3D20}html.qt-soleil .gd-an button:disabled{color:#9AA3B5}
+html.qt-soleil #plansPanel .gd-retour{color:#7A4A00}

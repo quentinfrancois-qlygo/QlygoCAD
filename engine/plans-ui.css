@@ -1108,6 +1108,8 @@ html.qt-hote #plansPanel .tb-b>.tb-ok{flex:none;position:sticky;bottom:0;z-index
 html.qt-hote.qt-kp-open #plansPanel .tb-b>.tb-ok{position:static;visibility:hidden}
 html.qt-hote #plansPanel .pg-cr .pg-osum{white-space:normal;line-height:1.2}html.qt-hote #plansPanel .pg-addc{letter-spacing:-.25px}
 @media (orientation:portrait),(max-width:859px){html.qt-hote #plansPanel .tb-grid{grid-template-rows:auto minmax(0,1fr)}}
+/* écran partagé en deux sur une petite tablette : le plan se fait plus petit, les réglages gardent de la place au-dessus de « Valider » */
+@media (max-width:859px) and (max-height:660px){html.qt-hote.qt-plans:not(.qt-kp-open) .tb-grid .pg-shw{max-width:min(100%,calc(23dvh * var(--ar,1.4)))}html.qt-hote.qt-plans .tb-grid>.pg-c-masse{padding-top:6px;padding-bottom:6px}html.qt-hote.qt-plans .tb-grid>.pg-c-masse .pg-tabs.tb-fac{margin-bottom:4px}html.qt-hote.qt-plans .tb-tnav.tb-many button{height:34px;min-height:34px}}
 @media (min-width:860px) and (orientation:landscape){
   html.qt-hote:not(.qt-gauche).qt-plans .tb-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}html.qt-hote:not(.qt-gauche).qt-plans .pm-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
   html.qt-hote:not(.qt-gauche).qt-plans .pg-obj1{grid-template-columns:minmax(0,3fr) minmax(330px,2fr)}
@@ -1227,3 +1229,16 @@ html.qt-soleil .pg-nud button{background:#F1F3F7!important;color:#0B0F17!importa
 html.qt-plans .pg-encr label{display:flex;flex-direction:column;gap:4px;min-width:0}html.qt-plans .pg-encr label input{width:100%;min-width:0;box-sizing:border-box}
 html.qt-plans .tb-snav.tb-many button{white-space:normal;line-height:1.12}
 html.qt-plans .pg-tour .pg-cg>*{order:0}
+/* ② TABLETTE : onglet « Matériaux » (murs avant travaux) */
+html.qt-plans .pg-mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px}
+html.qt-plans .pg-mats button{min-height:46px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);font:600 13.5px system-ui,sans-serif;padding:0 4px}
+html.qt-plans .pg-mats button.on{background:#EDA020;border-color:#EDA020;color:#10141d}
+html.qt-plans .pg-cale+.pg-mats{margin-top:8px}
+html.qt-plans .pg-mats+.pg-mcols{margin-top:8px}
+html.qt-plans .pg-mcols{display:flex;flex-wrap:wrap;gap:7px}
+html.qt-plans .pg-mcols>*{flex:1 1 68px;min-width:68px;min-height:62px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:2px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);font:600 12px system-ui,sans-serif;padding:5px 4px;position:relative;overflow:hidden}
+html.qt-plans .pg-mcols>.on{border-color:#EDA020}
+html.qt-plans .pg-mcols i{width:30px;height:26px;border-radius:6px;border:1px solid rgba(0,0,0,.35)}
+html.qt-plans .pg-mcols input[type=color]{width:30px;height:26px;min-height:0;padding:0;border:1px solid var(--border);border-radius:6px;background:none}
+html.qt-plans .pg-mtout{width:100%;margin-top:14px}
+html.qt-plans .tb-tnav.tb-n9 button{flex-basis:calc(33.3% - 4px)}

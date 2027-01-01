@@ -1242,3 +1242,11 @@ html.qt-plans .pg-mcols i{width:30px;height:26px;border-radius:6px;border:1px so
 html.qt-plans .pg-mcols input[type=color]{width:30px;height:26px;min-height:0;padding:0;border:1px solid var(--border);border-radius:6px;background:none}
 html.qt-plans .pg-mtout{width:100%;margin-top:14px}
 html.qt-plans .tb-tnav.tb-n9 button{flex-basis:calc(33.3% - 4px)}
+/* ② PC : carte « Façade existante » (murs avant travaux) dans la colonne de droite, juste sous le plan */
+html:not(.qt-plans) .pg-top:has(>.pg-c-mat){grid-template-rows:auto 1fr}
+html:not(.qt-plans) .pg-top>.pg-c-maison{grid-row:1/3}
+html:not(.qt-plans) .pg-top>.pg-c-mat{align-self:start;margin:0;min-width:0}
+html:not(.qt-plans) .pg-c-mat .pg-fields{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin:10px 0 0}
+html:not(.qt-plans) .pg-c-mat .pg-f{min-width:0}html:not(.qt-plans) .pg-c-mat .pg-f>span{white-space:nowrap;flex:1 0 auto}html:not(.qt-plans) .pg-c-mat .pg-f>div{flex:0 1 160px;min-width:0}html:not(.qt-plans) .pg-c-mat .pg-f :is(select,input){width:100%;min-width:0}
+html:not(.qt-plans) .pg-c-mat .pg-addrow .pg-add{min-width:118px}
+@media (max-width:900px){html:not(.qt-plans) .pg-top>.pg-c-maison{grid-row:auto}}

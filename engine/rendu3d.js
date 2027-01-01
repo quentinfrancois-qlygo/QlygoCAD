@@ -155,8 +155,9 @@ export function creerRendu(THREE, renderer, scene, camera, MAT) {
     (o.facs || []).forEach(m => poser(m, {}, x => varier(x, 0.14, 0.4, 'fac')));
     poser(MAT.soub, { map: V.map, normalMap: V.nor, normalScale: un(0.8) }, m => varier(m, 0.15, 0.5, 'soub', null, true));
     poser(MAT.appui, { map: enduit('gresee').map, normalMap: enduit('gresee').nor, normalScale: un(0.5) });
+    poser(MAT.pierreB, {}, m => varier(m, 0.12, 0.12, 'pierreb')); poser(MAT.briqueB, {}, m => varier(m, 0.12, 0.1, 'briqueb'));
     poser(MAT.beton, {}, m => varier(m, 0.14, 0.2, 'beton')); poser(MAT.bois, {}, m => varier(m, 0.2, 0, 'bois'));
-    poser(MAT.cadre, { roughness: 0.38, envMap: env.texture, envMapIntensity: 0.45 }); poser(MAT.porte, { roughness: 0.42, envMap: env.texture, envMapIntensity: 0.45 }); poser(MAT.garage, { roughness: 0.45, envMap: env.texture, envMapIntensity: 0.4 });
+    [MAT.cadre, MAT.cadreV].forEach(m => poser(m, { roughness: 0.38, envMap: env.texture, envMapIntensity: 0.45 })); [MAT.porte, MAT.porteN].forEach(m => poser(m, { roughness: 0.42, envMap: env.texture, envMapIntensity: 0.45 })); [MAT.garage, MAT.garageN].forEach(m => poser(m, { roughness: 0.45, envMap: env.texture, envMapIntensity: 0.4 }));
     poser(MAT.vitre, { color: new THREE.Color('#0d1418'), roughness: 0.02, metalness: 0, envMap: env.texture, envMapIntensity: 1, opacity: 1, transparent: true, premultipliedAlpha: false }, m => {   // vitre : claire de face, miroir du ciel en biais
       m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float fz = 0.10 + 0.80 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); vec3 rf = getIBLRadiance(geometryViewDir, normal, 0.03); outgoingLight = rf * fz / max(fz + 0.10, 0.001); diffuseColor.a = min(1.0, fz + 0.10);\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'rr-vitre'; });
   }

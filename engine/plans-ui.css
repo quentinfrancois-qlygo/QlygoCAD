@@ -733,6 +733,7 @@ html.qt-plans .tb-tnav button{padding:0 4px;gap:4px}
 .pg-fsb{display:none}
 html.qt-plans .pg-fsb{display:block;position:absolute;right:10px;bottom:10px;z-index:9;min-height:42px;padding:0 14px;border-radius:8px;border:1px solid var(--primary);background:var(--primary);color:#111;font:800 13px Inter,system-ui,sans-serif}
 html.qt-plans .pg-fsb:not(.on){width:44px;min-height:44px;padding:0;font-size:22px;line-height:1}
+html.qt-plans .pg-3db{position:absolute;right:62px;bottom:10px;z-index:9;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:700 13px Inter,system-ui,sans-serif}html.qt-plans .pg-fullw .pg-3db{display:none}
 html.qt-plans .pg-fsb.on{background:#1E2535;color:var(--text);border-color:var(--border)}
 .pg-shot.pg-fullw{position:fixed!important;inset:0;z-index:60;margin:0;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);display:flex;align-items:center;justify-content:center;background:#1b1f28!important}
 .pg-shot.pg-fullw>.pg-shw{width:min(100%,calc(100dvh * var(--ar,1.4)))!important;max-width:none!important;flex:none}
@@ -758,7 +759,7 @@ html.qt-hote:not([data-etape="masse"]) #plansPanel .tb-steps [data-step="masse"]
 html.qt-hote[data-etape="3d"] .pg3dOvB{display:none!important}
 /* plans figés (en attente de validation) : on regarde, on ne change rien */
 html.qt-gele #plansPanel :is(input,select,textarea){pointer-events:none;opacity:.7}
-html.qt-gele #plansPanel button:not([data-step]):not([data-tab]):not([data-a="open3d"]):not(.pm-zoom):not(.pg-fsb):not(.tb-tnav button):not(.tb-more){pointer-events:none;opacity:.45}
+html.qt-gele #plansPanel button:not([data-step]):not([data-tab]):not([data-a="open3d"]):not(.pm-zoom):not(.pg-fsb):not(.pg-3db):not(.tb-tnav button):not(.tb-more){pointer-events:none;opacity:.45}
 html.qt-gele #plansPanel .pg-shw>:not(img),html.qt-gele #plansPanel .pm-svg *{pointer-events:none}
 /* dans la fiche : la barre du haut porte déjà le trait orange de la charte */
 html.qt-hote #plansPanel.pg-x,html.qt-hote.qt-plans .pg-head.tb-bar{border-top:none}
@@ -1172,7 +1173,7 @@ html.qt-plans .pg-cale.pg-lucn>button{flex:1 1 0;padding:0 6px}
 /* au doigt : « hauteur libre » */
 .pg-force{position:absolute;left:50%;top:8px;z-index:9;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:rgba(13,17,23,.92);color:#fff;font:700 15px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 14px rgba(0,0,0,.5)}.pg-force.on{display:flex}.pg-force.ok{background:#15803D}.pg-force path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-/* ④ / ⑤ TABLETTE : escalier relié, tours de menuiserie, teinte 1 / teinte 2 */
+/* ④ / ⑤ TABLETTE : escalier relié, contours de menuiserie, teinte 1 / teinte 2 */
 .pg-sw{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid var(--border);flex:0 0 auto;vertical-align:-4px;background-image:linear-gradient(45deg,transparent 46%,#e53e3e 48%,#e53e3e 52%,transparent 54%)}
 .pg-sw[style*="#"]{background-image:none}
 html.qt-plans .pg-lkask{padding:12px;gap:10px;border-width:2px}
@@ -1196,6 +1197,26 @@ html.qt-plans .pg-t2r>span{display:flex;align-items:center;gap:10px;flex-wrap:wr
 html.qt-plans .pg-t2w{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 html.qt-plans .pg-t2w input{width:64px;min-height:40px;text-align:center}
 html.qt-plans .pg-t2n{margin-top:8px}
+/* contour de menuiserie : ses quatre côtés se touchent sur le dessin */
+html.qt-plans .pg-enc{display:flex;gap:10px;align-items:stretch}
+html.qt-plans .pg-encd{flex:1 1 200px;min-width:0;max-width:270px;display:grid;grid-template-columns:minmax(58px,1fr) minmax(52px,1.1fr) minmax(58px,1fr);grid-template-rows:44px 72px 44px;gap:4px}
+html.qt-plans .pg-encd button{min-width:0;min-height:0;padding:0 2px;border:1.5px dashed var(--border);border-radius:7px;background:transparent;color:var(--text);font:600 13px system-ui,sans-serif}
+html.qt-plans .pg-encd .c-h,html.qt-plans .pg-encd .c-b{grid-column:1/-1}
+html.qt-plans .pg-encd button.on{background:#EDA020;border:1.5px solid #EDA020;color:#10141d}
+html.qt-plans .pg-encd button:disabled{opacity:.35}
+html.qt-plans .pg-encm{border:2px solid var(--muted);border-radius:3px;background:linear-gradient(var(--muted),var(--muted)) center/2px 100% no-repeat,linear-gradient(var(--muted),var(--muted)) center/100% 2px no-repeat;opacity:.75}
+html.qt-plans .pg-encr{flex:1 1 104px;min-width:104px;display:flex;flex-direction:column;gap:8px}
+html.qt-plans .pg-encr>button{min-height:48px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font:600 13.5px system-ui,sans-serif;padding:0 6px}
+html.qt-plans .pg-encr>button.on{background:#EDA020;border-color:#EDA020;color:#10141d}
+html.qt-plans .pg-fint{font-weight:700;font-size:15.5px;padding-top:2px}
+html.qt-plans .pg-dejala{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13.5px}
+html.qt-plans .pg-dejala button{min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font:600 13px system-ui,sans-serif}
+html.qt-plans .pg-fing{display:flex;flex-direction:column;gap:8px}html.qt-plans .pg-fing>*{margin:0;order:0}html.qt-plans .pg-c-men .pg-tourl{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px}html.qt-plans .pg-c-men .pg-tourl>span{grid-column:1/-1}html.qt-plans .pg-c-men .pg-tourl>button{min-width:0;padding:0 2px}html.qt-plans .pg-c-men .pg-tourl>button[data-fsel=""]{font-size:12px;padding:0}
+html.qt-plans .pg-finl{font-size:13px;margin:6px 0 2px}html.qt-plans .pg-finl i{display:inline-block;width:18px;height:12px;border-radius:3px;border:2px solid #EDA020;background:rgba(237,160,32,.16);vertical-align:-1px;margin:0 3px 0 0}html.qt-plans .pg-finl i.g{border:2px dashed #7c8798;background:none;margin-left:12px}
+/* ⑤ : sur le plan, orange = remplacée par les travaux, tirets gris = gardée ; celle qu'on règle est en bleu */
+.pg-shb.pg-mfin{cursor:pointer}.pg-shb.pg-mfin.mrep{border:2px solid #EDA020;background:rgba(237,160,32,.16)}.pg-shb.pg-mfin.mgar{border:2px dashed #7c8798;background:transparent}
+.pg-finsplit:not([data-fin="men"]) .pg-shb.pg-mfin{border-color:transparent;background:transparent}.pg-finsplit:not([data-fin="men"]):not([data-fin="tnt"]) .pg-shb.pg-mfin{pointer-events:none}
+.pg-finsplit[data-fin="men"] .pg-shb.pg-mfin.choix{border:3px solid #2563EB;box-shadow:0 0 0 2px #fff}.pg-shb.pg-mfin span{display:none!important}.pg-finsplit[data-fin="men"] .pg-shb.pg-mfin.choix span{display:block!important;background:#2563EB;color:#fff}
 html.qt-plans .pg-modt{font-weight:700;font-size:14px;margin:12px 0 7px}
 html.qt-plans .pg-ogrid.pg-og1{grid-template-columns:1fr}
 html.qt-plans .pg-ogrid.pg-og1 .pg-add{min-height:50px;font-size:14.5px;font-weight:700}
@@ -1203,3 +1224,6 @@ html.qt-plans #plansPanel .pg-add.pg-fait{background:var(--primary);border:1px s
 html.qt-soleil.qt-plans #plansPanel .pg-omore{color:#7A4A00;border-color:#B45309}
 html.qt-soleil.qt-plans .pg-ges span:not(.on){color:#0B0F17}
 html.qt-soleil .pg-nud button{background:#F1F3F7!important;color:#0B0F17!important;border:2px solid #1F2937!important;font-weight:800}html.qt-soleil .pg-nud i{background:#fff;color:#0B0F17;border:1px solid #1F2937}
+html.qt-plans .pg-encr label{display:flex;flex-direction:column;gap:4px;min-width:0}html.qt-plans .pg-encr label input{width:100%;min-width:0;box-sizing:border-box}
+html.qt-plans .tb-snav.tb-many button{white-space:normal;line-height:1.12}
+html.qt-plans .pg-tour .pg-cg>*{order:0}
